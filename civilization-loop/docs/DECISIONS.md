@@ -83,6 +83,7 @@ Status values: Accepted (user-confirmed), Adopted (made by Claude, open to user 
 Entries D-012 to D-019 come from the owner's brief of 2026-11-22, "Major visual and simulation evolution" (seven visible stages, districts, transport, UI; see `REQUIREMENTS.md` R-50..R-58).
 
 ## D-012 Seven visible civilization stages, entered by conditions
+> Scope: legacy engine and Human profile only (see SC-5).
 - **Decision:** the era framework becomes seven implemented stages: Prehistoric, Early Settlement, Ancient/Medieval, Industrial, 1980s, Modern Metropolis, Cyberpunk 2088 (`src/eras.js`). A civilization accumulates **knowledge** (population, stability, food, workshops, schools, markets, offices; scaled by a per-civilization **drive**) and enters the next stage only when that stage's conditions hold for six months: population, knowledge and stage-specific infrastructure (for example the 1980s need factories, a railway and a station; 2088 needs towers and a landmark). It slips back after two hard years. Every building keeps the era it was built in, so old and new architecture coexist.
 - **Reasoning:** the owner requires a visible evolution to 2088 that is not timer-driven; conditions keep it a simulation, and the drive trait makes worlds diverge (some stagnate for centuries, some industrialise early).
 - **Alternatives:** D-006 technology axes (still the long-term direction; one knowledge pool is the simpler first implementation); a timer (rejected by the owner).
@@ -216,6 +217,7 @@ Entries D-012 to D-019 come from the owner's brief of 2026-11-22, "Major visual 
 - **Status:** Adopted. **Date:** 2026-11-22.
 
 ## D-029 Era labels are visual and technology references, not a timeline
+> Scope: legacy engine and Human profile only (see SC-5).
 - **Decision:** Prehistoric ... Cyberpunk remain presets for architecture, art and economy, entered by conditions; they are not calendar periods and the seven are not a mandatory ladder. No dates are attached to them; the 1980s stage is kept. The owner will design the historical timeline; the progression code (`eraConditions`, `setEra`) stays a table of conditions that can be replaced.
 - **Status:** Adopted. **Date:** 2026-11-22.
 
@@ -248,4 +250,46 @@ Entries D-012 to D-019 come from the owner's brief of 2026-11-22, "Major visual 
 
 ## D-036 Future evolution paths: not implemented
 - Biological, mechanical, digital, ecological and hybrid civilizations remain future work (`IDEA_BACKLOG.md`). Plan parameters, the era table and the generation identity are separate objects so a later timeline or branch can replace them; no placeholders were added.
-- **Status:** Adopted. **Date:** 2026-11-22.
+- **Status:** Adopted; **superseded in part by SC-1 and SC-5** (see the SC register at the end of this file; the legacy engine itself is unchanged). **Date:** 2026-11-22.
+
+## Species civilization decisions (SC) — canonical register
+
+Owner redirection of 2026-11-22. Rationale and design: `docs/species-civilization-redesign/` (`PRODUCT_DIRECTION.md`, `DECISIONS_AND_RISKS.md`). Other documents reference these IDs instead of restating them.
+**Status key:** **Approved** (owner decided) · **Approved in principle** (direction approved, details still to be validated in implementation) · **Proposed** (recommended, not yet approved) · **Open** (undecided) · **Superseded**.
+
+| ID | Decision | Status |
+|---|---|---|
+| SC-1 | Civilization is the product; ecology (E0–E2) is supporting infrastructure. Civilization is no longer exclusively human: species build fundamentally different civilizations. "The player does not build the world; the player watches civilizations emerge, develop, transform, and disappear." | Approved |
+| SC-2 | M1–M4 is the primary civilization foundation. Its mechanisms are generalized into **one** species-independent core; human content (seven eras, 17 building types, food/wood/stone, schedules, vehicles) becomes the **Human profile**. No separate hardcoded per-species simulation. | Approved |
+| SC-3 | Legacy `sim.js` stays authoritative for legacy worlds. Legacy saves are never converted or silently migrated; the legacy DB `civilization-loop` and `localStorage` are never written by the new engine. | Approved |
+| SC-4 | A species is a capability-based definition (biology, cognition, sociality); no single intelligence number or threshold. | Approved in principle |
+| SC-5 | Progression = **advances** (prerequisite graph) + **plateaus** (regimes with hysteresis, forming a graph) + **axes**. No universal seven-stage requirement, no fixed count or names, no mandatory Cyberpunk endpoint; every plateau transition visibly changes settlement, structures, infrastructure, materials or activities. The seven human eras belong to the Human profile and the legacy engine only. | Approved |
+| SC-6 | Architecture is generated in seven layers (function, geometry, structural system, construction method, material, visual identity, placement) from an architectural DNA and structure grammars per structural paradigm — not a per-species catalogue. Art stays procedural (no PixelLab, no external art generation). | Approved in principle |
+| SC-7 | Occupancy gains layers (surface, subsurface, canopy/air, water) beside the legacy arrays, which stay untouched. | Approved in principle |
+| SC-8 | Ecology and civilization exchange resources only through explicit `harvest`/`deposit` calls at tick boundaries; harvest is a sink in the ecology's biomass ledger. | Approved in principle |
+| SC-9 | New code uses keyed random streams; the legacy engine keeps its stateful stream. | Approved in principle |
+| SC-10 | A shared render core is extracted alongside; the legacy renderer is not refactored first; the renderer owns no simulation logic and the observer never controls the civilization. | Approved in principle |
+| SC-11 | The first species is arboreal/aerial and biologically non-humanoid. A second, burrowing species (needs a cutaway view) follows later. | Approved (first species); Proposed (burrower as the second) |
+| SC-12 | Phase 0's ecosystem-first roadmap E3–E11 is superseded; `docs/evolutionary-world/` is kept as history. Biological evolution exists only to serve civilization and is not a standalone milestone. | Approved |
+| SC-13 | The new engine keeps the isolated namespace `civilization-loop-evo`. | Approved in principle |
+| SC-14 | Milestone order: **C0** preservation → **C1a** extract only the shared mechanisms the first slice needs, record M1–M4 golden traces, build and test a minimal Human reference on the new core (proves species independence) → **C1b** the first non-human civilization on that same core → **C2** broader Human-profile parity. (Recorded from the owner's resolution of the C1/C2 contradiction.) | Approved |
+| SC-15 | First-species constraints: flight and canopy movement; beak/feet manipulation; weaving and carrying; nest clusters and shared platforms; species-specific social units; vertical settlement morphology; aerial or fibre-linked infrastructure; no default human roads, cars, houses, jobs or factories. Roost-flock → nest-colony → aerie town → lattice city are specific to this prototype, not templates; C1b's deterministic progression targets are prototype acceptance tests, not a global timer. | Approved |
+| SC-16 | Milestones C3–C8 (second species and subsurface; infrastructure and lifecycle; succession and sectioned persistence schema 2; biological lineage serving civilization; observer polish; legacy bridging) as outlined in `REVISED_IMPLEMENTATION_ROADMAP.md`. | Proposed |
+
+### Open
+| ID | Question | Notes |
+|---|---|---|
+| OPEN-1 | Offer "begin a civilization" in an existing E0–E2 (schema 1) natural world, or keep it as a natural-world mode? | Needs owner choice |
+| OPEN-2 | Does the new observer page replace `evo.html` or become a launcher option? | Needs owner choice |
+| OPEN-3 | Human-profile parity tolerances | Set once from measured golden traces in C1a |
+| OPEN-4 | Cutaway lens for subsurface settlements | Resolved in C3 |
+| OPEN-5 | Cause of the occasional failures of the legacy browser test | Investigate separately |
+
+### Superseded
+| What | Superseded by | Note |
+|---|---|---|
+| D-036 "future evolution paths: not implemented" | SC-1, SC-5 | Superseded in part; the legacy engine itself is unchanged |
+| Phase 0 roadmap E3–E11 and its civilization-after-evolution sequencing (`docs/evolutionary-world/IMPLEMENTATION_ROADMAP.md`, `CIVILIZATION_SPEC.md` §3) | SC-12, SC-14 | Kept as history |
+| Phase 0 locked rule L1 "seven historical eras removed as a progression model" (`MASTER_DESIGN_SPEC.md`) | SC-5 | Progression stays central, species-driven |
+| Phase 0 migration recommendations "replace the economy", "deprecate eras", "freeze a copy in `src/legacy/`" (`LEGACY_MIGRATION_PLAN.md`) | SC-2, SC-3 | Generalize, do not replace; no file moves before a tagged baseline |
+| D-012, D-029 (seven stages and era labels) | scope note | Still valid **for the legacy engine and the Human profile only** |

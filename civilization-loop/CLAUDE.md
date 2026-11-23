@@ -1,121 +1,61 @@
-# Civilization Loop — project instructions for Claude
+# Civilization Loop — operating guide for Claude
 
-**Read this file completely before making any significant change.** Then read `docs/PROJECT_VISION.md` and `docs/REQUIREMENTS.md`.
-If a request contradicts these documents, say so and ask; do not silently follow either side.
+Concise by design: this file holds rules and pointers, not design discussion. **Authoritative decisions live in `docs/DECISIONS.md` (IDs `SC-n` and `D-nnn`); do not restate them here.**
+If a request contradicts an approved decision, say so and ask; do not silently follow either side.
 
-## 1. Identity
+## 1. What this is (current direction)
 
-- **Working title:** Civilization Loop.
-- **What it is:** a standalone, browser-based, isometric **pixel-art civilization simulation** that is meant to be *watched*, not played.
-  A civilization is born, develops, reaches extraordinary heights, declines, collapses and disappears; another civilization then
-  emerges **on the same land and inherits the consequences** of the ones before it. The cycle repeats indefinitely and each cycle can go
-  differently.
-- **Experience:** an ambient, relaxing, lofi-style "interactive documentary" of a fictional world. The visual quality, atmosphere and calm UI
-  are inspired by *Saigon Lofi*. The simulation concept is entirely different.
-- **It is NOT:** Holdfast, Tây Du Ký, a Saigon Lofi mode, Civilization VI, an RTS, a conventional city builder, or a game with a player,
-  objectives, a win state or a management dashboard.
+A standalone, browser-based, isometric **pixel-art civilization simulation that is watched, not played**: a civilization is born, develops, may decline and collapse, and another emerges on the same land and inherits the consequences. Ambient, lofi, calm UI (Saigon Lofi is a visual/UX reference only).
+It is NOT Holdfast, Tây Du Ký, a Saigon Lofi mode, an RTS, a city builder, or a game with a player, objectives, win state or management dashboard.
 
-## 2. Project isolation (non-negotiable)
+**Approved direction (owner, 2026-11-22; SC-1..SC-15):** civilization is the product and ecology is supporting infrastructure; civilization is **no longer exclusively human** — different species build fundamentally different civilizations (a species is not a human NPC with a different sprite). M1–M4 is the primary foundation, generalized into one species-independent core (human content = the *Human profile*); progression is advances + plateaus + axes with no universal seven-stage ladder. The first species is arboreal/aerial and non-humanoid. Details: `docs/species-civilization-redesign/PRODUCT_DIRECTION.md`.
 
-- This project lives in its **own directory, `civilization-loop/`, at the root of the `SaigonLofi` GitHub repository** (owner's decision, 2026-11-22,
-  `docs/DECISIONS.md` D-007). All of its code, docs, assets, tests and configuration stay **inside this directory** with its own `package.json`.
-  It shares no code, build configuration or dependencies with the rest of the repository. Work happens on feature branches
-  (`feature/civilization-first-prototype`), never directly on `main`.
-- Other projects on the user's machine — **Holdfast** (finished), **Tây Du Ký** (still in active development; protect it), and
-  **Saigon Lofi** (visual/UI reference only) — must **never** be modified: no edits, no branches, no commits, no moves or deletes, no
-  changes to their `CLAUDE.md` or configuration.
-- **Do not copy files or code from those projects** into this one without the user's explicit, specific authorisation. Saigon Lofi is a
-  *visual and UX reference*, not a source dependency. (Re-implementing a technique from understanding is fine; copying files is not.)
-- Before any commit, check `git status` shows changes **only** under `civilization-loop/`. Never touch the root `package.json`, `index.html`,
-  `js/`, `holdfast/`, `css/`, `tests/` or any Tây Du Ký files. If the working directory is ambiguous, **stop and ask**.
+## 2. Where to read (in this order)
 
-## 3. Core vision to protect
-
-1. **One persistent world.** The same geography evolves across eras (river → trade route → bridge → ruin). Never "swap the background".
-2. **Real simulation, visible consequences.** A civilization layer decides *what happens*; a visual layer shows it. Buildings are built,
-   used, decay and become ruins; nature reclaims them.
-3. **Historical inheritance** is the key differentiator: each civilization finds, reuses, misreads or worships what earlier ones left
-   (ruins, foundations, artifacts, technology, a buried core, an ancient robot). Outcomes come from simulation rules and events, not
-   fixed scripts.
-4. **Collapse is a process, not a reset** (lights go out, roads crack, vegetation spreads, animals return) and there are several kinds.
-5. **Construction and destruction are animated**, never instant replacement.
-6. **Repetition without boredom:** layered events at four time scales (seconds / tens of seconds-minutes / minutes / tens of minutes+),
-   causally linked, not random background noise.
-7. **Alternative evolution:** later civilizations may be agrarian, biological, mechanical, digital/AI, organic cities, hybrids — not only
-   realistic human history. The nine-era list is a *starting framework*, not a rigid ladder.
-8. **Procedural pixel art in code, no external sprite service** (no PixelLab or similar). Modular "building DNA" and reusable character
-   parts, not hundreds of unrelated static sprites.
-9. **Calm UI in the Saigon Lofi spirit:** the world is the attraction; controls are minimal (YouTube music, speed, pause, era/civilization
-   info, optional timeline, fullscreen).
-
-## 4. Status labels used in the docs
-
-Every statement of intent in `docs/` is tagged. Respect the tag; never promote a lower tag to a higher one without the user's say-so.
-
-| Tag | Meaning |
+| Need | Document |
 |---|---|
-| **CONFIRMED** | The user stated it as a requirement. Do not remove, weaken or reinterpret. |
-| **DIRECTION** | The current design direction; open to refinement with the user. |
-| **IDEA** | Under consideration; **not** a requirement. Preserve it; do not build it unasked. |
-| **FUTURE** | Wanted eventually, not for the first versions. Preserve it; do not drop it. |
-| **OPEN** | Undecided. Resolve only with research + a recorded decision in `docs/DECISIONS.md`. |
+| Current approved/open/superseded decisions | `docs/DECISIONS.md` (canonical) |
+| Product direction and design of the species civilization work | `docs/species-civilization-redesign/` (`PRODUCT_DIRECTION.md` first; roadmap in `REVISED_IMPLEMENTATION_ROADMAP.md`; risks in `DECISIONS_AND_RISKS.md`) |
+| Legacy M1–M4 behaviour and requirements | `docs/PROTOTYPE.md`, `docs/REQUIREMENTS.md`, `docs/CIVILIZATION_SIMULATION.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/ART_DIRECTION.md` |
+| Phase 0 ecosystem-first designs (**historical, superseded for sequencing**) | `docs/evolutionary-world/` — read only when a task explicitly needs them |
+| Ideas not yet approved | `docs/IDEA_BACKLOG.md` (check before proposing anything "new") |
 
-## 5. Scope protection (read twice)
+## 3. Project isolation (non-negotiable)
 
-1. Never silently remove a documented feature or idea.
-2. Never turn the project into a generic city builder, a background-switching slideshow, or a game with goals.
-3. Never replace historical inheritance with random decoration.
-4. Never trade away visual quality just to add features.
-5. No unnecessary frameworks or dependencies. Justify each in `docs/DECISIONS.md`.
-6. Do not build a complicated simulation before the visual experience is validated (Phase 1 first).
-7. Every major architectural or creative decision gets a `docs/DECISIONS.md` entry (decision, reasoning, alternatives, status, date).
-8. Keep the first implementation achievable *without shrinking the vision*.
-9. When a feature is too ambitious: keep its concept in the docs, write the simpler first implementation, state what is deferred.
-   **Simplifying an implementation is allowed. Changing the product vision is not.** They are different things.
-10. Update the docs in the same change whenever direction changes.
+- This project lives in `civilization-loop/` at the root of the `SaigonLofi` repository (D-007). All code, docs, assets, tests and configuration stay **inside this directory** with its own `package.json`; it shares nothing with the rest of the repo. Work on feature branches (`feature/civilization-first-prototype`), never directly on `main`.
+- **Holdfast**, **Tây Du Ký** (in active development; protect it) and **Saigon Lofi** (reference only) must never be modified: no edits, branches, commits, moves, deletes, or changes to their `CLAUDE.md`/configuration. Do not copy their files or code here without explicit authorization.
+- Before any commit, `git status` must show changes only under `civilization-loop/` (never the root `package.json`, `index.html`, `js/`, `holdfast/`, `css/`, `tests/`, Tây Du Ký files, or `../tmp-tayduky-*`). If the working directory is ambiguous, **stop and ask**.
 
-## 6. Art direction (summary — details in `docs/ART_DIRECTION.md`)
+## 4. Status labels and scope
 
-Isometric camera fixed; one pixel scale and density; consistent proportions, lighting rules, animation style; crisp pixels
-(nearest-neighbour, integer scaling). Eras differ by palette, materials and architecture — not by artistic identity. Everything is drawn
-by code. No emoji or emoji-style assets. No cheap geometric placeholders in the final art.
+Doc statements are tagged **CONFIRMED** (owner requirement: never remove, weaken or reinterpret), **DIRECTION** (current, refinable), **IDEA** (not a requirement; do not build unasked), **FUTURE** (keep, not now), **OPEN** (resolve only with a recorded decision). Decisions use **Approved / Proposed / Open / Superseded**. Never promote a lower tag to a higher one without the owner.
 
-## 7. Technical principles (summary — details in `docs/TECHNICAL_ARCHITECTURE.md`)
+Scope rules:
+1. Never silently remove a documented feature or idea; never turn the project into a generic city builder, slideshow, or a game with goals.
+2. Never replace historical inheritance with random decoration; never trade visual quality for features.
+3. No unnecessary frameworks or dependencies (justify in `docs/DECISIONS.md`). Simplifying an implementation is allowed; changing the product vision is not.
+4. Every major decision gets a `docs/DECISIONS.md` entry; update docs in the same change when direction changes.
+5. Do not start a milestone before its predecessor is reviewed by the owner (currently: **no C1 coding until the owner has reviewed C0**). Do not start the superseded Phase 0 E3–E11 plan.
+6. Do not build the Eternal Landmark concept or other IDEA-tagged features without the owner's request. Bilingual UI (VI/EN) is **OPEN**; do not assume either way.
 
-- Two layers: **Civilization Simulation** (population, resources, technology, environment, infrastructure, stability, events, collapse)
-  and **Visual Simulation** (buildings, NPCs, vehicles, construction/destruction, weather, day/night, effects). The first decides, the second shows.
-- No heavyweight AI agent per NPC: high-level simulation + visible individual NPC behaviour + procedural events.
-- Browser performance for an ambient experience is a hard constraint.
-- Determinism where practical (seeded randomness) so history can be inspected and tests can be written.
-- Rendering: **Canvas 2D**, plain ES modules, no dependencies, no build step (`docs/DECISIONS.md` D-008, re-evaluated in D-014). Run with any static server (`py -m http.server 8780` or `npm run serve`).
+## 5. Art and technical principles
 
-## 8. Development rules
+- Fixed isometric camera; one pixel scale; crisp pixels (nearest-neighbour, integer scaling). **All art is procedural code; no PixelLab or other external art generation; no emoji or emoji-style assets**; no cheap placeholders in final art (`docs/ART_DIRECTION.md`).
+- Canvas 2D, plain ES modules, no dependencies, no build step (D-008, D-014). Serve with `py -m http.server 8780` or `npm run serve`.
+- Two layers: a DOM-free, Node-testable **simulation** decides; the **renderer** only reads state and owns no simulation logic; the observer never controls the civilization.
+- Browser performance for an ambient experience is a hard constraint. No heavyweight per-NPC AI: high-level simulation + representative visible agents.
+- Determinism: legacy engine uses its seeded stream; new code uses keyed random streams (SC-9). Every new behaviour needs a deterministic test or a measured number; screenshots alone never prove behaviour.
 
-- **Current stage: playable prototype with seven civilization stages (Prehistoric to Cyberpunk), districts, transport and collapse/rebirth**, on
-  `feature/civilization-first-prototype` (owner's brief of 2026-11-22; `docs/PROTOTYPE.md`, `docs/DECISIONS.md` D-012..D-019), plus
-  **Milestone 3** (D-020..D-027): an 80x80 coastal valley, a visible population with daily schedules, time-of-day light and weather,
-  monumental holograms, laser shows and fireworks driven by simulation milestones, a grand medieval temple, and **Living World persistence**
-  (IndexedDB; the world pauses while the browser is closed and resumes exactly where it was; never overwrite a valid save silently;
-  New World is an explicit, confirmed action; URL preview worlds and the developer stage view are never saved).
-- **Milestone 4 (D-028..D-036):** the World Year never resets; World Year, Generation and Era are three independent values; the original geography is fixed and human modification persists (`height0`, `mined`, `tunnel`, `roadGen`); each generation has its own stored plan (`S.civ.plan`, `planParams`), never re-planned on load; pacing is measured by the activity ledger; alternative evolution paths are NOT built.
-- Civilization age and era are separate labels; "2088" is a visual reference only (D-025). Do not invent the historical timeline (the owner
-  will design it). Do not build the Eternal Landmark concept or alternative evolution branches without the owner's request.
-  Alternative technology branches, Super Civilization, other collapse scenarios, artifacts and archaeology views are NOT built yet (see `docs/ROADMAP.md`).
-- Review every era visually with the developer stage selector (`?era=1..7`, `?dev`) and the asset gallery (`tools/gallery.html`); screenshots alone never prove behaviour.
-- Use short-lived feature branches; never merge into `main` without the owner's approval.
-- Small, verified commits. Never commit secrets, credentials, browser profiles, generated output or `node_modules`.
-- Every new behaviour needs a deterministic test or a measured diagnostic number; screenshots alone do not prove behaviour.
-- Bilingual UI (VI/EN) is **OPEN** (`docs/REQUIREMENTS.md` Q-01, D-08; `docs/DECISIONS.md` P-04) — do not assume either way.
-- Be honest in status reports: what exists, what was measured, what is missing.
-- Tests: `node tests/sim.test.mjs` (simulation, schedules, crowd and saves; deterministic, Node only) and `node tests/browser.test.mjs [--shots]`
-  (needs the `playwright` package from the parent environment; includes refresh/reopen persistence checks; `--shots` writes
-  `docs/screenshots/milestone-3/*.png` and never overwrites earlier milestones' screenshots).
+## 6. Legacy M1–M4 engine and E0–E2 world layer: preserve
 
-## 9. Instructions for future Claude sessions
+- The legacy engine (`index.html`, `src/sim.js` and its modules, `src/store.js`) stays runnable and authoritative for legacy worlds. **Legacy saves are never converted or silently migrated.** The legacy IndexedDB `civilization-loop` and `localStorage` keys `civilization-loop-save*` are never written by the new engine. Edit legacy files only for owner-approved fixes.
+- Legacy invariants (D-020..D-036): the Living World persists in IndexedDB and resumes exactly; never overwrite a valid save silently; New World is explicit and confirmed; URL preview worlds and the developer stage view are never saved; the World Year never resets (World Year, Generation and Era are separate values); the original geography is fixed and human modification persists (`height0`, `mined`, `tunnel`, `roadGen`); each generation's plan is stored (`S.civ.plan`) and never re-planned on load.
+- E0–E2 (`src/evo/`, `evo.html`, `?world=evolutionary`, DB `civilization-loop-evo`) is the reusable **world layer** (clock, keyed RNG, terrain/habitat, climate, ecology, wildlife art), not the product; do not extend it as an ecosystem game.
 
-1. Read this file, `docs/PROJECT_VISION.md`, `docs/REQUIREMENTS.md`, then the document relevant to your task.
-2. Check `docs/ROADMAP.md` for the current phase; do not start a later phase on your own.
-3. Check `docs/IDEA_BACKLOG.md` before proposing anything "new" — it may already be there.
-4. If you must choose between two designs, record the choice in `docs/DECISIONS.md`.
-5. If the user's new request conflicts with the docs, point out the conflict, ask, and (once resolved) update the docs.
-6. Final reports state: what changed, tests/diagnostics run, known limitations, commit hash.
+## 7. Workflow, tests and safety
+
+- Short-lived feature branches; never merge into `main` without the owner. Small, verified commits **only when the owner asks**; never stage, commit, tag or push on your own. Never commit secrets, credentials, browser profiles, generated output or `node_modules`.
+- Uncommitted work is precious: before risky steps make a verified external backup under `C:\Users\khoak\civloop-backups\` (manifests + hash verification). Never reset, clean, restore, stash, rebase or switch branches without explicit approval.
+- Tests (baseline 2026-11-22; counts are PASS lines including the final summary line): `node tests/sim.test.mjs` (82), `node tests/browser.test.mjs [--shots]` (72; timing-sensitive — rerun before suspecting a regression), `node tests/evo.test.mjs` (33), `node tests/evo-browser.test.mjs [--shots]` (22). Browser tests need the `playwright` package from the parent environment. `--shots` writes only to the milestone's own screenshot folder and never overwrites earlier ones.
+- Review visuals with the developer stage selector (`?era=1..7`, `?dev`) and `tools/gallery.html`.
+- Status reports state what changed, tests/diagnostics actually run, what exists vs partial vs missing, and known limitations — honestly.
