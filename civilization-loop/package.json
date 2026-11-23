@@ -9,6 +9,7 @@
     "serve:win": "py -m http.server 8780",
     "test": "node tests/sim.test.mjs",
     "test:core": "node tests/core.test.mjs",
+    "test:civ": "node tests/civ.test.mjs",
     "test:evo": "node tests/evo.test.mjs",
     "test:browser": "node tests/browser.test.mjs",
     "shots": "node tests/browser.test.mjs --shots"

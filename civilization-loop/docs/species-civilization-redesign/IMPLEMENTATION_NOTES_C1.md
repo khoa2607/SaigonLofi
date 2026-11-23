@@ -24,4 +24,30 @@ Boundaries: the core imports only the keyed RNG; it never imports profiles, the 
 ## Limitations of C1a
 - The Human reference covers only the first three stages (camp, settlement, village) and renders nothing through the new page; full parity is C2.
 - The core has one dominant civilization per world and no succession yet.
-- Persistence of a civilization world is handled by `snapshotCivWorld`/`restoreCivWorld`; the page's save slot is added in C1b.
+- Persistence of a civilization world is handled by `snapshotCivWorld`/`restoreCivWorld`; the page's save slot is added in C1b (below).
+
+## C1b: the first non-human civilization (arboreal / aerial, "skyfolk")
+
+**Launch:** serve `civilization-loop/` (`py -m http.server 8780`) and open `http://localhost:8780/evo.html?civ` (add `&seed=3` for a fixed world; `&preview` to avoid saving; `&warp=N` starts N World Years in; `&paused`, `&time=0..1` for the light). `?world=evolutionary` without `civ` still opens the natural world. The legacy Human engine stays at `http://localhost:8780/`.
+
+| Part | Files |
+|---|---|
+| Species data (all behaviour comes from this table) | `src/species/arboreal.js` |
+| Architecture: DNA from materials gathered, culture seed and body scale; grammars for woven shells, lashed platforms, spun-cable frames; construction stages | `src/civ/civ-art.js` |
+| Visible people: one individual per living individual (cap 140), flight arcs, gathering, hauling, weaving, roosting | `src/civ/civ-agents.js` |
+| Drawing inside the isometric renderer (read-only), structures, links, folk | `src/civ/civ-render.js`, `src/evo/render.js` |
+| Page, HUD (name, plateau, World Year), calm plateau notices, separate save slot (`civ-active`, `civ-backup`) | `src/evo/main.js`, `src/evo/store.js` |
+| Tests | `tests/civ.test.mjs` (headless), `tests/evo-browser.test.mjs` (C1b block; `--shots` writes `docs/screenshots/evolutionary-world/c1b/`) |
+
+**Mechanics that make the species different (measured, not just art):** it flies and climbs (canopy sites, ground is slow); manipulates with beak and feet (strong weaving and lashing; no felling or quarrying method exists, so it cannot build what needs them); lives in pair-nest social units of four and counts housing in units; stores food in woven larders; makes cable at spinning perches; builds nests, shared platforms, tiered aeries and lattice towers in tree crowns and links them with branch bridges, fibre cables and flight lanes. Resources are forage, fibre, twig and cable, drawn from the shrub, grass, reed and tree guilds through harvest with a sustainable-fraction cap, so the woodland that carries the settlement survives while shrubs and grass are visibly depleted locally.
+
+**Prototype acceptance results (deterministic):** seeds 3, 5, 11 each go roost-flock to nest-colony (World Year 11 to 12), aerie town (64 to 70) and lattice city (77 to 85) with no observer input; every transition changes at least three visible properties; seeds differ in timing, anchor and layout (layout Jaccard 0.13 to 0.15); in a resource-poor variant of the same species the flock stays in the first plateau; after a catastrophe a lattice city regresses; a civilization can collapse. These numbers are acceptance tests of this prototype, not a timer.
+
+**Performance:** simulation about 1.7 ms per tick headless including the ecology; the page ran at about 60 fps in headless Chromium with software rendering and 15 to 140 individuals drawn (a mid-range desktop with real GPU compositing was not measured).
+
+## Limitations of C1b
+- One civilization per world; no succession, no second species, no species evolution (later milestones).
+- Folk are representative individuals and fly between points; there is no per-individual cognition or pathing around obstacles.
+- Subsurface and water settlements, species-specific audio and a chronicle panel do not exist yet.
+- Structures are placed on tree crowns only; a woodland without cover cannot host a settlement.
+- Several 140-individual crowds overlap the structures at close zoom; the early settlement is compact.
