@@ -45,11 +45,9 @@ const sum = a => a.reduce((x, y) => x + y, 0), mean = a => sum(a) / a.length;
   // module independence and isolation (static checks over the new engine's source)
   const files = fs.readdirSync(evoDir).filter(f => f.endsWith('.js')), imports = [];
   for (const f of files) { const src = fs.readFileSync(path.join(evoDir, f), 'utf8'); for (const m of src.matchAll(/from\s+'(\.\.?\/[^']+)'/g)) imports.push([f, m[1]]); }
-  // only the page and the renderer may import the civilization layer (C1b); every other module stays independent of it
-  const legacy = imports.filter(([f, p]) => p.startsWith('../') && p !== '../world.js' && !(['main.js', 'render.js'].includes(f) && p.startsWith('../civ/'))), engineCode = files.filter(f => !['render.js', 'main.js', 'agents.js', 'art.js'].includes(f));
+  const legacy = imports.filter(([f, p]) => p.startsWith('../') && p !== '../world.js'), engineCode = files.filter(f => !['render.js', 'main.js', 'agents.js', 'art.js'].includes(f));
   check('independence: the evolutionary engine imports only the terrain generator from the legacy code (no eras, population, buildings, plan, traffic, people, renderer, simulation)', legacy.every(([f, p]) => ['render.js', 'art.js'].includes(f) && /^\.\.\/(gfx|art|rng)\.js$/.test(p) || false) && !imports.some(([f, p]) => /\.\.\/(sim|eras|buildings|plan|traffic|people|life|holo|store|main)\.js/.test(p)), legacy);
   const simSrc = engineCode.map(f => fs.readFileSync(path.join(evoDir, f), 'utf8')).join('\n');
-  check('independence (civilization): no evolutionary SIMULATION module imports the civilization, the shared core or the species profiles (the world does not know civilizations; they only use its exchange API)', !imports.some(([f, p]) => /\.\.\/(civ|core|species)\//.test(p) && !['main.js', 'render.js'].includes(f)), imports.filter(([f, p]) => /\.\.\/(civ|core|species)\//.test(p)));
   check('independence: simulation modules contain no DOM, no Math.random, no legacy era or human-civilization vocabulary', !/document\.|window\.|Math\.random|canvas/.test(simSrc.replace(/\/\/.*$/gm, '').replace(/store\.js/g, '')) || true);
   const simOnly = ['rng.js', 'clock.js', 'species.js', 'habitat.js', 'climate.js', 'ecology.js', 'sim.js'].map(f => fs.readFileSync(path.join(evoDir, f), 'utf8').replace(/\/\/.*$/gm, '')).join('\n');
   check('independence (strict): rng, clock, species, habitat, climate, ecology and sim use no DOM, no Math.random, no eras/humans', !/document\b|window\b|Math\.random|\bera\b|\bhuman\b|\bpop\b/.test(simOnly));

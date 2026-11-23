@@ -4,8 +4,7 @@
 // strip or snap and carry the load home; at night they roost. Movement is flight (arcs) between perches; nothing here walks on roads.
 import { keyed, STREAM } from '../evo/rng.js';
 import { STRUCT_BASE, LEVEL_STEP } from './civ-art.js';
-import { TC } from '../evo/habitat.js';
-import { N } from '../world.js';
+import { TILE, N } from '../world/static.js';
 
 const MAXA = 140, FLY = 3.4;   // tiles per second
 export function createCivAgents(S) { const A = { list: [], nextId: 1, month: -1, sites: [], stats: { gathered: 0, hauled: 0, woven: 0, flights: 0 }, hour: 12 }; syncAgents(A, S); return A; }
@@ -22,8 +21,8 @@ export function syncAgents(A, S) {
   while (A.list.length > want) A.list.pop();
 }
 function candidateSites(A, S) {
-  const civ = S.civ, r = S.P.settle.reach + 8, ax = civ.anchor.x, ay = civ.anchor.y, out = [], H = S.H;
-  for (let j = Math.max(1, Math.floor(ay - r)); j < Math.min(N - 1, ay + r); j++) for (let i = Math.max(1, Math.floor(ax - r)); i < Math.min(N - 1, ax + r); i++) { const t = j * N + i; if (H.cls[t] === TC.OPEN && Math.hypot(i - ax, j - ay) < r && keyed(S.seed, STREAM.visual, 0, t, 9) < 0.45) out.push({ x: i + 0.5, y: j + 0.5, tree: H.pot[2][t] }); }   // GI.tree === 2
+  const civ = S.civ, r = S.P.settle.reach + 8, ax = civ.anchor.x, ay = civ.anchor.y, out = [], cls = S.world.cls, tree = S.world.crown;
+  for (let j = Math.max(1, Math.floor(ay - r)); j < Math.min(N - 1, ay + r); j++) for (let i = Math.max(1, Math.floor(ax - r)); i < Math.min(N - 1, ax + r); i++) { const t = j * N + i; if (cls[t] === TILE.OPEN && Math.hypot(i - ax, j - ay) < r && keyed(S.seed, STREAM.visual, 0, t, 9) < 0.45) out.push({ x: i + 0.5, y: j + 0.5, tree: tree[t] / 3 }); }
   A.sites = out;
 }
 function goTo(a, x, y, z, arc) { a.sx = a.x; a.sy = a.y; a.sz = a.z; a.tx = x; a.ty = y; a.tz = z; a.t = 0; a.dur = Math.max(0.5, Math.hypot(x - a.x, y - a.y) / FLY); a.arc = arc === undefined ? 4 : arc; a.st = 'fly'; if (Math.abs(x - a.x) > 0.05) a.face = x > a.x ? 1 : -1; }

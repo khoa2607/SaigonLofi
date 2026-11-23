@@ -12,7 +12,7 @@ let fails = 0; const check = (n, ok, i) => { console.log((ok ? 'PASS ' : 'FAIL '
 const shots = process.argv.includes('--shots'), shots3 = process.argv.includes('--shots3'), shotDir = path.join(root, 'docs', 'screenshots', 'milestone-4'), shotDir3 = path.join(root, 'docs', 'screenshots', 'milestone-3'); if (shots) fs.mkdirSync(shotDir, { recursive: true }); if (shots3) fs.mkdirSync(shotDir3, { recursive: true });
 const browser = await chromium.launch();
 const errsOf = pg => { pg.errs = []; pg.on('pageerror', e => pg.errs.push(String(e).slice(0, 300))); pg.on('console', m => { if (m.type() === 'error') pg.errs.push(m.text().slice(0, 200)); }); };
-async function open(q, w = 1280, h = 800, wait = 1500) { const pg = await browser.newPage({ viewport: { width: w, height: h } }); errsOf(pg); await pg.goto(`${base}?${q}`); await pg.waitForTimeout(wait); return pg; }
+async function open(q, w = 1280, h = 800, wait = 1500) { const pg = await browser.newPage({ viewport: { width: w, height: h } }); errsOf(pg); await pg.goto(`${base}?species=human&${q}`); await pg.waitForTimeout(wait); return pg; }
 const palette = async pg => pg.evaluate(() => { const c = document.getElementById('world'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const seen = new Set(); let neon = 0, n = 0, lum = 0, r = 0, b = 0; for (let i = 0; i < d.length; i += 4 * 53) { n++; seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); lum += (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; r += d[i]; b += d[i + 2]; if ((d[i] > 200 && d[i + 2] > 180 && d[i + 1] < 140) || (d[i + 1] > 200 && d[i + 2] > 220 && d[i] < 140)) neon++; } return { colours: seen.size, neon: neon / n, lum: +(lum / n).toFixed(3), warm: +((r - b) / n).toFixed(1) }; });
 const shot = async (pg, name) => { if (shots) { await pg.screenshot({ path: path.join(shotDir, name) }); } };
 const shot3 = async (pg, name) => { if (shots3) { await pg.screenshot({ path: path.join(shotDir3, name) }); } };
@@ -147,25 +147,25 @@ try {
   const years = rb.samples.map(s => s.y); const mono = years.every((y, i) => !i || y >= years[i - 1]);
   check('rebirth (real browser, Fastest): the World Year continues through the collapse and the arrival of the next generation (never resets), and the HUD shows World Year and Generation separately', !!rb.gapStart && !!rb.gapEnd && mono && rb.gapEnd.y > rb.gapStart.y && rb.gapEnd.gen === g1.gen + 1 && rb.gapStart.y > 100 && /^World Year [\d,]+ \| Generation II/.test(rb.rebirth.hud), { before: g1, gapStart: rb.gapStart && [rb.gapStart.y, rb.gapStart.hud], gapEnd: rb.gapEnd && [rb.gapEnd.y, rb.gapEnd.hud] });
   check('rebirth: the abandonment is short in real time (a few seconds at Fastest), not minutes', !!rb.gapEnd && (rb.gapEnd.real - rb.gapStart.real) < 30000, { seconds: rb.gapEnd && +((rb.gapEnd.real - rb.gapStart.real) / 1000).toFixed(1) });
-  check('rebirth: while no people live the wildlife returns (deer in the valley) and the arriving band is seen walking to the cave', rb.deer >= 8 && rb.migrants >= 6, { deer: rb.deer, migrants: rb.migrants });
+  check('rebirth (C1c: one species per world): while no people live the valley holds no other creature (no deer) and the arriving band is seen walking to the cave', rb.deer === 0 && rb.migrants >= 6, { deer: rb.deer, migrants: rb.migrants });
   check('rebirth: the new people plans its own city, and the land keeps the old roads, ruins and mining scars', !!after && after.plan !== g1.plan && after.morph !== g1.morph && after.roadsOld > 0 && after.ruins > 0, after && { morph: after.morph, was: g1.morph, oldRoads: after.roadsOld, ruins: after.ruins, mined: after.mined });
   check('rebirth: no errors', pg.errs.length === 0, pg.errs); await pg.close();
 
   // persistence across a collapse and rebirth, in a real browser profile
   { const prof3 = fs.mkdtempSync(path.join(os.tmpdir(), 'civloop-prof-')); const c3 = await chromium.launchPersistentContext(prof3, { viewport: { width: 1280, height: 800 } }); const p3 = c3.pages()[0] || await c3.newPage(); errsOf(p3);
-    await p3.goto(base); await p3.waitForTimeout(2000); await p3.evaluate(() => { CL.setSpeed(0); let g = 0; while (CL.S.civ.n < 3 && g++ < 1400) CL.runYears(1); });
+    await p3.goto(base + '?species=human'); await p3.waitForTimeout(2000); await p3.evaluate(() => { CL.setSpeed(0); let g = 0; while (CL.S.civ.n < 3 && g++ < 1400) CL.runYears(1); });
     const snap3 = async () => p3.evaluate(() => ({ hash: CL.hash(), t: CL.S.t, year: CL.S.year, gen: CL.S.civ.n, plan: JSON.stringify(CL.S.civ.plan), morph: CL.S.P.morph, core: [CL.S.P.core.x, CL.S.P.core.y], xR: CL.S.P.xR, station: CL.S.P.station && [CL.S.P.station.x, CL.S.P.station.y], mined: CL.S.world.mined.reduce((a, v) => a + v, 0), hud: document.getElementById('wy').textContent }));
     await p3.evaluate(() => CL.save('before reload')); const b3 = await snap3(); await p3.reload(); await p3.waitForTimeout(2500); const a3 = await snap3();
     check('persistence: after several collapses and rebirths a refresh restores the same World Year, generation, plan (morphology, centre, railway, station) and layout; nothing is re-planned', b3.gen >= 3 && b3.hash === a3.hash && b3.plan === a3.plan && b3.year === a3.year && JSON.stringify(b3.station) === JSON.stringify(a3.station) && b3.mined === a3.mined && b3.hud === a3.hud, { before: { gen: b3.gen, year: b3.year, morph: b3.morph, xR: b3.xR }, after: { gen: a3.gen, year: a3.year, morph: a3.morph, xR: a3.xR } });
     await c3.close(); await new Promise(r => setTimeout(r, 2500)); const c4 = await chromium.launchPersistentContext(prof3, { viewport: { width: 1280, height: 800 } }); const p4 = c4.pages()[0] || await c4.newPage(); errsOf(p4); await p3.close().catch(() => { });
-    await p4.goto(base); await p4.waitForTimeout(2500); const r4 = await p4.evaluate(() => ({ hash: CL.hash(), year: CL.S.year, gen: CL.S.civ.n, plan: JSON.stringify(CL.S.civ.plan) }));
+    await p4.goto(base + '?species=human'); await p4.waitForTimeout(2500); const r4 = await p4.evaluate(() => ({ hash: CL.hash(), year: CL.S.year, gen: CL.S.civ.n, plan: JSON.stringify(CL.S.civ.plan) }));
     check('persistence: reopening the browser after a rebirth restores the same generation, World Year and plan', r4.hash === b3.hash && r4.year === b3.year && r4.plan === b3.plan, { year: r4.year, gen: r4.gen }); check('persistence: no errors across rebirth', p4.errs.length === 0, p4.errs);
     await c4.close(); fs.rmSync(prof3, { recursive: true, force: true }); }
 
   // ---------------------------------------------------------------- persistence (Living World): IndexedDB, refresh, reopen, New World
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'civloop-prof-'));
   const ctxOpen = async () => { const c = await chromium.launchPersistentContext(prof, { viewport: { width: 1280, height: 800 } }); const p = c.pages()[0] || await c.newPage(); errsOf(p); return [c, p]; };
-  let [ctx, p] = await ctxOpen(); await p.goto(base); await p.waitForTimeout(2500);
+  let [ctx, p] = await ctxOpen(); await p.goto(base + '?species=human'); await p.waitForTimeout(2500);
   let st = await p.evaluate(() => ({ mode: CL.mode, save: CL.saveState.kind, t: CL.S.t }));
   check('persistence: the first visit creates a living world and saves it', st.mode === 'living' && st.save === 'saved', st);
   await p.evaluate(() => { CL.setSpeed(0); CL.runYears(40); }); await p.evaluate(() => CL.save('test'));
@@ -176,15 +176,15 @@ try {
   const ts = await p.evaluate(async () => { const t = performance.now(); await CL.save('timing'); return +(performance.now() - t).toFixed(1); });
   check('persistence: saving is cheap (snapshot on the main thread under 20 ms; the write is asynchronous)', tt.ms < 20 && ts < 500, { snapshotMs: tt.ms, saveMs: ts });
   await ctx.close(); await new Promise(r => setTimeout(r, 3000));
-  [ctx, p] = await ctxOpen(); await p.goto(base); await p.waitForTimeout(2500); const reopened = await snap();
+  [ctx, p] = await ctxOpen(); await p.goto(base + '?species=human'); await p.waitForTimeout(2500); const reopened = await snap();
   check('persistence: closing and reopening the browser restores the same civilization; nothing was simulated while it was closed; a paused world stays paused', reopened.hash === before.hash && reopened.t === before.t && reopened.speed === 0, { before: before.t, reopened: reopened.t, speed: reopened.speed });
   await p.evaluate(() => CL.setSpeed(1)); await p.waitForTimeout(2000); await p.evaluate(() => CL.save('running')); const running = await snap(); await p.reload(); await p.waitForTimeout(2000);
   const resumed = await p.evaluate(() => ({ speed: CL.speed, t: CL.S.t }));
   check('persistence: a running world resumes running after a reload', resumed.speed === 1 && resumed.t >= running.t, { running: running.t, resumed });
   await p.evaluate(() => CL.setSpeed(0)); const keep = await snap();
   // URL previews and the developer view never overwrite the saved world
-  await p.goto(`${base}?seed=3&new&speed=1`); await p.waitForTimeout(2500); const prev = await p.evaluate(() => ({ mode: CL.mode, save: document.getElementById('saveSt').textContent }));
-  await p.goto(`${base}?era=7`); await p.waitForTimeout(2500); await p.goto(base); await p.waitForTimeout(2500); const still = await snap();
+  await p.goto(`${base}?species=human&seed=3&new&speed=1`); await p.waitForTimeout(2500); const prev = await p.evaluate(() => ({ mode: CL.mode, save: document.getElementById('saveSt').textContent }));
+  await p.goto(`${base}?species=human&era=7`); await p.waitForTimeout(2500); await p.goto(base + '?species=human'); await p.waitForTimeout(2500); const still = await snap();
   check('persistence: preview worlds (?seed, ?new) and the developer stage view are never saved over the living world', prev.mode === 'preview' && /not saved/.test(prev.save) && still.hash === keep.hash, { prev, keep: keep.hash, still: still.hash });
   // New World asks first; Cancel keeps the world; confirming replaces it and keeps the old one as the backup
   await p.click('#bMenu'); await p.click('#bNew'); await p.waitForTimeout(300);
@@ -205,7 +205,7 @@ try {
   // an earlier prototype's save (localStorage, 64x64 map) is kept untouched and explained
   const prof2 = fs.mkdtempSync(path.join(os.tmpdir(), 'civloop-prof-')); const c2 = await chromium.launchPersistentContext(prof2, { viewport: { width: 1280, height: 800 } }); const p2 = c2.pages()[0] || await c2.newPage(); errsOf(p2);
   await p2.addInitScript(() => { if (!localStorage.getItem('civilization-loop-save-v2')) localStorage.setItem('civilization-loop-save-v2', JSON.stringify({ v: 2, seed: 7, t: 999, world: {} })); });
-  await p2.goto(base); await p2.waitForTimeout(2500);
+  await p2.goto(base + '?species=human'); await p2.waitForTimeout(2500);
   const leg = await p2.evaluate(() => ({ modal: !document.getElementById('modal').classList.contains('hidden') && document.getElementById('modal').textContent, kept: !!localStorage.getItem('civilization-loop-save-v2'), mode: CL.mode }));
   check('migration: an earlier prototype save is explained, kept exactly as it was, and a new world starts', leg.modal && /earlier prototype/.test(leg.modal) && leg.kept && leg.mode === 'living', { ...leg, modal: leg.modal && leg.modal.slice(0, 80) });
   await c2.close(); fs.rmSync(prof, { recursive: true, force: true }); fs.rmSync(prof2, { recursive: true, force: true });

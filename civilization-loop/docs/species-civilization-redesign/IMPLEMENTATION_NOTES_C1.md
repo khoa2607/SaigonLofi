@@ -51,3 +51,25 @@ Boundaries: the core imports only the keyed RNG; it never imports profiles, the 
 - Subsurface and water settlements, species-specific audio and a chronicle panel do not exist yet.
 - Structures are placed on tree crowns only; a woodland without cover cannot host a settlement.
 - Several 140-individual crowds overlap the structures at close zoom; the early settlement is compact.
+
+## C1c: product consolidation (one world, one species, no ecosystem, one application)
+
+**Launch:** serve `civilization-loop/` (`py -m http.server 8780`) and open `http://localhost:8780/`. A first visit starts a new world: a random seed selects exactly one species (`src/species/playable.js`, pool: Human via the legacy engine, Crested Teal on the shared core); the world remembers it (pointer `app` in `civilization-loop-evo`, or the existing Human save) and is never re-rolled. `?seed=N` previews the world that seed selects (not saved); `?species=human|avian` is a development/testing override (never saved). New world in the menu picks the species from the new seed.
+
+| Area | What changed |
+|---|---|
+| Species per world | `src/species/playable.js` (pool, deterministic `speciesForSeed`), `src/app/shell.js` (decides, starts one experience), `src/app/app-store.js` (pointer and Crested Teal saves) |
+| No ecosystem | the Crested Teal world is `src/world/static.js` (terrain, fixed tree crowns, forage/fibre/twig deposits that refill by a constant fraction, deterministic weather) with `src/civ/static-env.js`; `src/civ/world-env.js` (ecology adapter) is gone; scenery art is `src/app/scenery-art.js`; the application loads nothing of `src/evo/` except the keyed RNG; Human worlds no longer draw deer, buffalo or sky birds (3 guarded lines in `traffic.js` and `render.js`) |
+| Previous civilizations | `src/sim.js` (civilization 2+ only): no salvage labour, stone fetched before fields are staffed, quarries weather fresh stone, remains settle into foundations except 5 notable ruins; civilization 1 is byte-identical to the baseline |
+| One interface | `index.html` loads the shell; `src/app/avian-app.js` fills the same HUD plate, control bar, menu, chronicle, timeline, inspect and modal as the Human page; `src/app/avian-render.js` is the ecosystem-free renderer |
+| Tests | `tests/app.test.mjs`, `tests/app-browser.test.mjs`, `tests/legacy-remains.test.mjs`; `core.test` and `civ.test` rewritten for deposits; the historical `evo*.test.mjs` keep running on the harness |
+
+**Measured defect behind the previous-civilization fix:** before it, the second people of seed 10 stayed at 17 people for 35+ years and of seed 7 at about 20 for about 100 years with stone at 0, because three workers per field left nobody for stone while 1,094 ruin tiles with about 90,000 stone lay unused. After it they reach 270 and 1,614 people in 60 years (they inherit knowledge, as designed), and standing ruins drop from 1,094 to 80 tiles.
+
+**Human compatibility adapter:** the Human experience is still `src/main.js` + `src/sim.js` unchanged in behaviour (three small shell hooks in `main.js`); it is not yet on the shared core (C2).
+
+## Limitations of C1c
+- Human worlds keep the legacy HUD vocabulary (era, food, materials, knowledge); the Crested Teal uses the same layout with its own words. Unifying the engines (C2) is not done.
+- The Human experience no longer shows ambient animals; this is a deliberate visual change, not a bug.
+- Seeds in the Crested Teal world differ in timing and layout but follow the same four plateaus; there is no succession and no second civilization.
+- The natural-world page (`evo.html`) still exists as a developer harness; it is not linked from the application.

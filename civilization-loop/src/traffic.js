@@ -30,11 +30,12 @@ export function updateTraffic(T, S, dt, sp) {
   updateCrowd(T.crowd, S, dt, sp, T.hour);
   const rush = trafficShare(era, T.hour);   // the hour's traffic rhythm (commuter peaks, quiet nights; 2088 never sleeps)
   // ---------------------------------------------------------------- animals: deer in the forest (wild game), buffalo by the fields
-  const wantD = !live ? 11 : clamp(Math.round(S.game / Math.max(1, S.gameCap) * (era <= 1 ? 7 : 3)), 0, 8);   // while the valley is empty the wildlife returns
+  // C1c: inside the application there is exactly ONE species per world, so no other creature is drawn (the `game` resource of the economy is unchanged; it is only no longer shown as deer)
+  const wantD = globalThis.CL_APP ? 0 : !live ? 11 : clamp(Math.round(S.game / Math.max(1, S.gameCap) * (era <= 1 ? 7 : 3)), 0, 8);   // standalone: while the valley is empty the wildlife returns
   while (T.deer.length < wantD) { const p = randomTile(S, t => W.tree[t] > 0 || (W.ground[t] === G.GRASS && !P.city[t])); if (!p) break; T.deer.push({ x: p[0], y: p[1], tx: p[0], ty: p[1], wait: rnd() * 4, ph: rnd() * 9 }); }
   while (T.deer.length > wantD) T.deer.pop();
   const farms = live && era >= 1 && era <= 3 ? S.buildings.filter(b => b.type === 'farm' && b.done && !b.ruined) : [];
-  const wantB = Math.min(farms.length, era <= 2 ? 6 : 2);
+  const wantB = globalThis.CL_APP ? 0 : Math.min(farms.length, era <= 2 ? 6 : 2);
   while (T.buffalo.length < wantB) { const f = farms[(rnd() * farms.length) | 0]; T.buffalo.push({ x: f.x + 1.5, y: f.y + 1.5, tx: f.x + 1.5, ty: f.y + 1.5, farm: f, wait: rnd() * 5, ph: rnd() * 9 }); }
   while (T.buffalo.length > wantB) T.buffalo.pop();
   for (const e of T.deer) wander(S, e, dt * 0.55, 8, 4);

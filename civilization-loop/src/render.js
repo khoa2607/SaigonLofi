@@ -509,7 +509,7 @@ export function createRenderer(canvas) {
     const fw = S.world.falls, [fx, fy] = wpos(fw.x + 0.5, fw.y + 1.2);
     for (let i = 0; i < 14; i++) { const a = (now * 0.8 + i * 0.37) % 1, x = SX(fx + Math.sin(i * 2.1 + now) * 8 * a), y = SY(fy - a * 10); vg.fillStyle = `rgba(240,250,255,${(0.5 * (1 - a)).toFixed(2)})`; vg.fillRect(x, y, 2 + (i % 2), 2); }
     // birds by day
-    if (R.night < 0.6 && S.month > 2 && !cyber) for (let i = 0; i < 5; i++) { const t = now * 0.04 + i * 0.23, bx = ((t % 1) * (R.lw + 80)) - 40, by = R.lh * (0.14 + 0.08 * Math.sin(i * 2.3 + now * 0.3)) + Math.sin(now * 2 + i) * 3; vg.drawImage(cached(`bi${Math.floor(now * 5 + i) & 1}`, () => A.birdSprite(Math.floor(now * 5 + i) & 1)), Math.round(bx), Math.round(by)); }
+    if (!globalThis.CL_APP && R.night < 0.6 && S.month > 2 && !cyber) for (let i = 0; i < 5; i++) { const t = now * 0.04 + i * 0.23, bx = ((t % 1) * (R.lw + 80)) - 40, by = R.lh * (0.14 + 0.08 * Math.sin(i * 2.3 + now * 0.3)) + Math.sin(now * 2 + i) * 3; vg.drawImage(cached(`bi${Math.floor(now * 5 + i) & 1}`, () => A.birdSprite(Math.floor(now * 5 + i) & 1)), Math.round(bx), Math.round(by)); }
     const T = R.T;
     // aircraft high overhead and climbing out
     for (const p of T.planes) { if (!p.high && p.z < 70) continue; const spr = cached(`v.plane.${p.axis || 'x'}.${p.dir > 0 || !p.high ? 1 : -1}.0`, () => vehicleSprite('plane', p.axis || 'x', p.dir > 0 || !p.high ? 1 : -1, 0)), [wx, wy] = wpos(p.x, p.y, p.z); drawImg(spr.c, 0, 0, spr.c.width, spr.c.height, SX(wx) - spr.ax, SY(wy) - spr.ay, spr.e && R.night > 0.3 ? spr.e[0] : null, 0); if (R.night > 0.3 && Math.floor(now * 2) % 2) glowAt(SX(wx), SY(wy) - 4, 5, 'pink', 0.9); }

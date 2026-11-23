@@ -1,4 +1,4 @@
-// The first non-human civilization (C1b): an arboreal / aerial, avian-like, biologically NON-humanoid species (placeholder name "skyfolk"), as DATA for the shared core.
+// The first non-human civilization (C1b): an arboreal / aerial, avian-like, biologically NON-humanoid species (the Crested Teal), as DATA for the shared core.
 // Biology drives the mechanics through this table, not through code: they fly and climb (ground is slow and dangerous), manipulate with beak and grasping feet (strong at
 // weaving, lashing and spinning, unable to fell trees or quarry stone), live in pair-nest social units, store food in caches, and build vertically in tree crowns, linking
 // structures with branch bridges, fibre cables and flight lanes. There are no roads, houses, jobs or factories here.
@@ -6,7 +6,7 @@
 export const ARBOREAL = {
   id: 'arboreal',
   species: {
-    id: 'skyfolk', name: 'Skyfolk',
+    id: 'crested-teal', name: 'Crested Teal',
     needs: [{ kind: 'forage', perCapita: 0.8, season: [1, 0.9, 1.05, 1.35] }],
     workShare: 0.72, travel: 0.05, speed: { canopy: 3, air: 6, ground: 0.6 },
     labour: { pluck: 1.15, strip: 1.0, snap: 0.9, weave: 1.4, lash: 1.0, spin: 1.1, carry: 0.9 },   // beak and feet: precise weaving, no felling or quarrying methods exist
@@ -26,9 +26,9 @@ export const ARBOREAL = {
   settle: { medium: 'canopy', reach: 8, levels: 2, levelHeight: 1.0, wQuality: 1.2, wDist: 0.1, wStack: -0.3, wCluster: 0.3, wJitter: 0.5 },
   labour: { buildShare: 0.4, maintainShare: 0.08, buildEff: 1.0, logisticsCap: 0.9, maxActive: 3, upMonths: 6, downMonths: 30 },
   gather: [
-    { id: 'pluck', kind: 'forage', method: 'pluck', yield: 3.6, priority: 1.0, perCapita: 4.5, source: [{ guild: 'tree', w: 0.3, unit: 60, frac: 0.01 }, { guild: 'shrub', w: 0.4, unit: 36, frac: 0.3 }, { guild: 'grass', w: 0.3, unit: 28, frac: 0.4 }] },
-    { id: 'strip', kind: 'fibre', method: 'strip', yield: 3.2, priority: 0.8, perCapita: 1.6, source: [{ guild: 'reed', w: 0.4, unit: 26, frac: 0.3 }, { guild: 'grass', w: 0.3, unit: 26, frac: 0.4 }, { guild: 'shrub', w: 0.3, unit: 30, frac: 0.2 }] },
-    { id: 'snap', kind: 'twig', method: 'snap', yield: 2.6, priority: 0.75, perCapita: 1.8, source: [{ guild: 'tree', w: 0.6, unit: 70, frac: 0.01 }, { guild: 'shrub', w: 0.4, unit: 34, frac: 0.25 }] },
+    { id: 'pluck', kind: 'forage', method: 'pluck', yield: 3.6, priority: 1.0, perCapita: 4.5, source: 'deposits' },
+    { id: 'strip', kind: 'fibre', method: 'strip', yield: 3.2, priority: 0.8, perCapita: 1.6, source: 'deposits' },
+    { id: 'snap', kind: 'twig', method: 'snap', yield: 2.6, priority: 0.75, perCapita: 1.8, source: 'deposits' },
   ],
   structures: {
     roost: { provides: { units: 2 }, cost: { twig: 3, fibre: 2 }, work: 6, method: 'lash', decay: 0.006 },
@@ -69,7 +69,7 @@ export const ARBOREAL = {
     { id: 'roost-flock', label: 'Roost-flock', rank: 0, from: [], enter: [], text: null },
     { id: 'nest-colony', label: 'Nest-colony', rank: 1, from: ['roost-flock'], enter: [['adv.weaving', '>=', 1], ['count.nest', '>=', 3], ['pop', '>=', 18]], keep: [['pop', '>=', 7]], text: 'The flock becomes a nest-colony: woven nests cluster in the crowns.' },
     { id: 'aerie-town', label: 'Aerie town', rank: 2, from: ['nest-colony'], enter: [['adv.beams', '>=', 1], ['count.platform', '>=', 2], ['count.aerie', '>=', 1], ['pop', '>=', 45]], keep: [['pop', '>=', 22]], text: 'Tiered aeries and shared platforms make an aerie town.' },
-    { id: 'lattice-city', label: 'Lattice city', rank: 3, from: ['aerie-town'], enter: [['adv.frames', '>=', 1], ['count.lattice', '>=', 1], ['maxLevel', '>=', 3], ['pop', '>=', 85], ['linkLen', '>=', 30]], keep: [['pop', '>=', 45]], text: 'Lattice towers and cable networks rise over the woodland: a lattice city.' },
+    { id: 'lattice-city', label: 'Lattice city', rank: 3, from: ['aerie-town'], enter: [['adv.frames', '>=', 1], ['count.lattice', '>=', 1], ['maxLevel', '>=', 2], ['pop', '>=', 85], ['linkLen', '>=', 30]], keep: [['pop', '>=', 45]], text: 'Lattice towers and cable networks rise over the woodland: a lattice city.' },
   ],
   hazards: { rainWear: 0.06, stormHit: 0.12, stormDamage: 0.12, levelExposure: 0.2 },
 };

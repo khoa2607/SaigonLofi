@@ -17,7 +17,7 @@ export function createCiv(P, seed, env, opts = {}) {
     pop: { juv: 0, adult: 0 }, stock: {}, structures: [], links: [], nextId: 1, K: 0, adv: {}, plateau: P.plateaus[0].id, plateauSince: 0, up: 0, down: 0,
     plateauLog: [{ t: 0, id: P.plateaus[0].id }], anchor: env.anchor(P.settle.medium), alloc: {}, sat: {}, flow: { born: 0, died: 0, starved: 0 }, ledger: { gathered: {}, produced: {}, spent: {}, spoiled: {}, deposited: {} },
     drive: R3(0.7 + 0.6 * keyed(seed, STREAM.civilization, id, 0, 1)), vigour: R3(0.88 + 0.24 * keyed(seed, STREAM.civilization, id, 0, 2)),
-    chronicle: [], ruins: [], cleared: {}, stats: { built: 0, ruined: 0, lost: 0, peak: 0 }, built: {} };
+    hist: [], chronicle: [], ruins: [], cleared: {}, stats: { built: 0, ruined: 0, lost: 0, peak: 0 }, built: {} };
   const s = P.start; civ.pop.adult = s.adults; civ.pop.juv = s.juveniles || 0;
   for (const k of Object.keys(P.resources)) civ.stock[k] = (s.stock && s.stock[k]) || 0;
   for (const a of Object.keys(P.advances)) civ.adv[a] = { prog: 0, done: false, at: -1 };
@@ -115,6 +115,7 @@ export function stepCiv(civ, P, env, tick) {
   // ---- plateau
   plateaus(civ, P);
   const nn = totalPop(civ); if (nn > civ.stats.peak) civ.stats.peak = nn;
+  if (civ.t % 12 === 11) { civ.hist.push([civ.t, Math.round(nn), P.plateaus.findIndex(p => p.id === civ.plateau)]); if (civ.hist.length > 1500) civ.hist.shift(); }   // one sample per World Year for the observer's timeline
   if (nn <= 0.5) { civ.status = 'collapsed'; civ.endedAt = civ.t; note(civ, 'collapse', P.text.collapse); }
   return civ;
 }
@@ -251,7 +252,7 @@ function note(civ, kind, text) { if (!text) return; civ.chronicle.push({ t: civ.
 export function snapshotCiv(civ) { return JSON.parse(JSON.stringify(civ)); }
 export function restoreCiv(o) {
   if (!o || o.v !== 1 || !o.pop || !Array.isArray(o.structures)) throw new Error('not a civilization record');
-  const c = JSON.parse(JSON.stringify(o));
+  const c = JSON.parse(JSON.stringify(o)); if (!c.hist) c.hist = [];
   for (const v of [c.pop.juv, c.pop.adult, c.K, ...Object.values(c.stock)]) if (!Number.isFinite(v) || v < 0) throw new Error('civilization record damaged: a negative or non-finite value');
   return c;
 }

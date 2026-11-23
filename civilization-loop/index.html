@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Civilization Loop</title>
-<script>/* launch switch: ?world=evolutionary opens the evolutionary world (evo.html); everything else is the legacy engine, unchanged */
-{ const p = new URLSearchParams(location.search); if (p.get('world') === 'evolutionary') { p.delete('world'); location.replace('evo.html' + (p.toString() ? '?' + p : '')); } }</script>
 <style>
   :root { --ink: #f3ead6; --dim: #b8ad96; --plate: rgba(22, 20, 28, .62); --line: rgba(243, 234, 214, .14); --accent: #f0c46a; --ok: #8fd06a; --bad: #e8845a; }
   * { box-sizing: border-box; }
@@ -73,7 +71,7 @@
 </style>
 </head>
 <body>
-<canvas id="world" aria-label="An isometric pixel-art valley: civilizations rise from cave dwellers to a neon megacity, decline and are reborn"></canvas>
+<canvas id="world" aria-label="An isometric pixel-art valley where one civilization species develops, from its first shelters to its great settlements"></canvas>
 <div id="hud" class="plate">
   <div id="wy" title="The world's one continuous calendar: it never resets when a civilization falls and another arrives">World Year 1</div>
   <div id="civ">Generation I · The people</div>
@@ -104,6 +102,6 @@
 <div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="plate box"><div class="body"></div><div class="btns"></div></div></div>
 <div id="diag" class="plate hidden"></div>
 <div id="toast" class="plate"></div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/app/shell.js"></script>
 </body>
 </html>

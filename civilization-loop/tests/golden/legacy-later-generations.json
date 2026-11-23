@@ -1,0 +1,129 @@
+{
+ "note": "legacy engine, civilization 2 (C1c fix), one row per 10 World Years from the arrival",
+ "seeds": {
+  "7": [
+   {
+    "since": 10,
+    "civ": 2,
+    "pop": 22.676,
+    "era": 1,
+    "stage": 1,
+    "stone": 19,
+    "tallRuinTiles": 0,
+    "salvaged": 0
+   },
+   {
+    "since": 20,
+    "civ": 2,
+    "pop": 44.002,
+    "era": 1,
+    "stage": 2,
+    "stone": 37,
+    "tallRuinTiles": 4,
+    "salvaged": 0
+   },
+   {
+    "since": 30,
+    "civ": 2,
+    "pop": 73.595,
+    "era": 1,
+    "stage": 2,
+    "stone": 68,
+    "tallRuinTiles": 4,
+    "salvaged": 0
+   },
+   {
+    "since": 40,
+    "civ": 2,
+    "pop": 122.218,
+    "era": 1,
+    "stage": 3,
+    "stone": 94,
+    "tallRuinTiles": 4,
+    "salvaged": 0
+   },
+   {
+    "since": 50,
+    "civ": 2,
+    "pop": 204.633,
+    "era": 1,
+    "stage": 3,
+    "stone": 190.75,
+    "tallRuinTiles": 4,
+    "salvaged": 0
+   },
+   {
+    "since": 60,
+    "civ": 2,
+    "pop": 269.82,
+    "era": 2,
+    "stage": 3,
+    "stone": 417.693,
+    "tallRuinTiles": 4,
+    "salvaged": 0
+   }
+  ],
+  "10": [
+   {
+    "since": 10,
+    "civ": 2,
+    "pop": 28.991,
+    "era": 1,
+    "stage": 1,
+    "stone": 25.6,
+    "tallRuinTiles": 80,
+    "salvaged": 8.6
+   },
+   {
+    "since": 20,
+    "civ": 2,
+    "pop": 44.46,
+    "era": 2,
+    "stage": 2,
+    "stone": 18.869,
+    "tallRuinTiles": 80,
+    "salvaged": 8.6
+   },
+   {
+    "since": 30,
+    "civ": 2,
+    "pop": 74.11,
+    "era": 2,
+    "stage": 2,
+    "stone": 64.04,
+    "tallRuinTiles": 64,
+    "salvaged": 8.6
+   },
+   {
+    "since": 40,
+    "civ": 2,
+    "pop": 145.084,
+    "era": 3,
+    "stage": 3,
+    "stone": 2339.072,
+    "tallRuinTiles": 54,
+    "salvaged": 8.6
+   },
+   {
+    "since": 50,
+    "civ": 2,
+    "pop": 568.528,
+    "era": 4,
+    "stage": 4,
+    "stone": 5610.952,
+    "tallRuinTiles": 52,
+    "salvaged": 8.6
+   },
+   {
+    "since": 60,
+    "civ": 2,
+    "pop": 1614.314,
+    "era": 5,
+    "stage": 4,
+    "stone": 11694.111,
+    "tallRuinTiles": 48,
+    "salvaged": 8.6
+   }
+  ]
+ }
+}

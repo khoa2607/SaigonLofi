@@ -1,8 +1,7 @@
 // C1b acceptance tests: the first non-human civilization (arboreal / aerial species) on the shared core, in the real ecological world. Headless, Node only.
 // The numbers below are PROTOTYPE acceptance targets for this species, not a timer for civilizations in general. Run: node tests/civ.test.mjs
 import { createCivWorld, stepCivWorld, civHash } from '../src/civ/world.js';
-import { stepEvo, createEvoWorld } from '../src/evo/sim.js';
-import { GI } from '../src/evo/species.js';
+import { createStaticWorld, stepStatic, totalStock, KINDS, N } from '../src/world/static.js';
 import { ARBOREAL } from '../src/species/arboreal.js';
 import { HUMAN_REF } from '../src/species/human-ref.js';
 import { summarize, hashCiv } from '../src/core/model.js';
@@ -49,16 +48,15 @@ for (const r of runs) {
   check('C1b: no default human roads, cars, houses, jobs or factories exist anywhere in the arboreal profile', !/\b(road|car|cars|house|houses|job|jobs|factory|factories|street|worker)\b/i.test(JSON.stringify(ARBOREAL).replace(/"text":\{[^}]*\}/g, '')));
 }
 
-// ------------------------------------------------------------------ the civilization lives in and changes the ecology (harvest, consequences, regrowth); never forced
+// ------------------------------------------------------------------ the civilization lives on a static world: it takes from the deposits, which refill; trees stay
 {
-  const twin = createEvoWorld(3); stepEvo(twin, 12 * 60); const S = createCivWorld(3, 'arboreal'); stepCivWorld(S, 12 * 60);
-  const cell = Math.floor(S.civ.anchor.y / 8) * 10 + Math.floor(S.civ.anchor.x / 8), g = [GI.shrub, GI.grass, GI.reed, GI.tree].map(k => [S.eco.P[k][cell], twin.eco.P[k][cell]]);
-  const [shr, gra, ree, tre] = g;
-  check('C1b: the civilization measurably changes its ecology: standing shrub and grass biomass at the settlement is lower than in an identical world without it', shr[0] < shr[1] * 0.9 || gra[0] < gra[1] * 0.9, { shrub: shr.map(Math.round), grass: gra.map(Math.round) });
-  check('C1b: the woodland that carries the settlement survives (tree biomass stays above half of the undisturbed world): harvesting is a gentle tap, so the crowns can keep carrying structures', tre[0] > tre[1] * 0.5, { tree: tre.map(Math.round) });
-  const gap = shr[1] - shr[0], eco = S.eco; const before = eco.P[GI.shrub][cell];
-  S.civ.status = 'collapsed'; stepEvo(S, 12 * 15);   // the people are gone: the ecology regrows
-  check('C1b: the ecology regrows when the harvest stops (shrub biomass at the site recovers at least half of the gap)', gap <= 0 || S.eco.P[GI.shrub][cell] - before >= gap * 0.5 || S.eco.P[GI.shrub][cell] >= twin.eco.P[GI.shrub][cell] * 0.9, { before: Math.round(before), after: Math.round(S.eco.P[GI.shrub][cell]) });
+  const S = createCivWorld(3, 'arboreal'); stepCivWorld(S, 12 * 60); const twin = createStaticWorld(3); for (let t = 0; t < 12 * 60; t++) stepStatic(twin, t);
+  const local = (w, k) => { let sum = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (Math.hypot(x + 0.5 - S.civ.anchor.x, y + 0.5 - S.civ.anchor.y) <= 11) sum += w.stock[k][y * N + x]; return sum; };
+  const lf = [local(S.world, 'forage'), local(twin, 'forage')], lt = [local(S.world, 'twig'), local(twin, 'twig')];
+  check('C1b: the civilization measurably uses the land: the forage deposits around the settlement are well below an identical world without it', lf[0] < lf[1] * 0.8, { forage: lf.map(Math.round), twig: lt.map(Math.round) });
+  check('C1b: trees are fixed scenery and structural anchors: the crown map never changes, and the crowns that carry the settlement are still there after 60 years', JSON.stringify(Array.from(S.world.crown)) === JSON.stringify(Array.from(twin.crown)) && S.cenv.sites('canopy', S.civ.anchor.x, S.civ.anchor.y, 10).length > 20);
+  const gap = lf[1] - lf[0], before = lf[0]; S.civ.status = 'collapsed'; for (let t = S.t; t < S.t + 12 * 15; t++) stepStatic(S.world, t);
+  check('C1b: deposits refill by a constant fraction when nobody takes from them (at least half of the gap is back after 15 years)', local(S.world, 'forage') - before >= gap * 0.5, { before: Math.round(before), after: Math.round(local(S.world, 'forage')), undisturbed: Math.round(lf[1]) });
 }
 
 // ------------------------------------------------------------------ nothing is forced: stagnation, regression, collapse are possible

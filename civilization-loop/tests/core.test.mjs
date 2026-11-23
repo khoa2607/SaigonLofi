@@ -7,8 +7,7 @@ import { HUMAN_REF } from '../src/species/human-ref.js';
 import { ARBOREAL } from '../src/species/arboreal.js';
 import { runCiv, humanEnv, runHumanRef, DUMMY, dummyEnv } from './core-fixtures.mjs';
 import { createCivWorld, stepCivWorld, civHash, snapshotCivWorld, restoreCivWorld } from '../src/civ/world.js';
-import { totals } from '../src/evo/ecology.js';
-import { stateHash } from '../src/evo/sim.js';
+import { totalStock, KINDS, createStaticWorld, stepStatic } from '../src/world/static.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0; const check = (n, ok, i) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (i !== undefined ? '  ' + JSON.stringify(i) : '')); if (!ok) fails++; };
@@ -24,7 +23,7 @@ const imports = coreFiles.flatMap(f => [...read('src/core/' + f).matchAll(/from 
 check('C1a: the core imports only the keyed RNG of the world layer and its own files (no species profiles, no renderer, no persistence, no legacy engine)', imports.every(i => /-> (\.\/|\.\.\/evo\/rng\.js)/.test(i)), imports);
 const impure = coreFiles.filter(f => /Math\.random|Date\.now|performance\.now|indexedDB|localStorage|document\.|window\./.test(strip(read('src/core/' + f))));
 check('C1a: the core is DOM-free, storage-free and uses no ambient randomness or clock', impure.length === 0, impure);
-const civLeak = ['world.js', 'world-env.js'].filter(f => /indexedDB|localStorage|document\./.test(strip(read('src/civ/' + f))));
+const civLeak = ['world.js', 'static-env.js'].filter(f => /indexedDB|localStorage|document\./.test(strip(read('src/civ/' + f))));
 check('C1a: persistence isolation: the civilization world modules never touch IndexedDB or localStorage (saves go through the evolutionary store only)', civLeak.length === 0, civLeak);
 
 // ------------------------------------------------------------------ determinism, batching, persistence of the core
@@ -50,10 +49,11 @@ for (const [name, P, env] of [['Human reference', HUMAN_REF, humanEnv(10)], ['du
 // ------------------------------------------------------------------ the Human reference vs the M1-M4 golden traces
 const legacy = JSON.parse(read('tests/golden/legacy-m1m4.json')), golden = JSON.parse(read('tests/golden/human-ref.json'));
 {
+  // generation 1 only is compared here: later generations changed deliberately in C1c and are guarded by legacy-later-generations.json (tests/legacy-remains.test.mjs)
   const { createSim, step } = await import('../src/sim.js'); let same = true, where = '';
-  for (const seed of [10, 3, 7]) { const S = createSim(seed); let r = 0; for (let y = 1; y <= 60; y++) { for (let m = 0; m < 12; m++) step(S); if (y % 5 === 0) { const g = legacy.seeds[seed][r++]; const c = {}; for (const b of S.buildings) if (b.done && !b.ruined) c[b.type] = (c[b.type] || 0) + 1;
+  for (const seed of [10, 3, 7]) { const S = createSim(seed); let r = 0; for (let y = 1; y <= 60; y++) { for (let m = 0; m < 12; m++) step(S); if (y % 5 === 0) { const g = legacy.seeds[seed][r++]; if (S.civ.n !== 1) continue; const c = {}; for (const b of S.buildings) if (b.done && !b.ruined) c[b.type] = (c[b.type] || 0) + 1;
     if (Math.round(S.pop * 1000) / 1000 !== g.pop || S.era !== g.era || S.stage !== g.stage || JSON.stringify(c) !== JSON.stringify(g.buildings)) { same = false; where = `seed ${seed} year ${y}`; } } } }
-  check('C1a: the LEGACY Human engine reproduces its golden traces exactly (population, era, stage, buildings; seeds 10, 3, 7, 60 years): M1-M4 behaviour is unchanged', same, where || undefined);
+  check('C1a: the LEGACY Human engine reproduces its golden traces exactly (population, era, stage, buildings; seeds 10, 3, 7, 60 years): M1-M4 behaviour is unchanged (first civilization of each world; later generations are guarded by their own trace)', same, where || undefined);
 }
 check('C1a: the Human reference on the core reproduces its own golden traces exactly (determinism guard for the core)', [10, 3, 7].every(s => JSON.stringify(runHumanRef(s, 60, 5)) === JSON.stringify(golden.seeds[s])));
 {
@@ -78,15 +78,19 @@ check('C1a: the Human reference on the core reproduces its own golden traces exa
   const x = runCiv(DUMMY, dummyEnv(4), 4, 12 * 60).civ; check('C1a: the dummy species is deterministic', hashCiv(x) === hashCiv(a.civ));
 }
 
-// ------------------------------------------------------------------ the real world: ecology exchange, determinism, persistence round trip
+// ------------------------------------------------------------------ the real world (static, no ecosystem): deposits, determinism, persistence round trip
 {
-  const S = createCivWorld(3, 'arboreal'), L0 = { ...S.eco.ledger }, m0 = totals(S.eco).mass; stepCivWorld(S, 12 * 40);
-  const L = S.eco.ledger, dm = totals(S.eco).mass - m0, flow = (L.input - L0.input) - (L.respired - L0.respired) - (L.harvested - L0.harvested) + (L.deposited - L0.deposited);
-  check('C1a: ecology exchange conserves mass: d(total biomass) = input - respired - harvested + deposited (40 years with a civilization)', Math.abs(dm - flow) / Math.max(1, Math.abs(dm)) < 1e-6, { dm: +dm.toFixed(3), flow: +flow.toFixed(3) });
-  check('C1a: the civilization really takes from the ecology (biomass harvested) and returns to it (deposited)', L.harvested - L0.harvested > 100 && L.deposited - L0.deposited > 0, { harvested: +(L.harvested - L0.harvested).toFixed(1), deposited: +(L.deposited - L0.deposited).toFixed(1) });
+  const S = createCivWorld(3, 'arboreal'), m0 = KINDS.map(k => totalStock(S.world, k)), L0 = { ...S.world.ledger }; stepCivWorld(S, 12 * 40);
+  const L = S.world.ledger, d = KINDS.reduce((a, k, i) => a + totalStock(S.world, k) - m0[i], 0), flow = (L.regrown - L0.regrown) - (L.harvested - L0.harvested);
+  check('C1a: deposit conservation: d(total deposits) = regrown - harvested (40 years with a civilization; no other source or sink exists)', Math.abs(d - flow) < 1e-6 * Math.max(1, Math.abs(flow)), { d: +d.toFixed(3), flow: +flow.toFixed(3) });
+  check('C1a: the civilization really takes from the land (units harvested from the deposits)', L.harvested - L0.harvested > 500, { harvested: +(L.harvested - L0.harvested).toFixed(1) });
   const A = createCivWorld(3, 'arboreal'), B = createCivWorld(3, 'arboreal'); stepCivWorld(A, 12 * 30); for (let i = 0; i < 12 * 30; i++) stepCivWorld(B, 1);
   check('C1a: batching invariance and determinism on the real world: 360 ticks in one batch or one by one give the same world+civilization hash', civHash(A) === civHash(B), [civHash(A), civHash(B)]);
   const snap = snapshotCivWorld(A), R = restoreCivWorld(snap); check('C1a: a world with a civilization survives snapshot/restore (hash equal) and keeps evolving identically', civHash(R) === civHash(A) && (() => { stepCivWorld(A, 60); stepCivWorld(R, 60); return civHash(R) === civHash(A); })());
-  const N = createCivWorld(3, 'arboreal'); const natural = (await import('../src/evo/sim.js')).createEvoWorld(3); (await import('../src/evo/sim.js')).stepEvo(natural, 120); check('C1a: the natural world is untouched: its state hash and snapshot carry no civilization section', !('civ' in natural) && !('civ' in (await import('../src/evo/sim.js')).snapshot(natural)));
+  let bad = false; try { const o = snapshotCivWorld(A); o.world.stock.forage[5] = -3; restoreCivWorld(o); } catch (e) { bad = true; } check('C1a: a damaged world record is rejected, never half-loaded', bad);
+  const keys = Object.keys(snapshotCivWorld(A)).concat(Object.keys(snapshotCivWorld(A).world));
+  check('C1c: the world state contains no ecosystem: no animals, plants, populations, habitat or climate state, only terrain seed, deposits and the civilization', !keys.some(k => /eco|clim|habitat|animal|wild|species(?!$)|agent|biomass|prey|predator/i.test(k)) && !('eco' in A) && !('clim' in A) && !('H' in A), keys);
+  const imports = ['src/civ/world.js', 'src/civ/static-env.js', 'src/world/static.js', 'src/civ/civ-agents.js', 'src/civ/civ-render.js', 'src/civ/civ-art.js', 'src/species/index.js', 'src/species/arboreal.js', 'src/species/human-ref.js', 'src/core/model.js'].flatMap(f => [...read(f).matchAll(/from '([^']+)'/g)].map(m => f + ' -> ' + m[1]));
+  check('C1c: the active civilization path imports nothing of the ecosystem (no ecology, habitat, climate, wildlife or species roster; only the keyed random generator of the evolutionary folder)', imports.every(i => !/evo\//.test(i) || /evo\/rng\.js$/.test(i)), imports.filter(i => /evo\//.test(i) && !/rng/.test(i)));
 }
 console.log(fails ? `\nFAIL (${fails})` : '\nPASS'); process.exit(fails ? 1 : 0);

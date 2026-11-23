@@ -68,7 +68,8 @@ async function newWorld() {
   const cur = mode === 'living' ? `<p>Your current world — the ${s.civName} (civilization ${ROMAN[s.civ] || s.civ}), ${S.civ.status === 'gap' ? 'an abandoned valley' : `${ERAS[s.era].name}, ${s.civAge.toLocaleString('en-US')} years old`} — will be replaced. The last save stays in the browser as a backup until the next autosave.</p>` : '<p>Your saved world is not open right now; starting a new world will replace it.</p>';
   const ok = await modal(`<h3>Start a new world?</h3>${cur}<p class="dim">New world seed: <b>${seed}</b></p>`, [['Cancel', false], ['Start a new world', true, 'warn']]);
   if (!ok) return;
-  speed = 1; startLiving(createSim(seed), null); R.sel = null; $('inspect').classList.add('hidden');
+  if (window.CL_APP && window.CL_APP.speciesFor(seed).id !== 'human') { await window.CL_APP.switchTo(seed); return; }   // the seed selects another civilization species: that experience starts in a fresh page load
+  speed = 1; startLiving(createSim(seed), null); if (window.CL_APP) { window.CL_APP.species = 'human'; window.CL_APP.seed = seed; window.CL_APP.record('human', seed); } R.sel = null; $('inspect').classList.add('hidden');
   await save('new world'); toast(`The ${S.civ.name} shelter in a cave above the river.`, 'A new world begins');
 }
 
@@ -83,7 +84,10 @@ async function backToSaved() {
 }
 async function boot() {
   try { store = await openStore(); } catch (e) { store = null; setSaveState('error', `IndexedDB unavailable: ${e.message}`); }
-  if (reqEra !== null) { showcase(reqEra); speed = 0; }
+  if (window.CL_APP && window.CL_APP.fresh && reqEra === null && reqSeed === null && !q.has('new') && !q.has('warp')) {   // the shell started a NEW world and its seed selected the Human civilization
+    startLiving(createSim(window.CL_APP.seed ?? SHOWCASE_SEED), null); await save('new world'); await window.CL_APP.clearFresh(); toast(`The ${S.civ.name} shelter in a cave above the river.`, 'A new world begins');
+  }
+  else if (reqEra !== null) { showcase(reqEra); speed = 0; }
   else if (q.has('new') || reqSeed !== null || q.has('warp')) {
     mode = 'preview'; S = createSim(reqSeed ?? 7); $('seed').value = S.seed; const warp = +(q.get('warp') || 0); if (warp) runYears(S, warp); lastEra = S.era; lastLog = S.log.length; frame();
   } else {
@@ -98,7 +102,7 @@ async function boot() {
       if (choice === 'export') { await exportQuarantine(); }
       speed = 1; startLiving(createSim((Math.random() * 1e6) | 0), null); await save('new world after recovery');
     } else {
-      startLiving(createSim(SHOWCASE_SEED), null); await save('first world');   // the first world: a valley whose first people thrive
+      startLiving(createSim(window.CL_APP && window.CL_APP.seed != null ? window.CL_APP.seed : SHOWCASE_SEED), null); await save('first world');   // the first world: a valley whose first people thrive
       const legacy = legacySaves(); let noticed = false; try { noticed = localStorage.getItem('civilization-loop-legacy-noticed') === '1'; } catch (e) { }
       if (legacy.length && !noticed) {
         const c = await modal(`<h3>A world from the earlier prototype was found</h3><p>It was saved on the old 64×64 valley and cannot continue on the new coastal map. It has been kept exactly as it was in this browser; you can export it as a file.</p>`, [['Export it', 'export'], ['OK', 'ok']]);
@@ -215,7 +219,7 @@ simulated population ${d.simPop} · agents out ${d.visibleAgents} (want ${d.crow
 activities: ${Object.entries(d.activities).map(([k, v]) => k + ' ' + v).join(', ') || 'none'}
 schedule: ${d.schedule} (hour ${d.hour})
 last event: ${d.lastEvent} · events in last 10 years: ${d.eventsLast10y}
-pending celebrations ${d.pendingCelebrations} · speed ${d.speed} (${d.monthsPerSecond} months/s) · wildlife ${d.deer}`; }
+pending celebrations ${d.pendingCelebrations} · speed ${d.speed} (${d.monthsPerSecond} months/s)`; }
 function loop(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   const rate = SPEEDS[speed] || 0; acc += dt * rate; let steps = 0;

@@ -12,7 +12,6 @@ import { NG, GI } from './species.js';
 import { monthOf, seasonOf } from './clock.js';
 import { shrubSprite, reedSprite, tuftSprite, flowerSprite, carcassSprite, creatureSprite, ripple } from './art.js';
 import { createAgents, updateAgents } from './agents.js';
-import { createCivLayer } from '../civ/civ-render.js';
 
 const DAY_LEN = 160;   // real seconds per day (visual only; the simulation steps in months)
 const KF = [[0, 0x3a4680], [0.2, 0x4e5a92], [0.255, 0xf0a888], [0.31, 0xffe6cc], [0.42, 0xffffff], [0.68, 0xfff4dc], [0.75, 0xffb888], [0.81, 0x8a6a9a], [0.88, 0x3e4a84], [1, 0x3a4680]];
@@ -39,7 +38,7 @@ export function createRenderer(canvas, S) {
   };
   R.pan = (dx, dy) => { R.cam.x = clamp(R.cam.x - dx / R.rs, -N * HW, N * HW); R.cam.y = clamp(R.cam.y - dy / R.rs, -200, N * TH + 60); };
   R.setLevel = l => { R.lvl = clamp(l, 0, LEVELS.length - 1); R.resize(); };
-  R.home = () => { R.lvl = canvas.width >= 1100 ? 2 : 1; R.resize(); if (S.civ) { R.lvl = canvas.width >= 1100 ? 3 : 2; R.resize(); R.centerOn(S.civ.anchor.x, S.civ.anchor.y, 22); } else R.centerOn(40, 33, 10); };
+  R.home = () => { R.lvl = canvas.width >= 1100 ? 2 : 1; R.resize(); R.centerOn(40, 33, 10); };
   R.overview = () => { R.lvl = canvas.width >= 1900 ? 1 : 0; R.resize(); R.centerOn(40, 34, 20); };
   R.getView = () => ({ cam: { x: R.cam.x, y: R.cam.y }, lvl: R.lvl, dayT: R.dayT });
   R.setView = v => { if (!v) return R.home(); if (typeof v.lvl === 'number') R.lvl = clamp(v.lvl | 0, 0, LEVELS.length - 1); R.resize(); if (v.cam) { R.cam.x = v.cam.x; R.cam.y = v.cam.y; } else R.home(); if (typeof v.dayT === 'number') R.setDayT(v.dayT); };
@@ -117,13 +116,12 @@ export function createRenderer(canvas, S) {
 
   // ---------------------------------------------------------------- update (visual layer only)
   R.update = (dt, steps) => {
-    if (R.civL) R.civL.update(dt, R.dayT * 24);
     if (R.pendingDayT != null) { R.dayOffset = ((R.pendingDayT - (R.time || 0) / DAY_LEN) % 1 + 1) % 1; R.pendingDayT = null; }
     const x0 = R.toTile(0, 0), x1 = R.toTile(canvas.width, 0), x2 = R.toTile(0, canvas.height), x3 = R.toTile(canvas.width, canvas.height), xs = [x0[0], x1[0], x2[0], x3[0]], ys = [x0[1], x1[1], x2[1], x3[1]];
     const view = { x0: Math.min(...xs) - 5, x1: Math.max(...xs) + 5, y0: Math.min(...ys) - 5, y1: Math.max(...ys) + 5 };
     updateAgents(R.agents, S, Math.min(dt, 0.1), R.dayT * 24, view);
   };
-  R.stats = () => ({ civ: R.civL ? R.civL.stats() : null, agents: R.agents.list.length, drawn: R.drawn, feeds: R.agents.stats.feeds, kills: R.agents.stats.kills, scav: R.agents.stats.scav, rain: R.rain, flakes: R.flakes, dayT: R.dayT, ops: R.opsDrawn, carcass: R.agents.carcass.length });
+  R.stats = () => ({ agents: R.agents.list.length, drawn: R.drawn, feeds: R.agents.stats.feeds, kills: R.agents.stats.kills, scav: R.agents.stats.scav, rain: R.rain, flakes: R.flakes, dayT: R.dayT, ops: R.opsDrawn, carcass: R.agents.carcass.length });
 
   // ---------------------------------------------------------------- draw
   R.draw = now => {
@@ -139,17 +137,16 @@ export function createRenderer(canvas, S) {
     // agents bucketed by tile
     const bucket = new Map(), put = (a, tx, ty) => { const k = idx(clamp(Math.floor(tx), 0, N - 1), clamp(Math.floor(ty), 0, N - 1)); (bucket.get(k) || bucket.set(k, []).get(k)).push(a); };
     for (const a of R.agents.list) if (a.alpha > 0.02) put({ a }, a.x, a.y); for (const k of R.agents.carcass) put({ k }, k.x, k.y);
-    if (R.civL) { R.civL.resetCounters(); R.civL.collect(put); }
     const yTop = R.cam.y - lh / 2 - 90, yBot = R.cam.y + lh / 2 + 70, xL = R.cam.x - lw / 2 - 60, xR = R.cam.x + lw / 2 + 60; let drawn = 0, od = 0;
     for (let d = 0; d <= 2 * N - 2; d++) {
       const rowY = d * HH; if (rowY < yTop || rowY > yBot) continue;
       for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
         const y = d - x, t = idx(x, y), wx = (x - y) * HW; if (wx < xL || wx > xR) continue;
         const L = R.ops[t]; if (L) for (const o of L) { const sx = SX(o.wx), sy = SY(o.wy); vg.drawImage(o.c, sx, sy); od++; }
-        const B = bucket.get(t); if (B) for (const e of B) { if (e.a) { drawAnimal(e.a, now); drawn++; } else if (e.k) drawCarcass(e.k); else R.civL.draw(e, now); }
+        const B = bucket.get(t); if (B) for (const e of B) { if (e.a) { drawAnimal(e.a, now); drawn++; } else drawCarcass(e.k); }
       }
     }
-    R.drawn = drawn; R.opsDrawn = od; if (R.civL) R.civL.drawLinks(now);
+    R.drawn = drawn; R.opsDrawn = od;
     drawWeather(now, lw, lh);
     // day/night grade (multiply); wet weather greys the light
     let tc = tint; if (R.rain > 0.1) tc = mix(tc, 0x8a90a8, 0.22 * R.rain); if (season === 3) tc = mix(tc, 0xe4ecff, 0.12);
@@ -182,6 +179,5 @@ export function createRenderer(canvas, S) {
     if (cold) { vg.fillStyle = 'rgba(245,250,255,0.85)'; for (let i = 0; i < n; i++) { const x = ((hash2(i, 3, 4) * (lw + 30) + now * 6 + Math.sin(now + i) * 3) % (lw + 30)) - 10, y = (hash2(i, 5, 6) * lh + now * 24) % lh; vg.fillRect(Math.round(x), Math.round(y), 1 + (i % 3 === 0 ? 1 : 0), 1 + (i % 3 === 0 ? 1 : 0)); } }
     else { vg.strokeStyle = `rgba(190,205,255,${0.4 * k + 0.1})`; vg.lineWidth = 1; vg.beginPath(); for (let i = 0; i < n; i++) { const x = (hash2(i, fr, 3) * (lw + 40)) - 20, y = hash2(i, fr, 4) * lh; vg.moveTo(x, y); vg.lineTo(x - 2, y + 7); } vg.stroke(); vg.fillStyle = `rgba(150,160,190,${0.07 * k})`; vg.fillRect(0, 0, lw, lh); }
   }
-  R.civL = S.civ ? createCivLayer(S, { vg, wpos, SX, SY, flipped }) : null;   // a civilization (C1b), drawn read-only
   R.resize(); return R;
 }

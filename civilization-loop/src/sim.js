@@ -349,14 +349,17 @@ function allocate(S, importCap) {
   A.wood = take(hungry ? Math.min(starving ? 0 : 1, lWant) : lWant);
   if (pop >= 8 && !starving) A.maint = take(Math.ceil(active(S).length / 14));
   if (starving) A.gather = take(gWant);                                     // hunger first: hunt and fish before tending fields that yield nothing this season
+  // A later people (civilization 2+): the remains of earlier peoples are inert history. They never take labour (no salvage), and when stone runs short while food is comfortable a few workers
+  // fetch stone BEFORE the fields are staffed: otherwise three workers per field leave nobody for the quarry and a small settlement never gets the stone for a single house (C1c).
+  if (S.civ.n > 1 && S.res.stone < 14 && S.res.food > pop * 1.5) A.stone = take(Math.max(1, Math.ceil(W * 0.25)));
   A.farm = take(farms.length * 3);
-  if (projects.some(b => b.stall > 4) && S.res.stone < 3 && S.res.food > pop) { if (S.world.ruin.some(v => v === 1)) A.salvage = take(1); else A.stone = take(1); }   // someone fetches stone for a stalled project
+  if (projects.some(b => b.stall > 4) && S.res.stone < 3 && S.res.food > pop) { if (S.civ.n === 1 && S.world.ruin.some(v => v === 1)) A.salvage = take(1); else A.stone += take(1); }   // someone fetches stone for a stalled project
   A.gather += take(gWant - A.gather);
   A.wood += take(lWant - A.wood);
   A.build += take((projects.length + (razing ? 1 : 0)) * BUILDERS[era] - A.build);
   const pend = projects.reduce((a, b) => { const c = costOf(b.type, b.era); return { wood: a.wood + c.wood * (1 - b.progress), stone: a.stone + c.stone * (1 - b.progress) }; }, { wood: 0, stone: 0 });
   const needW = S.res.wood < 30 + pop * (era >= 3 ? 0.1 : 1.5) + pend.wood, needS = S.res.stone < 14 + pop * 0.4 + pend.stone;
-  if (needS && S.res.stone < 14 && S.world.ruin.some(v => v === 1) && w > 0) A.salvage = take(1);
+  if (S.civ.n === 1 && needS && S.res.stone < 14 && S.world.ruin.some(v => v === 1) && w > 0) A.salvage = take(1);
   if (era >= 3) { if (needW) A.wood += take(LOG_CAP[era] - A.wood); if (needS) A.stone += take(QUARRY_CAP[era]); A.idle = w; }
   else if (needW && needS) { const x = Math.ceil(w * 0.6); A.wood += x; A.stone += w - x; } else if (needW) A.wood += w; else if (needS) A.stone += w; else A.idle = w;
   S.alloc = A;
@@ -752,6 +755,18 @@ function endCivilization(S) {
   changed(S);
   logEv(S, 'end', `The last inhabitants leave. After ${S.year - S.civ.start} years, the ${ERAS[S.civ.maxEra || 0].name.toLowerCase()} civilization falls silent.`);
 }
+// C1c: previous civilizations leave history, not competition. Over the long gap the rock outcrops weather fresh stone (the quarries the last people worked out can be worked again;
+// mined mountain levels and tunnels are NOT restored), and the remains of earlier peoples settle into low overgrown foundations, except a handful of notable ruins that stay standing
+// as landmarks. Ruins never supply, consume or block anything.
+const NOTABLE_RUINS = 5;
+function quietRemains(S) {
+  const W = S.world, O = originalWorld(S.seed);
+  for (let t = 0; t < N * N; t++) if (W.ground[t] === G.ROCK && O.ground[t] === G.ROCK && W.stone[t] < O.stone[t]) { W.stone[t] = O.stone[t]; W.quarried[t] = 0; }
+  const notable = S.buildings.filter(b => b.ruined && !b.gone).sort((a, b) => (b.era || 0) * 100 + b.w * b.d - ((a.era || 0) * 100 + a.w * a.d) || a.id - b.id).slice(0, NOTABLE_RUINS), keep = new Set();
+  for (const b of notable) for (let j = 0; j < b.d; j++) for (let i = 0; i < b.w; i++) keep.add(idx(b.x + i, b.y + j));
+  for (let t = 0; t < N * N; t++) if (W.ruin[t] === 1 && !keep.has(t)) { W.ruin[t] = 2; W.ruinWood[t] = W.ruinStone[t] = 0; }
+  W.ver++;
+}
 function newcomers(S) {
   const W = S.world, n = S.civ.n + 1;
   let ruins = 0; for (let t = 0; t < N * N; t++) if (W.ruin[t]) ruins++;
@@ -767,6 +782,7 @@ function newcomers(S) {
   let best = null, bd = -1; for (const b of S.buildings) if ((b.ruined && !b.gone) || b.done && !b.ruined) { const v = b.type === 'farm' ? 1 : 2 + costOf(b.type, b.era).stone * 0.1 / (1 + (b.era || 0)); if (v > bd) { bd = v; best = b; } }
   S.center = { x: W.cave.x + 0.5, y: W.cave.y + 3 };   // they shelter in the ancestral cave, at the edge of the old city
   logEv(S, 'newcomers', `A new people arrives: the ${S.civ.name} (civilization ${n}). ${ruins > 0 || best ? `They find the remains of the ${ERAS[inherit].name.toLowerCase()} city and build among them${inherit >= 2 ? ', learning from what the old builders left' : ''}.` : 'The land is empty.'}`);
+  quietRemains(S);   // C1c: remains stay as history but never compete with the new people
   S.unlocked = { farming: inherit >= 1, storage: false, workshop: false, well: false };   // they know farming if they find old fields
   S.game = Math.min(S.game, S.gameCap);
   const site = findSite(S, 'shelter'); if (site) addBuilding(S, 'shelter', site.x, site.y, true);

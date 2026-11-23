@@ -10,6 +10,9 @@
     "test": "node tests/sim.test.mjs",
     "test:core": "node tests/core.test.mjs",
     "test:civ": "node tests/civ.test.mjs",
+    "test:app": "node tests/app.test.mjs",
+    "test:remains": "node tests/legacy-remains.test.mjs",
+    "test:app-browser": "node tests/app-browser.test.mjs",
     "test:evo": "node tests/evo.test.mjs",
     "test:browser": "node tests/browser.test.mjs",
     "shots": "node tests/browser.test.mjs --shots"
