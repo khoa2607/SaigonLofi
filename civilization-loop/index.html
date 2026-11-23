@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Civilization Loop</title>
+<script>/* launch switch: ?world=evolutionary opens the evolutionary world (evo.html); everything else is the legacy engine, unchanged */
+{ const p = new URLSearchParams(location.search); if (p.get('world') === 'evolutionary') { p.delete('world'); location.replace('evo.html' + (p.toString() ? '?' + p : '')); } }</script>
 <style>
   :root { --ink: #f3ead6; --dim: #b8ad96; --plate: rgba(22, 20, 28, .62); --line: rgba(243, 234, 214, .14); --accent: #f0c46a; --ok: #8fd06a; --bad: #e8845a; }
   * { box-sizing: border-box; }

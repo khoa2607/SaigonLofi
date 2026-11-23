@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Civilization Loop · Living World</title>
+<style>
+  :root { --ink: #f3ead6; --dim: #b8ad96; --plate: rgba(22, 20, 28, .55); --line: rgba(243, 234, 214, .14); --accent: #f0c46a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #10141c; color: var(--ink); font: 12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #world { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: grab; touch-action: none; }
+  #world.drag { cursor: grabbing; }
+  .plate { position: fixed; background: var(--plate); border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(4px); padding: 7px 11px; transition: opacity .6s; }
+  .hidden { display: none !important; }
+  #hud { left: 12px; top: 12px; }
+  #wy { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
+  #sub { color: var(--dim); font-size: 11px; margin-top: 1px; white-space: nowrap; }
+  #bar { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; align-items: center; padding: 5px 6px; }
+  #bar button { background: rgba(255,255,255,.06); color: var(--ink); border: 1px solid transparent; border-radius: 6px; height: 28px; min-width: 32px; padding: 0 9px; font: inherit; cursor: pointer; }
+  #bar button:hover { background: rgba(255,255,255,.16); } #bar button.on { background: var(--accent); color: #2a1e12; }
+  body.idle #bar { opacity: 0; } body.idle { cursor: none; }
+  #diag { right: 12px; bottom: 56px; width: 360px; font-size: 10.5px; line-height: 1.45; white-space: pre-wrap; color: #cfe6ff; }
+  #loading { inset: 0; display: grid; place-items: center; background: #10141c; z-index: 5; color: var(--dim); font-size: 13px; }
+  #toast { left: 50%; top: 16px; transform: translateX(-50%); opacity: 0; pointer-events: none; text-align: center; max-width: 520px; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="An isometric pixel-art valley with a living ecosystem: wildlife, plants, rivers, sea, seasons and weather"></canvas>
+<div id="hud" class="plate"><div id="wy">World Year 1</div><div id="sub">Spring</div></div>
+<div id="bar" class="plate">
+  <button id="bPause" title="Pause / resume (Space)">Pause</button><button id="zOut" title="Zoom out (-)">&minus;</button><button id="zIn" title="Zoom in (+)">+</button><button id="bHome" title="Whole valley (H)">Valley</button><button id="bFs" title="Fullscreen (F)">&#x26F6;</button>
+</div>
+<div id="diag" class="plate hidden"></div>
+<div id="toast" class="plate"></div>
+<div id="loading" class="plate">The valley wakes&hellip;</div>
+<script type="module" src="src/evo/main.js"></script>
+</body>
+</html>
