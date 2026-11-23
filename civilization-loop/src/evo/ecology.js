@@ -37,7 +37,7 @@ export function createEcology(H, seed) {
   const E = {
     P: Array.from({ length: NG }, () => new Float64Array(NC)), A: Array.from({ length: NS }, () => new Float64Array(NC)), Sat: Array.from({ length: NS }, () => new Float64Array(NC).fill(0.5)),
     Dt: new Float64Array(NC), Cr: new Float64Array(NC), Nu: new Float64Array(NC),
-    ledger: { input: 0, respired: 0, nuIn: 0, nuOut: 0 },
+    ledger: { input: 0, respired: 0, nuIn: 0, nuOut: 0, harvested: 0, deposited: 0 },
   };
   const nuRef = new Float64Array(NC); for (let c = 0; c < NC; c++) nuRef[c] = NU_USE * sumK[c] * 8;
   for (let g = 0; g < NG; g++) for (let c = 0; c < NC; c++) E.P[g][c] = K[g][c] * 0.55;
@@ -178,6 +178,11 @@ function migrate(E, H, clim) {
 }
 
 // ---------------- queries used by tests, diagnostics and the visual layer (read-only)
+// Exchange with a civilization (SC-8): the only way a civilization changes the ecology. Harvest is a SINK on a producer guild (never more than half of a cell's
+// standing biomass at once) and deposit adds organic matter to the detritus; both are recorded in the biomass ledger, so mass conservation stays checkable:
+//   d(total mass) = input - respired - harvested + deposited.
+export function harvestGuild(E, g, c, amount) { const take = Math.min(amount, E.P[g][c] * 0.5); if (!(take > 0)) return 0; E.P[g][c] -= take; E.ledger.harvested += take; return take; }
+export function depositDetritus(E, c, amount) { if (!(amount > 0)) return; E.Dt[c] += amount; E.ledger.deposited += amount; }
 export function totals(E) {
   let P = 0, A = 0; for (const a of E.P) for (const v of a) P += v; for (const a of E.A) for (const v of a) A += v;
   let D = 0, C = 0, N = 0; for (let c = 0; c < E.Dt.length; c++) { D += E.Dt[c]; C += E.Cr[c]; N += E.Nu[c]; }

@@ -1,0 +1,537 @@
+{
+ "note": "legacy engine, one row per 5 World Years",
+ "seeds": {
+  "3": [
+   {
+    "year": 5,
+    "pop": 12.287,
+    "era": 0,
+    "stage": 0,
+    "food": 0,
+    "wood": 42.238,
+    "stone": 8,
+    "buildings": {
+     "shelter": 1
+    }
+   },
+   {
+    "year": 10,
+    "pop": 12.376,
+    "era": 0,
+    "stage": 0,
+    "food": 59.266,
+    "wood": 38.598,
+    "stone": 8.5,
+    "buildings": {
+     "farm": 2
+    }
+   },
+   {
+    "year": 15,
+    "pop": 14.21,
+    "era": 0,
+    "stage": 1,
+    "food": 55.313,
+    "wood": 50.401,
+    "stone": 8,
+    "buildings": {
+     "farm": 3,
+     "house": 2
+    }
+   },
+   {
+    "year": 20,
+    "pop": 17.262,
+    "era": 1,
+    "stage": 1,
+    "food": 50.431,
+    "wood": 53.512,
+    "stone": 8,
+    "buildings": {
+     "farm": 4,
+     "house": 2
+    }
+   },
+   {
+    "year": 25,
+    "pop": 23.962,
+    "era": 1,
+    "stage": 1,
+    "food": 52.341,
+    "wood": 55.555,
+    "stone": 0,
+    "buildings": {
+     "farm": 4,
+     "house": 3,
+     "storage": 1
+    }
+   },
+   {
+    "year": 30,
+    "pop": 34.672,
+    "era": 1,
+    "stage": 1,
+    "food": 35.126,
+    "wood": 75.162,
+    "stone": 0,
+    "buildings": {
+     "farm": 6,
+     "house": 6,
+     "storage": 1,
+     "workshop": 1
+    }
+   },
+   {
+    "year": 35,
+    "pop": 21.509,
+    "era": 1,
+    "stage": 1,
+    "food": 84.905,
+    "wood": 62.047,
+    "stone": 35,
+    "buildings": {
+     "farm": 6,
+     "house": 6,
+     "storage": 1,
+     "workshop": 1,
+     "well": 2
+    }
+   },
+   {
+    "year": 40,
+    "pop": 28.052,
+    "era": 1,
+    "stage": 1,
+    "food": 136.279,
+    "wood": 68.168,
+    "stone": 35,
+    "buildings": {
+     "farm": 6,
+     "house": 6,
+     "storage": 1,
+     "workshop": 1,
+     "well": 2
+    }
+   },
+   {
+    "year": 45,
+    "pop": 41.079,
+    "era": 1,
+    "stage": 2,
+    "food": 115.237,
+    "wood": 91.018,
+    "stone": 31.72,
+    "buildings": {
+     "farm": 7,
+     "house": 7,
+     "storage": 2,
+     "workshop": 1,
+     "well": 2
+    }
+   },
+   {
+    "year": 50,
+    "pop": 62.188,
+    "era": 1,
+    "stage": 2,
+    "food": 200.599,
+    "wood": 119.797,
+    "stone": 75.72,
+    "buildings": {
+     "farm": 9,
+     "house": 11,
+     "storage": 2,
+     "workshop": 2,
+     "well": 2
+    }
+   },
+   {
+    "year": 55,
+    "pop": 79.293,
+    "era": 1,
+    "stage": 2,
+    "food": 272.482,
+    "wood": 151.114,
+    "stone": 63.72,
+    "buildings": {
+     "farm": 12,
+     "house": 15,
+     "storage": 2,
+     "workshop": 2,
+     "well": 2
+    }
+   },
+   {
+    "year": 60,
+    "pop": 99.658,
+    "era": 2,
+    "stage": 3,
+    "food": 477.695,
+    "wood": 196.519,
+    "stone": 74.52,
+    "buildings": {
+     "farm": 13,
+     "well": 4,
+     "house": 21,
+     "storage": 4,
+     "workshop": 3,
+     "market": 2,
+     "academy": 1,
+     "temple": 1
+    }
+   }
+  ],
+  "7": [
+   {
+    "year": 5,
+    "pop": 5.392,
+    "era": 0,
+    "stage": 0,
+    "food": 0,
+    "wood": 15.192,
+    "stone": 8,
+    "buildings": {
+     "shelter": 1,
+     "farm": 3
+    }
+   },
+   {
+    "year": 10,
+    "pop": 0,
+    "era": 0,
+    "stage": 0,
+    "food": 0,
+    "wood": 0.834,
+    "stone": 8,
+    "buildings": {
+     "farm": 5
+    }
+   },
+   {
+    "year": 15,
+    "pop": 19.018,
+    "era": 0,
+    "stage": 1,
+    "food": 30.608,
+    "wood": 53.133,
+    "stone": 7,
+    "buildings": {
+     "shelter": 1,
+     "house": 1
+    }
+   },
+   {
+    "year": 20,
+    "pop": 22.229,
+    "era": 1,
+    "stage": 1,
+    "food": 43.558,
+    "wood": 58.819,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 25,
+    "pop": 21.786,
+    "era": 1,
+    "stage": 1,
+    "food": 44.266,
+    "wood": 47.963,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 30,
+    "pop": 21.731,
+    "era": 1,
+    "stage": 1,
+    "food": 39.472,
+    "wood": 56.574,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 35,
+    "pop": 21.264,
+    "era": 1,
+    "stage": 1,
+    "food": 3.273,
+    "wood": 47.698,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 40,
+    "pop": 20.307,
+    "era": 1,
+    "stage": 1,
+    "food": 0,
+    "wood": 46.535,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 45,
+    "pop": 17.74,
+    "era": 1,
+    "stage": 1,
+    "food": 24.319,
+    "wood": 52.237,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 50,
+    "pop": 20.672,
+    "era": 1,
+    "stage": 1,
+    "food": 40.004,
+    "wood": 53.227,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 55,
+    "pop": 20.777,
+    "era": 1,
+    "stage": 1,
+    "food": 0,
+    "wood": 45.753,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   },
+   {
+    "year": 60,
+    "pop": 19.023,
+    "era": 1,
+    "stage": 1,
+    "food": 0,
+    "wood": 51.2,
+    "stone": 0,
+    "buildings": {
+     "shelter": 1,
+     "house": 2,
+     "farm": 4
+    }
+   }
+  ],
+  "10": [
+   {
+    "year": 5,
+    "pop": 11.772,
+    "era": 0,
+    "stage": 0,
+    "food": 0,
+    "wood": 39.458,
+    "stone": 8,
+    "buildings": {
+     "shelter": 1
+    }
+   },
+   {
+    "year": 10,
+    "pop": 12.236,
+    "era": 0,
+    "stage": 0,
+    "food": 56.569,
+    "wood": 43.571,
+    "stone": 8,
+    "buildings": {
+     "farm": 2
+    }
+   },
+   {
+    "year": 15,
+    "pop": 14.577,
+    "era": 1,
+    "stage": 1,
+    "food": 53.782,
+    "wood": 41.527,
+    "stone": 10,
+    "buildings": {
+     "farm": 4,
+     "house": 2
+    }
+   },
+   {
+    "year": 20,
+    "pop": 18.334,
+    "era": 1,
+    "stage": 1,
+    "food": 46.65,
+    "wood": 52.227,
+    "stone": 6,
+    "buildings": {
+     "farm": 4,
+     "house": 2
+    }
+   },
+   {
+    "year": 25,
+    "pop": 22.815,
+    "era": 1,
+    "stage": 1,
+    "food": 94.917,
+    "wood": 51.496,
+    "stone": 0,
+    "buildings": {
+     "farm": 4,
+     "house": 3,
+     "storage": 1
+    }
+   },
+   {
+    "year": 30,
+    "pop": 35.366,
+    "era": 1,
+    "stage": 2,
+    "food": 117.184,
+    "wood": 88.199,
+    "stone": 33,
+    "buildings": {
+     "farm": 6,
+     "house": 6,
+     "storage": 1,
+     "workshop": 1
+    }
+   },
+   {
+    "year": 35,
+    "pop": 50.703,
+    "era": 1,
+    "stage": 2,
+    "food": 297.167,
+    "wood": 110.357,
+    "stone": 36,
+    "buildings": {
+     "farm": 8,
+     "house": 10,
+     "storage": 2,
+     "workshop": 2,
+     "well": 3
+    }
+   },
+   {
+    "year": 40,
+    "pop": 64.657,
+    "era": 1,
+    "stage": 2,
+    "food": 290.26,
+    "wood": 159.073,
+    "stone": 47,
+    "buildings": {
+     "farm": 10,
+     "house": 12,
+     "storage": 2,
+     "workshop": 2,
+     "well": 3
+    }
+   },
+   {
+    "year": 45,
+    "pop": 82.451,
+    "era": 1,
+    "stage": 3,
+    "food": 301.299,
+    "wood": 157.366,
+    "stone": 78,
+    "buildings": {
+     "farm": 13,
+     "house": 16,
+     "storage": 3,
+     "workshop": 2,
+     "well": 3
+    }
+   },
+   {
+    "year": 50,
+    "pop": 109.637,
+    "era": 2,
+    "stage": 3,
+    "food": 412.052,
+    "wood": 240.155,
+    "stone": 58,
+    "buildings": {
+     "farm": 13,
+     "house": 22,
+     "well": 3,
+     "workshop": 3,
+     "storage": 4,
+     "market": 2,
+     "academy": 1,
+     "temple": 1
+    }
+   },
+   {
+    "year": 55,
+    "pop": 140.215,
+    "era": 2,
+    "stage": 3,
+    "food": 217.722,
+    "wood": 224.502,
+    "stone": 106.231,
+    "buildings": {
+     "farm": 16,
+     "house": 24,
+     "storage": 5,
+     "market": 5,
+     "academy": 1,
+     "temple": 1,
+     "workshop": 3,
+     "well": 6
+    }
+   },
+   {
+    "year": 60,
+    "pop": 189.599,
+    "era": 2,
+    "stage": 3,
+    "food": 412.374,
+    "wood": 367.033,
+    "stone": 97.438,
+    "buildings": {
+     "farm": 21,
+     "house": 30,
+     "market": 5,
+     "academy": 2,
+     "temple": 1,
+     "workshop": 3,
+     "storage": 5,
+     "well": 6
+    }
+   }
+  ]
+ }
+}

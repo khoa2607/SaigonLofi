@@ -46,7 +46,7 @@ export function restore(o) {
   if (o.eco.P.length !== NG || o.eco.A.length !== NS) throw new Error('save damaged: species or guild count differs');
   for (let g = 0; g < NG; g++) { chk(o.eco.P[g], NC, 'P'); S.eco.P[g].set(o.eco.P[g]); }
   for (let s = 0; s < NS; s++) { chk(o.eco.A[s], NC, 'A'); S.eco.A[s].set(o.eco.A[s]); chk(o.eco.Sat[s], NC, 'Sat'); S.eco.Sat[s].set(o.eco.Sat[s]); }
-  for (const k of ['Dt', 'Cr', 'Nu']) { chk(o.eco[k], NC, k); S.eco[k].set(o.eco[k]); } S.eco.ledger = { ...o.eco.ledger };
+  for (const k of ['Dt', 'Cr', 'Nu']) { chk(o.eco[k], NC, k); S.eco[k].set(o.eco[k]); } S.eco.ledger = { harvested: 0, deposited: 0, ...o.eco.ledger };
   for (const a of [...S.eco.P, ...S.eco.A, S.eco.Dt, S.eco.Cr, S.eco.Nu]) for (const v of a) if (!Number.isFinite(v) || v < 0) throw new Error('save damaged: a negative or non-finite value');
   Object.defineProperty(S, 'H', { value: H, enumerable: false, writable: true });
   return S;

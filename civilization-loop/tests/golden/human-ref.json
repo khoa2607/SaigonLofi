@@ -1,0 +1,592 @@
+{
+ "note": "Human reference on the shared core, one row per 5 World Years",
+ "seeds": {
+  "3": [
+   {
+    "year": 5,
+    "pop": 11.819,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 77.068,
+     "wood": 80,
+     "stone": 15.054
+    }
+   },
+   {
+    "year": 10,
+    "pop": 13.797,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 74.716,
+     "stone": 25.597
+    }
+   },
+   {
+    "year": 15,
+    "pop": 15.533,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 60.332,
+     "stone": 30.603
+    }
+   },
+   {
+    "year": 20,
+    "pop": 18.91,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 3,
+     "house": 4
+    },
+    "stock": {
+     "food": 79.142,
+     "wood": 20.458,
+     "stone": 20.349
+    }
+   },
+   {
+    "year": 25,
+    "pop": 23.469,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 4,
+     "house": 4
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 21.417,
+     "stone": 21.486
+    }
+   },
+   {
+    "year": 30,
+    "pop": 27.835,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 4,
+     "house": 5
+    },
+    "stock": {
+     "food": 41.172,
+     "wood": 0,
+     "stone": 16.938
+    }
+   },
+   {
+    "year": 35,
+    "pop": 32.306,
+    "plateau": "settlement",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 5,
+     "house": 6,
+     "storage": 1
+    },
+    "stock": {
+     "food": 198,
+     "wood": 74.542,
+     "stone": 17.99
+    }
+   },
+   {
+    "year": 40,
+    "pop": 37.993,
+    "plateau": "village",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 6,
+     "house": 7,
+     "storage": 1
+    },
+    "stock": {
+     "food": 197.168,
+     "wood": 51.671,
+     "stone": 24.035
+    }
+   },
+   {
+    "year": 45,
+    "pop": 44.492,
+    "plateau": "village",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 7,
+     "house": 9,
+     "storage": 2
+    },
+    "stock": {
+     "food": 94.009,
+     "wood": 31.828,
+     "stone": 15.743
+    }
+   },
+   {
+    "year": 50,
+    "pop": 47.982,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 7,
+     "house": 10,
+     "storage": 2
+    },
+    "stock": {
+     "food": 43.562,
+     "wood": 19.687,
+     "stone": 17.588
+    }
+   },
+   {
+    "year": 55,
+    "pop": 48.705,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 10,
+     "storage": 2
+    },
+    "stock": {
+     "food": 43.969,
+     "wood": 20.201,
+     "stone": 19.72
+    }
+   },
+   {
+    "year": 60,
+    "pop": 49.327,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 10,
+     "storage": 2
+    },
+    "stock": {
+     "food": 44.299,
+     "wood": 20.778,
+     "stone": 21.045
+    }
+   }
+  ],
+  "7": [
+   {
+    "year": 5,
+    "pop": 11.718,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 77.268,
+     "wood": 80,
+     "stone": 15.087
+    }
+   },
+   {
+    "year": 10,
+    "pop": 13.608,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 75.306,
+     "stone": 26.119
+    }
+   },
+   {
+    "year": 15,
+    "pop": 15.548,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 3,
+     "house": 1
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 23.033,
+     "stone": 27.874
+    }
+   },
+   {
+    "year": 20,
+    "pop": 19.64,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 3,
+     "house": 4
+    },
+    "stock": {
+     "food": 78.996,
+     "wood": 20.761,
+     "stone": 20.004
+    }
+   },
+   {
+    "year": 25,
+    "pop": 23.928,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 4,
+     "house": 4
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 21.65,
+     "stone": 21.114
+    }
+   },
+   {
+    "year": 30,
+    "pop": 28.146,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 4,
+     "house": 6
+    },
+    "stock": {
+     "food": 60.151,
+     "wood": 5.254,
+     "stone": 16.222
+    }
+   },
+   {
+    "year": 35,
+    "pop": 33.556,
+    "plateau": "settlement",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 5,
+     "house": 6,
+     "storage": 1
+    },
+    "stock": {
+     "food": 198,
+     "wood": 72.201,
+     "stone": 18.898
+    }
+   },
+   {
+    "year": 40,
+    "pop": 39.028,
+    "plateau": "village",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 6,
+     "house": 7,
+     "storage": 1
+    },
+    "stock": {
+     "food": 198,
+     "wood": 51.697,
+     "stone": 22.821
+    }
+   },
+   {
+    "year": 45,
+    "pop": 45.408,
+    "plateau": "village",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 7,
+     "house": 9,
+     "storage": 2
+    },
+    "stock": {
+     "food": 159.221,
+     "wood": 48.939,
+     "stone": 17.794
+    }
+   },
+   {
+    "year": 50,
+    "pop": 50.252,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 11,
+     "storage": 2
+    },
+    "stock": {
+     "food": 45.095,
+     "wood": 10.67,
+     "stone": 16.414
+    }
+   },
+   {
+    "year": 55,
+    "pop": 51.253,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 11,
+     "storage": 2
+    },
+    "stock": {
+     "food": 46.186,
+     "wood": 21.724,
+     "stone": 20.211
+    }
+   },
+   {
+    "year": 60,
+    "pop": 51.722,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 11,
+     "storage": 2
+    },
+    "stock": {
+     "food": 46.42,
+     "wood": 21.95,
+     "stone": 21.695
+    }
+   }
+  ],
+  "10": [
+   {
+    "year": 5,
+    "pop": 11.807,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 77.09,
+     "wood": 80,
+     "stone": 15.058
+    }
+   },
+   {
+    "year": 10,
+    "pop": 13.775,
+    "plateau": "camp",
+    "advances": 0,
+    "structures": {
+     "shelter": 3
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 74.779,
+     "stone": 25.653
+    }
+   },
+   {
+    "year": 15,
+    "pop": 15.926,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 3,
+     "house": 2
+    },
+    "stock": {
+     "food": 50.473,
+     "wood": 5.839,
+     "stone": 22.459
+    }
+   },
+   {
+    "year": 20,
+    "pop": 20.404,
+    "plateau": "settlement",
+    "advances": 1,
+    "structures": {
+     "shelter": 3,
+     "farm": 3,
+     "house": 4
+    },
+    "stock": {
+     "food": 78.87,
+     "wood": 20.795,
+     "stone": 18.74
+    }
+   },
+   {
+    "year": 25,
+    "pop": 24.858,
+    "plateau": "settlement",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 4,
+     "house": 4
+    },
+    "stock": {
+     "food": 79.2,
+     "wood": 21.801,
+     "stone": 19.828
+    }
+   },
+   {
+    "year": 30,
+    "pop": 29.631,
+    "plateau": "settlement",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 5,
+     "house": 6,
+     "storage": 1
+    },
+    "stock": {
+     "food": 195.029,
+     "wood": 62.759,
+     "stone": 17.093
+    }
+   },
+   {
+    "year": 35,
+    "pop": 35.136,
+    "plateau": "settlement",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 5,
+     "house": 6,
+     "storage": 1
+    },
+    "stock": {
+     "food": 198,
+     "wood": 96.529,
+     "stone": 31.257
+    }
+   },
+   {
+    "year": 40,
+    "pop": 41.25,
+    "plateau": "village",
+    "advances": 2,
+    "structures": {
+     "shelter": 3,
+     "farm": 6,
+     "house": 8,
+     "storage": 2
+    },
+    "stock": {
+     "food": 237.11,
+     "wood": 65.169,
+     "stone": 24.82
+    }
+   },
+   {
+    "year": 45,
+    "pop": 48.185,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 7,
+     "house": 10,
+     "storage": 2
+    },
+    "stock": {
+     "food": 120.178,
+     "wood": 39.189,
+     "stone": 26.052
+    }
+   },
+   {
+    "year": 50,
+    "pop": 51.147,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 11,
+     "storage": 2
+    },
+    "stock": {
+     "food": 45.983,
+     "wood": 20.827,
+     "stone": 24.526
+    }
+   },
+   {
+    "year": 55,
+    "pop": 51.699,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 11,
+     "storage": 2
+    },
+    "stock": {
+     "food": 46.258,
+     "wood": 21.405,
+     "stone": 25.908
+    }
+   },
+   {
+    "year": 60,
+    "pop": 51.949,
+    "plateau": "village",
+    "advances": 3,
+    "structures": {
+     "shelter": 3,
+     "farm": 8,
+     "house": 11,
+     "storage": 2
+    },
+    "stock": {
+     "food": 46.408,
+     "wood": 21.578,
+     "stone": 27.3
+    }
+   }
+  ]
+ }
+}

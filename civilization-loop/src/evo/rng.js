@@ -3,7 +3,7 @@
 // order in which entities are processed or on how ticks are batched (docs/evolutionary-world/TECHNICAL_ARCHITECTURE.md §5).
 // Simulation code uses only this module (never Math.random); the visual layer uses VISUAL streams or Math.random and never feeds back into the simulation.
 
-export const STREAM = { worldgen: 1, climate: 2, ecology: 3, population: 4, species: 5, behavior: 6, visual: 7 };
+export const STREAM = { worldgen: 1, climate: 2, ecology: 3, population: 4, species: 5, behavior: 6, visual: 7, civilization: 8, architecture: 9 };
 
 export function mix32(h) {
   h = (h ^ (h >>> 16)) >>> 0; h = Math.imul(h, 0x85ebca6b) >>> 0; h = (h ^ (h >>> 13)) >>> 0; h = Math.imul(h, 0xc2b2ae35) >>> 0; return (h ^ (h >>> 16)) >>> 0;
