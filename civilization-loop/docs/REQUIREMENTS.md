@@ -77,3 +77,67 @@ Not requirements. Preserved in the backlog so that they are not lost.
 ## 6. Open requirement questions (OPEN)
 
 - Q-01 Languages (VI/EN toggle?). Q-02 Target devices (desktop only first, or phone too?). Q-03 Hosting/deployment target. Q-04 Whether the viewer may influence history lightly (nudge events) or never. Q-05 Persistence scope (per-browser world save, share by seed, both). Q-06 Map size and whether the map is fixed, seeded-procedural, or chosen from presets. Q-07 Audio beyond YouTube (ambient synthesis as in Saigon Lofi).
+
+## 7. Confirmed by the owner's brief of 2026-11-22 ("Major visual and simulation evolution") — CONFIRMED
+
+- R-50 The civilization visibly evolves through seven stages: Prehistoric (cave age), Early Settlement, Ancient/Medieval, Industrial
+  Revolution, 1980s Modernization, Modern Metropolis, Cyberpunk 2088. The stage must be recognisable from the world alone.
+- R-51 Each stage has its own architectural families, heights, transport and atmosphere (the owner's reference image is the primary
+  visual target; Saigon Lofi the secondary quality benchmark). No reusing one sprite with different colours; no geometric placeholders.
+- R-52 One persistent geography across stages; landscape features and infrastructure evolve in place (cave to archaeological site,
+  path to road, wooden to stone to iron to modern bridges, railway to metro, skyways in 2088).
+- R-53 Coherent districts: agricultural, residential, commercial, industrial, transport, downtown. Farmland on one side, the city on
+  the other; no skyscrapers among primitive farms; downtown becomes increasingly vertical.
+- R-54 Transport is a real system per era (walking and animals; carts; carriages; steam trains; cars, buses, trucks, motorbikes; metro,
+  trains, aircraft; flying cars, drones, spacecraft), following roads, tracks and air corridors; traffic grows with the city.
+- R-55 Progression depends on conditions (population, food, resources, infrastructure, knowledge, stability, industry, transport),
+  never on a timer; civilizations may stagnate, decline, collapse and restart. A deterministic showcase world reaches all seven stages.
+- R-56 A developer-only stage selector shows every stage immediately for review and testing.
+- R-57 UI: at least about 90% of the screen for the world; compact era, population and resource information; compact speed and camera
+  controls; optional timeline; the chronicle behind a button; tile inspection on demand; fullscreen.
+- R-58 Visual deliverables: one screenshot per stage (`docs/screenshots/stage-0N-*.png`) and a comparison sheet; tests for era
+  progression, districts, transport and the stage selector.
+
+Implementation status: all of R-50..R-58 are implemented in a first version (`PROTOTYPE.md`, `DECISIONS.md` D-012..D-019), with the
+limitations listed in `PROTOTYPE.md`.
+
+## 8. Confirmed by the owner's brief "Milestone 3 — living world, coastal geography, cyberpunk megacity and world persistence" — CONFIRMED
+
+- R-60 The population is visibly represented: readable people at normal zoom in streets, homes, markets, fields, factories, stations,
+  parks, the waterfront, transport hubs and (2088) elevated walkways; density follows the real population; level of detail by zoom.
+- R-61 Each stage has its own daily activities (campfires and hunting; rice fields, harvests, buffalo, fishing, small markets; busy
+  markets, crafts, construction, carts, temple courtyards; factory shifts, trains, warehouses; 1980s pedestrians, motorbikes, cars,
+  buses, trucks, shops, commuting; modern commuters, metro, offices, aircraft, restaurants and parks; 2088 robots, drones, flying
+  vehicles, elevated walkways, holograms and nightlife). The 1980s stage is kept and distinct.
+- R-62 A daily schedule changes the activity through the day, adapted to each era (no office hours for prehistoric people; nightlife and
+  aerial rhythm in 2088); efficient (schedules and behaviour states, no per-citizen AI).
+- R-63 Morning, afternoon, sunset and night look different (light, shadows, sky, lamps, windows, vehicle lights); night stays readable;
+  the cyberpunk night has its own atmosphere (neon, holograms, reflections, haze, moving aerial lights, lasers). Weather can be extended
+  later (rain and fog first); no climate simulation in this milestone.
+- R-64 Cyberpunk: monumental holographic projections (faces, full figures, products) visible from the normal camera, several designs,
+  original art; varied futuristic architecture; three transport layers (ground, elevated, aerial) with recognisable flying cars, drones,
+  shuttles and larger vessels in corridors between towers; occasional laser shows and light festivals, not permanent noise.
+- R-65 The completion of a major skyscraper or landmark is celebrated (fireworks in the modern eras, laser and hologram shows in 2088,
+  people gathering), driven by simulation milestones, not by ordinary buildings.
+- R-66 Geography: mountains on one side, the open sea on the opposite side, a river from the mountains through the valley to the sea
+  (delta or estuary), with room for agriculture, city districts, industry, ports and an airport; the same geography in every stage; the
+  river and coast develop with the eras (fishing, irrigation, bridges, docks, ports, a futuristic waterfront).
+- R-67 Camera: pan, zoom in and out, a good default framing, a view of the whole geography, tall buildings framed.
+- R-68 Medieval: a large recognisable temple or pagoda complex (courtyard, several roofs, surrounding buildings, a plaza or market).
+- R-69 UI: civilization name, civilization age and era as separate labels (no simulation year shown as a calendar year; "2088" is a
+  visual reference only), population, compact status, play/pause, speed, camera controls and a subtle saved indicator; the chronicle
+  collapsed by default.
+- R-70 Persistence, **Option A (Living World)**: refreshing or reopening the browser restores the same civilization; nothing advances while
+  the browser is closed; IndexedDB storage with periodic, on-pause, on-event and on-leave saves; atomic writes; a versioned, validated
+  save format; error handling and recovery that never silently replaces a valid world; an explicit, confirmed New World; one active
+  world; earlier saves kept and explained if they cannot be migrated; export and import.
+- R-71 Tests cover persistence, daily schedules, people visibility and the new features; screenshots come from the running application
+  and do not overwrite earlier milestones' screenshots (`docs/screenshots/milestone-3/`).
+
+## 9. Confirmed by the owner's brief "Milestone 4 - procedural diversity, continuous world history and meaningful simulation time" - CONFIRMED
+- R-80 The World Year never resets (collapse, abandonment, migration, rebirth); Generation and Era are separate labels; era labels are not a finalized timeline.
+- R-81 The original geography is fixed; human modification (mining, tunnels, quarries, roads, rail, clearing, floods) persists and is inherited.
+- R-82 Each civilization generation has its own deterministic plan (morphology, district positions, farms, roads, railway, station, building distribution) stored in the save; the same generation always reproduces the same plan; refresh never re-plans.
+- R-83 Trains run on the generated railway; roads connect meaningful destinations; earlier infrastructure is reused, repaired, abandoned or left as ruins.
+- R-84 No dead time: cinematic population density, ambient activity, a balanced cadence of observable events at Fastest, a short abandonment, active wildlife while no people live; hidden developer diagnostics.
+- R-85 Tests: layout fingerprints over 10 generations, geography unchanged, transport, continuous World Year across several collapses, a save across a collapse, time utilisation, cinematic population, existing behaviour; screenshots in `docs/screenshots/milestone-4/`.

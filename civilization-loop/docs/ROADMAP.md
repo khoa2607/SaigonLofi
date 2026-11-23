@@ -5,6 +5,10 @@ acceptance criteria. Features from `REQUIREMENTS.md` that are not in a phase's s
 
 > **Status 2026-11-22:** Phase 0 done. At the owner's request a first playable prototype covering the core of Phases 1 and 2 (and a slice of 4) was built overnight on `feature/civilization-first-prototype`: see `PROTOTYPE.md`. Phase 3 (alternative evolution, more eras), the rest of Phase 4 (collapse variety, artifacts) and Phase 5 are NOT started.
 
+> **Status 2026-11-22 (later):** at the owner's request ("Major visual and simulation evolution", `REQUIREMENTS.md` R-50..R-58) the prototype now shows **seven civilization stages** from the cave age to Cyberpunk 2088 on one 64x64 valley, with districts, transport, a rebuilt renderer, a calm UI and a developer stage selector (`PROTOTYPE.md`). This covers a large part of Phase 3's "more eras" and "infrastructure evolution" and a first slice of Phase 4 (one collapse path with rebirth among the ruins). Alternative evolution branches, the other collapse scenarios, artifacts and Phase 5 remain NOT started.
+
+> **Status 2026-11-22 (milestone 3):** at the owner's request (`REQUIREMENTS.md` R-60..R-71) the valley became an 80x80 coastal world (mountains behind, the sea in front, a harbour), people live visibly on daily schedules, light changes through the day, the cyberpunk city has monumental holograms, aerial traffic and laser shows, completions are celebrated, the medieval town has its temple complex, and the world persists in the browser (Living World, D-020). Still NOT started: alternative evolution branches, other collapse scenarios, artifacts and archaeology views, the Eternal Landmark, the historical timeline (the owner will design it), audio.
+
 ## Phase 0 — Project Foundation (DONE)
 **Scope:** independent repo and `main`; `CLAUDE.md`; vision, requirements, simulation, art, architecture, roadmap, idea backlog, decisions docs.
 **Accept when:** the docs are consistent, nothing contradicts `CLAUDE.md`, open questions are listed, the initial commit exists, and no code exists.

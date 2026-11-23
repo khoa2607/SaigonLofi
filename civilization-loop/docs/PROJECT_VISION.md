@@ -79,3 +79,6 @@ rediscovered — gives the viewer something to remember and be surprised by, whi
 ## 8. Risk the docs are guarding against
 The user's previous large project suffered scope drift. The remedy is this document set: tagged intent, an idea backlog that never
 discards, a decisions log, and explicit rules about simplifying implementation versus changing the vision (`CLAUDE.md` §5).
+
+## Addendum (milestone 4)
+Civilization Loop is ONE persistent world with a continuous history. The mountains, river, coast and sea stay the same; civilizations arrive, modify the land, build their own cities, collapse and leave roads, ruins, tunnels and scars; the next one inherits them but plans a different city. The World Year never resets. See `docs/DECISIONS.md` D-028..D-036.

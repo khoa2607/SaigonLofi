@@ -1,6 +1,8 @@
 # Technical Architecture
 
-Nothing here is implemented. Sections are split into **Confirmed**, **Recommendation** (my current suggestion, not decided) and **Unresolved**.
+Written before any code; sections are split into **Confirmed**, **Recommendation** and **Unresolved**. **What is implemented now** is in `PROTOTYPE.md` (file map) and `DECISIONS.md` D-008..D-019; in short: Canvas 2D with a baked terrain layer, depth-ordered sliced sprites, an occlusion-correct emissive layer with bloom (D-014); a monthly deterministic simulation with eras, a land-use plan and infrastructure (D-012, D-013, D-016); visual agents that read the simulation and never change it (`src/traffic.js`). Milestone 3 adds: an 80x80 coastal map (D-021), the visible population and daily
+schedules (`src/people.js`, `src/life.js`, D-022), time-of-day light and weather (D-023), holograms and celebrations (`src/holo.js`, D-024),
+IndexedDB persistence (`src/store.js`, D-020).
 
 ## 1. Confirmed decisions (CONFIRMED)
 
@@ -63,8 +65,10 @@ required. **Recommendation:** keep generators pure and seeded; cache by key; exp
 
 ## 7. Persistence
 
-**Unresolved (OPEN):** browser storage (IndexedDB/localStorage), world export/import, seed-sharing, how much history is stored vs
-re-derived. **Recommendation:** store the seed + compact world record + event log; version the format from day one.
+**Resolved (2026-11-22, `DECISIONS.md` D-020, Living World):** IndexedDB (`src/store.js`), one active world plus the previous good save as
+backup, atomic writes, schema version 3, validation by state hash, a quarantine for damaged records, export/import as JSON. The full
+simulation state is stored (not re-derived) because terrain memory, ruins and the chronicle are history; the land-use plan is re-derived
+from the seed. Still OPEN: seed sharing, multiple save slots.
 
 ## 8. UI layer
 
@@ -86,3 +90,6 @@ browser smoke tests; measured frame time. "Screenshots alone never prove behavio
 
 **Unresolved (OPEN):** build step vs no-build plain scripts/ES modules; package management. **Recommendation:** no bundler until
 justified; ES modules in the browser; Node only for tests. Any dependency requires a `DECISIONS.md` entry.
+
+## 12. Milestone 4 notes
+Plan parameters are state (`S.civ.plan`); the layout (`S.P`, non-enumerable) is derived from them and the original terrain (`originalWorld`); saves are schema 4 (schema 3 migrates); `traffic.js` drives on the roads of the current generation only; `people.js` shows the arriving band; `main.js` has hidden diagnostics (Shift+D or `?diag`, `CL.diag()`); the developer view builds any generation's city (`?gen=N`, Shift+G).

@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Asset Gallery</title>
+<style>body{margin:0;background:#7fae5a;font:11px monospace;color:#123}canvas{image-rendering:pixelated;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Development gallery: every building family per era (?night shows the emissive layer, ?types=a,b filters, ?s=scale)
+import { buildingSprite, DESIGNS } from '../src/art-bld.js';
+const q = new URLSearchParams(location.search), night = q.has('night'), scale = +(q.get('s') || 2), only = q.get('types') ? q.get('types').split(',') : null, opt = q.get('opt') ? JSON.parse(q.get('opt')) : {};
+const big = ['temple', 'factory', 'station', 'tower', 'landmark', 'port'];
+const items = DESIGNS.filter(k => !only || only.includes(k.split('/')[0]));
+const cols = +(q.get('cols') || 10), cellW = 110, cellH = +(q.get('ch') || 230);
+const c = document.getElementById('c'), W = cols * cellW, Hh = Math.ceil(items.length / cols) * cellH; c.width = W * scale; c.height = Hh * scale;
+const v = document.createElement('canvas'); v.width = W; v.height = Hh; const g = v.getContext('2d');
+g.fillStyle = night ? '#1a2038' : '#8fbf68'; g.fillRect(0, 0, W, Hh);
+items.forEach((k, i) => {
+  const [type, era] = k.split('/'), sz = big.includes(type) ? 4 : type === 'farm' ? 3 : 2, x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
+  const s = buildingSprite(type, +era, +(q.get('v') || 7) + i, sz, sz, opt);
+  const sx = x + cellW / 2, sy = y + cellH - 10 - sz * 6;
+  g.drawImage(s.c, Math.round(sx - s.ox), Math.round(sy - s.oy));
+  if (night) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#3a4878'; g.fillRect(x, y, cellW, cellH); g.globalCompositeOperation = 'lighter'; if (s.e && s.e[0]) g.drawImage(s.e[0], Math.round(sx - s.ox), Math.round(sy - s.oy)); g.globalCompositeOperation = 'source-over'; }
+  g.fillStyle = night ? '#fff' : '#123'; g.fillText(k, x + 3, y + 10);
+});
+const cg = c.getContext('2d'); cg.imageSmoothingEnabled = false; cg.drawImage(v, 0, 0, W * scale, Hh * scale);
+</script></body></html>

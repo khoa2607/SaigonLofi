@@ -18,16 +18,18 @@ than play. Open it, put on some music, and observe thousands of years of fiction
 
 ## Status
 
-**First playable prototype** (branch `feature/civilization-first-prototype`). Open `index.html` through a static server: a 48x48-tile world with a river, forest, fertile land and stone hills; a settlement that grows, builds, farms, logs, quarries, suffers floods, fires, droughts and plague, declines, is abandoned, falls to ruin — and is then rediscovered by the next civilization, which builds on the old foundations.
+**Playable prototype with seven civilization stages** (branch `feature/civilization-first-prototype`). A 64x64 valley with mountains, a cave, a waterfall, a river and a lake. A people of hunters becomes a village of stilt houses and rice paddies, a tiled medieval town with a pagoda, an industrial town of brick and chimneys with a railway, a 1980s concrete city with traffic, a glass metropolis with a metro, a highway and an airport, and finally a neon megacity of 2088 with flying traffic. Each stage is entered by the simulation's own conditions, not a timer. Then the city declines, empties and becomes an overgrown ruin, and a new people starts again in the old cave. Since milestone 3 the valley opens onto the sea (mountains behind, a harbour and a waterfront in front), people live visibly through the day, the cyberpunk city has monumental holograms, flying traffic and laser shows, and the world is saved in the browser: closing it pauses the world, opening it again continues the same civilization. Screenshots: `docs/screenshots/` (`stages-comparison.png`). Details: `docs/PROTOTYPE.md`.
 
 ```
 cd civilization-loop
-npm run serve        # or: python3 -m http.server 8780
-# open http://localhost:8780/   (?seed=3  ?warp=100 (years)  ?new  ?speed=2)
-node tests/sim.test.mjs
+py -m http.server 8780        # or: npm run serve (python3), or any static server
+# open http://localhost:8780/   (?seed=3&new  ?warp=100 (years)  ?speed=2)
+# every stage at once (developer stage selector): http://localhost:8780/?era=7   (1..7; ?dev shows the STAGE panel)
+node tests/sim.test.mjs          # simulation (Node only)
+node tests/browser.test.mjs      # browser checks (needs Playwright from the parent folder); --shots writes the screenshots
 ```
 
-Controls: drag to pan, wheel or +/- to zoom, Space pause, 1/2/3 speed, click a tile to ask the land what it remembers, L chronicle. The world autosaves.
+Controls: drag to pan, wheel or +/- to zoom, Space pause, 1/2/3 speed, H recentre, L chronicle, T timeline, F fullscreen, click a tile to ask the land what it remembers, Shift+1..7 jump to a stage (developer). The world autosaves.
 
 | Start here | |
 |---|---|
@@ -41,7 +43,7 @@ Controls: drag to pan, wheel or +/- to zoom, Space pause, 1/2/3 speed, click a t
 
 Phase 1 visual prototype (isometric terrain, procedural buildings and people, one persistent map) → Phase 2 civilization simulation →
 Phase 3 civilization evolution → Phase 4 collapse and rebirth → Phase 5 long-term experience (archaeology, timeline, genealogy).
-The nine-era ladder, alternative technology branches, artifacts and the archaeology views are documented but not yet built; the prototype covers one early-settlement arc (camp to town and back) with historical inheritance.
+Seven of the nine framework eras are built (Prehistoric to Cyberpunk 2088, with collapse and rebirth). Super Civilization, alternative technology branches, artifacts and the archaeology views are documented but not yet built.
 
 ## Independence
 

@@ -87,18 +87,29 @@ by code. No emoji or emoji-style assets. No cheap geometric placeholders in the 
 - No heavyweight AI agent per NPC: high-level simulation + visible individual NPC behaviour + procedural events.
 - Browser performance for an ambient experience is a hard constraint.
 - Determinism where practical (seeded randomness) so history can be inspected and tests can be written.
-- Rendering: **Canvas 2D**, plain ES modules, no dependencies, no build step (`docs/DECISIONS.md` D-008). Run with any static server (`npm run serve`).
+- Rendering: **Canvas 2D**, plain ES modules, no dependencies, no build step (`docs/DECISIONS.md` D-008, re-evaluated in D-014). Run with any static server (`py -m http.server 8780` or `npm run serve`).
 
 ## 8. Development rules
 
-- **Current stage: first playable prototype (Phases 1-2 in miniature), built overnight on `feature/civilization-first-prototype` at the owner's request.**
-  Eras beyond the first settlement arc, alternative technology branches, artifacts and archaeology views are NOT built yet (see `docs/ROADMAP.md`).
+- **Current stage: playable prototype with seven civilization stages (Prehistoric to Cyberpunk), districts, transport and collapse/rebirth**, on
+  `feature/civilization-first-prototype` (owner's brief of 2026-11-22; `docs/PROTOTYPE.md`, `docs/DECISIONS.md` D-012..D-019), plus
+  **Milestone 3** (D-020..D-027): an 80x80 coastal valley, a visible population with daily schedules, time-of-day light and weather,
+  monumental holograms, laser shows and fireworks driven by simulation milestones, a grand medieval temple, and **Living World persistence**
+  (IndexedDB; the world pauses while the browser is closed and resumes exactly where it was; never overwrite a valid save silently;
+  New World is an explicit, confirmed action; URL preview worlds and the developer stage view are never saved).
+- **Milestone 4 (D-028..D-036):** the World Year never resets; World Year, Generation and Era are three independent values; the original geography is fixed and human modification persists (`height0`, `mined`, `tunnel`, `roadGen`); each generation has its own stored plan (`S.civ.plan`, `planParams`), never re-planned on load; pacing is measured by the activity ledger; alternative evolution paths are NOT built.
+- Civilization age and era are separate labels; "2088" is a visual reference only (D-025). Do not invent the historical timeline (the owner
+  will design it). Do not build the Eternal Landmark concept or alternative evolution branches without the owner's request.
+  Alternative technology branches, Super Civilization, other collapse scenarios, artifacts and archaeology views are NOT built yet (see `docs/ROADMAP.md`).
+- Review every era visually with the developer stage selector (`?era=1..7`, `?dev`) and the asset gallery (`tools/gallery.html`); screenshots alone never prove behaviour.
 - Use short-lived feature branches; never merge into `main` without the owner's approval.
 - Small, verified commits. Never commit secrets, credentials, browser profiles, generated output or `node_modules`.
 - Every new behaviour needs a deterministic test or a measured diagnostic number; screenshots alone do not prove behaviour.
 - Bilingual UI (VI/EN) is **OPEN** (`docs/REQUIREMENTS.md` Q-01, D-08; `docs/DECISIONS.md` P-04) — do not assume either way.
 - Be honest in status reports: what exists, what was measured, what is missing.
-- Tests: `node tests/sim.test.mjs` (simulation, deterministic) and `node tests/browser.test.mjs` (needs the `playwright` package from the parent environment).
+- Tests: `node tests/sim.test.mjs` (simulation, schedules, crowd and saves; deterministic, Node only) and `node tests/browser.test.mjs [--shots]`
+  (needs the `playwright` package from the parent environment; includes refresh/reopen persistence checks; `--shots` writes
+  `docs/screenshots/milestone-3/*.png` and never overwrites earlier milestones' screenshots).
 
 ## 9. Instructions for future Claude sessions
 
