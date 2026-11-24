@@ -77,7 +77,7 @@ for (const r of runs) {
   for (let i = 0; i < 1500; i++) updateAgents(A, S, 0.05, 6 + (i / 1500) * 12);
   check('C1b: the visible people never change the simulation (world + civilization hash identical after 1500 animation updates)', civHash(S) === h0);
   const st = A.stats, n = Math.round(S.civ.pop.adult + S.civ.pop.juv);
-  check('C1b: one visible individual per living individual (up to the cap) and they work: gathering trips, hauling and weaving all happen in 75 seconds of animation', A.list.length === Math.min(140, n) && st.gathered > 5 && st.hauled > 3 && st.flights > 20, { folk: A.list.length, pop: n, ...st });
+  check('C1b: one visible individual per living individual (up to the cap) and they work: gathering trips, hauling and weaving all happen in 75 seconds of animation', A.list.length === Math.min(96, n) && st.gathered > 5 && st.hauled > 3 && st.flights > 20, { folk: A.list.length, pop: n, ...st });
   const B = createCivAgents(S); for (let i = 0; i < 400; i++) updateAgents(B, S, 0.05, 9); const C = createCivAgents(S); for (let i = 0; i < 400; i++) updateAgents(C, S, 0.05, 9);
   check('C1b: the animation is deterministic (same world, same updates, same positions)', JSON.stringify(B.list.map(a => [a.x, a.y, a.z, a.st])) === JSON.stringify(C.list.map(a => [a.x, a.y, a.z, a.st])));
   const night = createCivAgents(S); for (let i = 0; i < 600; i++) updateAgents(night, S, 0.05, 23);

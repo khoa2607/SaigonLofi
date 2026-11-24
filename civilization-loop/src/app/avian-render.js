@@ -11,8 +11,8 @@ import { shrubSprite, reedSprite, tuftSprite, flowerSprite } from './scenery-art
 import { createCivLayer } from '../civ/civ-render.js';
 
 const DAY_LEN = 160;   // real seconds per day (visual only; the simulation steps in months)
-const KF = [[0, 0x3a4680], [0.2, 0x4e5a92], [0.255, 0xf0a888], [0.31, 0xffe6cc], [0.42, 0xffffff], [0.68, 0xfff4dc], [0.75, 0xffb888], [0.81, 0x8a6a9a], [0.88, 0x3e4a84], [1, 0x3a4680]];
-const SKY = [[0, 0x0c1430, 0x26305a], [0.2, 0x1a2450, 0x4a4a80], [0.26, 0x5a78b8, 0xf0b090], [0.32, 0x5aa0e0, 0xbfe4f8], [0.5, 0x4a98e4, 0xc8ecfc], [0.7, 0x5a9ade, 0xf8e0b8], [0.77, 0x4a5a9a, 0xf09868], [0.83, 0x262a5a, 0x7a5a8a], [0.9, 0x0e1638, 0x2a3060], [1, 0x0c1430, 0x26305a]];
+const KF = [[0, 0x486ea6], [0.2, 0x5a82b8], [0.255, 0xf4bcc8], [0.31, 0xffeee0], [0.42, 0xffffff], [0.68, 0xfff6e2], [0.75, 0xffbc84], [0.81, 0xa48aaa], [0.88, 0x5272ac], [1, 0x486ea6]];   // multiplied over the scene: a readable teal-blue night, rose-gold dawn and sunset
+const SKY = [[0, 0x0c1430, 0x26305a], [0.2, 0x1a2450, 0x4a4a80], [0.26, 0x4a8cb8, 0xf4b898], [0.32, 0x5aa8e0, 0xc4ece8], [0.5, 0x4a98e4, 0xc8ecfc], [0.7, 0x5a9ade, 0xf8e0b8], [0.77, 0x3e6aa0, 0xf4a070], [0.83, 0x203e72, 0x8a6a9a], [0.9, 0x0e1638, 0x2a3060], [1, 0x0c1430, 0x26305a]];
 const kfLerp = (K, t, k) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1]; return mix(a[k], b[k], (t - a[0]) / (b[0] - a[0])); };
 const lumC = c => (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 255;
 const BX0 = N * HW + 8, BY0 = 120, LEVELS = [0.5, 1, 2, 3, 4, 6];
@@ -35,7 +35,12 @@ export function createAvianRenderer(canvas, S) {
   };
   R.pan = (dx, dy) => { R.cam.x = clamp(R.cam.x - dx / R.rs, -N * HW, N * HW); R.cam.y = clamp(R.cam.y - dy / R.rs, -200, N * TH + 60); };
   R.setLevel = l => { R.lvl = clamp(l, 0, LEVELS.length - 1); R.resize(); };
-  R.home = () => { R.lvl = canvas.width >= 1100 ? 3 : 2; R.resize(); R.centerOn(S.civ.anchor.x, S.civ.anchor.y, 22); };
+  // Frame the settlement: the largest zoom (at most 4x) at which everything built fits in about 60 % of the window, centred a little right of and below the HUD plate.
+  R.home = () => {
+    const b = R.civL && R.civL.bounds(); if (!b) { R.lvl = canvas.width >= 1100 ? 3 : 2; R.resize(); R.centerOn(S.civ.anchor.x, S.civ.anchor.y, 22); return; }
+    const cw = canvas.width, ch = canvas.height, w = b.x1 - b.x0, h = b.y1 - b.y0; let lvl = 1; for (let l = 4; l >= 1; l--) { lvl = l; if (w * LEVELS[l] <= cw * 0.6 && h * LEVELS[l] <= ch * 0.56) break; }
+    R.lvl = lvl; R.resize(); R.cam.x = (b.x0 + b.x1) / 2 - 0.04 * cw / R.rs; R.cam.y = (b.y0 + b.y1) / 2 - 0.06 * ch / R.rs;
+  };
   R.overview = () => { R.lvl = canvas.width >= 1900 ? 1 : 0; R.resize(); R.centerOn(N / 2, N / 2 + 4, 30); };
   R.getView = () => ({ cam: { x: R.cam.x, y: R.cam.y }, lvl: R.lvl, dayT: R.dayT });
   R.setView = v => { if (!v) return R.home(); if (typeof v.lvl === 'number') R.lvl = clamp(v.lvl | 0, 0, LEVELS.length - 1); R.resize(); if (v.cam) { R.cam.x = v.cam.x; R.cam.y = v.cam.y; } else R.home(); if (typeof v.dayT === 'number') R.setDayT(v.dayT); };
@@ -69,6 +74,7 @@ export function createAvianRenderer(canvas, S) {
     }
   }
 
+  const shadowOf = lv => cached('shadow' + lv, () => { const w = 20 + 2 * lv, c = mkCanvas(w, 9), g2 = c.getContext('2d'); g2.fillStyle = 'rgba(8,36,34,0.30)'; g2.beginPath(); g2.ellipse(w / 2, 4.5, w / 2 - 1, 3.6, 0, 0, 6.3); g2.fill(); g2.fillStyle = 'rgba(8,36,34,0.16)'; g2.beginPath(); g2.ellipse(w / 2, 4.5, w / 2, 4.4, 0, 0, 6.3); g2.fill(); return c; });
   // ---------------------------------------------------------------- fixed scenery: the crowns (trees), boulders, shrubs, reeds, grass tufts and flowers (decoration only; nothing here is simulated)
   function buildOps() {
     const season = seasonOf(S.t), ops = new Array(N * N); const add = (t, o) => { (ops[t] || (ops[t] = [])).push(o); };
@@ -79,7 +85,7 @@ export function createAvianRenderer(canvas, S) {
       if (W.ground[t] === G.ROCK) { const vv = Math.floor(h3 * 4), spr = cached(`bo${vv}.${season}`, () => A.boulderSprite(vv, season)); add(t, { c: spr.c, wx: wx - spr.ox, wy: wy - HH - spr.oy }); continue; }
       if (lv > 0 && k !== TILE.BEACH) {
         const kind = W.height[idx(x, Math.max(0, y - 2))] > 4 ? 'conifer' : W.seaDist[t] <= 4 && h2 > 0.6 ? 'palm' : hash2(x, y, 24) > 0.985 ? 'blossom' : 'broad', tv = x % 3;
-        const spr = cached(`t${kind}.${lv}.${season}.${tv}`, () => A.treeSprite(lv, kind, tv, season)); add(t, { c: spr, wx: wx - A.TREE_AX + Math.round((hash2(x, y, 13) - 0.5) * 6), wy: wy - A.TREE_AY + 2 + Math.round((hash2(x, y, 14) - 0.5) * 3) }); continue;
+        const spr = cached(`t${kind}.${lv}.${season}.${tv}`, () => A.treeSprite(lv, kind, tv, season)); add(t, { c: shadowOf(lv), wx: wx - 10 - lv, wy: wy - 4 }); add(t, { c: spr, wx: wx - A.TREE_AX + Math.round((hash2(x, y, 13) - 0.5) * 6), wy: wy - A.TREE_AY + 2 + Math.round((hash2(x, y, 14) - 0.5) * 3) }); continue;
       }
       if (h2 < 0.07 * (W.fert[t] || 0.5) * 2) { add(t, { c: shrubSprite(v, season, false), wx: wx - 6, wy: wy - 8 }); continue; }
       if (W.waterDist[t] <= 2 && hash2(x, y, 25) < 0.35) { add(t, { c: reedSprite(v, season), wx: wx - 5, wy: wy - 13 }); continue; }
@@ -108,7 +114,7 @@ export function createAvianRenderer(canvas, S) {
   // ---------------------------------------------------------------- draw
   R.draw = now => {
     R.time = now; R.dayT = (R.dayOffset + now / DAY_LEN) % 1; const season = seasonOf(S.t);
-    const tint = kfLerp(KF, R.dayT, 1); R.night = clamp((0.62 - lumC(tint)) / 0.38, 0, 1);
+    const tint = kfLerp(KF, R.dayT, 1); R.night = clamp((0.74 - lumC(tint)) / 0.34, 0, 1);
     if (R.bakeSig !== String(season) || !R.bake) { bakeGround(); R.bakeSig = String(season); }
     if (R.opsSig !== String(season) || !R.ops) { buildOps(); R.opsSig = String(season); }
     const lw = R.lw, lh = R.lh; drawSky(); vg.drawImage(R.bake, SX(-BX0), SY(-BY0));
@@ -126,10 +132,19 @@ export function createAvianRenderer(canvas, S) {
       }
     }
     R.drawn = drawn; R.opsDrawn = od; R.civL.drawLinks(now); drawWeather(now, lw, lh);
-    let tc = tint; if (R.rain > 0.1) tc = mix(tc, 0x8a90a8, 0.22 * R.rain); if (season === 3) tc = mix(tc, 0xe4ecff, 0.12);
+    { // depth: a cool haze over the far (upper) part of the valley, a darker foreground and soft edges separate the planes without hiding anything
+      const hor = kfLerp(SKY, R.dayT, 2), golden = Math.max(0, 1 - Math.abs(R.dayT - 0.265) / 0.07) + Math.max(0, 1 - Math.abs(R.dayT - 0.755) / 0.08), ha = (0.26 + 0.12 * Math.min(1, golden)) * (1 - 0.5 * R.night);
+      const hz = vg.createLinearGradient(0, 0, 0, lh * 0.62); hz.addColorStop(0, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},${ha.toFixed(3)})`); hz.addColorStop(1, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},0)`); vg.fillStyle = hz; vg.fillRect(0, 0, lw, lh * 0.62);
+      const fg = vg.createLinearGradient(0, lh * 0.7, 0, lh); fg.addColorStop(0, 'rgba(6,28,26,0)'); fg.addColorStop(1, 'rgba(6,28,26,0.20)'); vg.fillStyle = fg; vg.fillRect(0, lh * 0.7, lw, lh * 0.3);
+      const vgn = vg.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.45, lw / 2, lh / 2, Math.max(lw, lh) * 0.78); vgn.addColorStop(0, 'rgba(0,0,0,0)'); vgn.addColorStop(1, 'rgba(0,18,20,0.22)'); vg.fillStyle = vgn; vg.fillRect(0, 0, lw, lh);
+    }
+    let tc = tint; if (R.rain > 0.1) tc = mix(tc, 0x84a0aa, 0.24 * R.rain); if (season === 3) tc = mix(tc, 0xe4ecff, 0.12);
     vg.globalCompositeOperation = 'multiply'; vg.fillStyle = hex(tc); vg.fillRect(0, 0, lw, lh); vg.globalCompositeOperation = 'source-over';
-    const gold = Math.max(0, 1 - Math.abs(R.dayT - 0.265) / 0.05) + Math.max(0, 1 - Math.abs(R.dayT - 0.755) / 0.06);
-    if (gold > 0.01) { const gr = vg.createLinearGradient(0, 0, 0, lh); gr.addColorStop(0, `rgba(255,150,90,${0.14 * gold})`); gr.addColorStop(1, `rgba(255,110,140,${0.05 * gold})`); vg.globalCompositeOperation = 'screen'; vg.fillStyle = gr; vg.fillRect(0, 0, lw, lh); vg.globalCompositeOperation = 'source-over'; }
+    const dawn = Math.max(0, 1 - Math.abs(R.dayT - 0.27) / 0.06), dusk = Math.max(0, 1 - Math.abs(R.dayT - 0.755) / 0.07);   // dawn: cool rose with a teal haze; sunset: deep gold
+    if (dawn > 0.01 || dusk > 0.01) { const gr = vg.createLinearGradient(0, 0, 0, lh); gr.addColorStop(0, dawn > dusk ? `rgba(255,150,176,${0.2 * dawn})` : `rgba(255,172,92,${0.24 * dusk})`); gr.addColorStop(1, dawn > dusk ? `rgba(120,210,200,${0.10 * dawn})` : `rgba(255,112,120,${0.08 * dusk})`); vg.globalCompositeOperation = 'screen'; vg.fillStyle = gr; vg.fillRect(0, 0, lw, lh); vg.globalCompositeOperation = 'source-over'; }
+
+    if (R.night > 0.15) { vg.globalCompositeOperation = 'screen'; vg.fillStyle = `rgba(26,74,92,${(0.16 * R.night).toFixed(3)})`; vg.fillRect(0, 0, lw, lh); vg.globalCompositeOperation = 'source-over'; }   // teal moonlight lifts the shadows
+    R.civL.drawGlows(R.night, now);
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = R.rs < 1; g.fillStyle = '#10141c'; g.fillRect(0, 0, canvas.width, canvas.height);
     const dw = lw * R.rs, dh = lh * R.rs; g.drawImage(view, Math.round((canvas.width - dw) / 2), Math.round((canvas.height - dh) / 2), Math.round(dw), Math.round(dh));
   };

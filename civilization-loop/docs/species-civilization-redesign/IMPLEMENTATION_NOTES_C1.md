@@ -73,3 +73,21 @@ Boundaries: the core imports only the keyed RNG; it never imports profiles, the 
 - The Human experience no longer shows ambient animals; this is a deliberate visual change, not a bug.
 - Seeds in the Crested Teal world differ in timing and layout but follow the same four plateaus; there is no succession and no second civilization.
 - The natural-world page (`evo.html`) still exists as a developer harness; it is not linked from the application.
+
+## A1: Avian visual excellence (art direction SC-21)
+
+Visual work only: the simulation, species profile, world and core are unchanged (seed 3 still reaches nest-colony in month 138, aerie town 839, lattice city 1080; `tests/a1.test.mjs` checks this and that no simulation file imports art or renderer code).
+
+| Area | Change |
+|---|---|
+| Identity | one signature teal family (teal, bright, deep, mint; the culture picks one) as dyed bands, ribbons, pennants, bindings and cable markers; materials stay straw, olive, tan and brown, so early structures read as craft, not technology |
+| Architecture | woven nests with dyed bands and ribbons; platforms with pennant posts and dyed lashing; aeries that vary in width, with balcony rings, dyed bands and a teal-tinted thatch cone; towers with teal bindings, a teal-roofed hut and a pennant; cables with teal markers |
+| Construction | the finished form shows faintly as the plan, the built part is solid, a small teal bar shows progress, the site is drawn over its neighbours and the foliage; a bug that drew unbuilt parts as black is fixed (it dated from C1b) |
+| People | brighter teal with a rim-lit back and an amber crest; perch bob, crest flick, tail flick, weaving head bob; at most 96 individuals drawn (was 140); they perch beside, not on, the architecture; forage and rest in the woodland around the settlement; deliveries are brief; at night three in five are inside their nests and the rest roost in surrounding crowns |
+| Camera | Home frames the whole settlement (largest zoom up to 4x that fits about 60 % of the window), placed clear of the HUD plate |
+| Depth | soft tree shadows, a cool haze over the far valley, a darker foreground and soft vignette |
+| Light | readable teal-blue night with teal moonlight; the settlement's own amber lights (nest doorways, platform lanterns, aerie door and balcony, tower hut windows and deck lanterns) only on occupied dwellings; rose-and-teal dawn, deep-gold sunset |
+
+**Measured:** the share of the architecture's picture covered by people fell from 73 % to 44 % by day and from 81 % to 11 % at night; the developed city runs at about 60 fps in headless software rendering. Screenshots: `docs/screenshots/a1/`.
+
+**Remaining visual issues:** the settlement is still compact (46 structures in about 8x7 tiles), so deliveries and foraging flights cross it; aeries share one silhouette family; early structures can sit under foliage; winter makes every crown white. Layout and silhouettes are A2's subject.
