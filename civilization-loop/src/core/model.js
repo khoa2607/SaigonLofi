@@ -180,12 +180,12 @@ export function addStructure(civ, P, env, kind, instant, M, tried = []) {   // `
     hub = pickHub(civ, P, env, kind, M, tried); if (!hub) return null; if (hub) { cx = hub.x; cy = hub.y; rad = (P.districts[hub.district] && P.districts[hub.district].radius) || P.hubs.radius; }
   }
   const sites = env.sites(d.medium || P.settle.medium, cx, cy, rad);
-  const occ = occupancy(civ); let best = null, bs = -1e9;
+  const occ = occupancy(civ), near = nearGrid(civ), gapped = d.gap ? civ.structures.filter(t => !t.ruined && P.structures[t.kind].gap !== undefined) : null; let best = null, bs = -1e9;   // (A9) the spacing and cluster scans use these precomputed lists; results are identical
   for (const s of sites) {
     const o = occ.get(s.key) || 0; if (o >= Math.min(s.slots, levelsMax)) continue;
-    if (d.gap && civ.structures.some(t => !t.ruined && P.structures[t.kind].gap !== undefined && Math.hypot(t.x - s.x, t.y - s.y) < (d.gap + P.structures[t.kind].gap) / 2)) continue;   // landmarks keep their distance (the mean of their two footprints) so that each has its own silhouette
+    if (gapped && gapped.some(t => Math.hypot(t.x - s.x, t.y - s.y) < (d.gap + P.structures[t.kind].gap) / 2)) continue;   // landmarks keep their distance (the mean of their two footprints) so that each has its own silhouette
     const dist = Math.hypot(s.x - cx, s.y - cy), jitter = keyed(civ.seed, STREAM.civilization, civ.id, civ.nextId, 100 + (s.key | 0) % 997);
-    const sc = s.quality * P.settle.wQuality - dist * P.settle.wDist + (o > 0 ? (hub && P.hubs.wStack !== undefined ? P.hubs.wStack : P.settle.wStack) : 0) * (o < levelsMax ? 1 : 0) + clusterBonus(civ, s, P) + jitter * P.settle.wJitter;
+    const sc = s.quality * P.settle.wQuality - dist * P.settle.wDist + (o > 0 ? (hub && P.hubs.wStack !== undefined ? P.hubs.wStack : P.settle.wStack) : 0) * (o < levelsMax ? 1 : 0) + clusterNear(near, s, P) + jitter * P.settle.wJitter;
     if (sc > bs) { bs = sc; best = s; }
   }
   if (!best) { if (hub && tried.length < 4 && civ.hubs.length > tried.length + 1) return addStructure(civ, P, env, kind, instant, M, [...tried, hub.id]); return null; }
@@ -240,7 +240,14 @@ function foundHub(civ, P, env, district) {
   return null;
 }
 function occupancy(civ) { const o = new Map(); for (const s of civ.structures) if (!s.ruined) o.set(s.key, (o.get(s.key) || 0) + 1); return o; }
-function clusterBonus(civ, site, P) { let b = 0; for (const s of civ.structures) { if (s.ruined) continue; const d = Math.abs(s.x - site.x) + Math.abs(s.y - site.y); if (d > 0 && d <= 3) b += P.settle.wCluster / d; } return Math.min(b, P.settle.wCluster * 2); }
+// (A9) structures bucketed by tile, each with its index in civ.structures, so the cluster bonus of a site only looks at its neighbourhood and still sums in the original order
+function nearGrid(civ) { const g = new Map(); civ.structures.forEach((s, i) => { if (s.ruined) return; const k = Math.floor(s.x) * 4096 + Math.floor(s.y); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i, s); }); return g; }
+function clusterNear(g, site, P) {
+  const fx = Math.floor(site.x), fy = Math.floor(site.y), hit = [];
+  for (let x = fx - 4; x <= fx + 4; x++) for (let y = fy - 4; y <= fy + 4; y++) { const a = g.get(x * 4096 + y); if (a) for (let i = 0; i < a.length; i += 2) { const s = a[i + 1], d = Math.abs(s.x - site.x) + Math.abs(s.y - site.y); if (d > 0 && d <= 3) hit.push(a[i], d); } }
+  if (hit.length > 2) { const ord = []; for (let i = 0; i < hit.length; i += 2) ord.push([hit[i], hit[i + 1]]); ord.sort((p, q) => p[0] - q[0]); hit.length = 0; for (const [i, d] of ord) hit.push(i, d); }
+  let b = 0; for (let i = 0; i < hit.length; i += 2) b += P.settle.wCluster / hit[i + 1]; return Math.min(b, P.settle.wCluster * 2);
+}
 function planLinks(civ, P, M) {
   const done = civ.structures.filter(s => s.done && !s.ruined),
     linked = new Set(); for (const l of civ.links) if (!l.ruined) { linked.add(l.a); linked.add(l.b); }
