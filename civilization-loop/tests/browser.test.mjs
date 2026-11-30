@@ -181,7 +181,7 @@ try {
   await p.evaluate(() => CL.setSpeed(1)); await p.waitForTimeout(2000); await p.evaluate(() => CL.save('running')); const running = await snap(); await p.reload(); await p.waitForTimeout(2000);
   const resumed = await p.evaluate(() => ({ speed: CL.speed, t: CL.S.t }));
   check('persistence: a running world resumes running after a reload', resumed.speed === 1 && resumed.t >= running.t, { running: running.t, resumed });
-  await p.evaluate(() => CL.setSpeed(0)); const keep = await snap();
+  await p.evaluate(() => CL.setSpeed(0)); await p.waitForFunction(() => /paused/.test(document.getElementById('saveSt').title || ''), null, { timeout: 10000 }); const keep = await snap();   // pausing saves the world asynchronously: wait until that save has landed before leaving the page (it took 6-60 ms; leaving earlier could lose it)
   // URL previews and the developer view never overwrite the saved world
   await p.goto(`${base}?species=human&seed=3&new&speed=1`); await p.waitForTimeout(2500); const prev = await p.evaluate(() => ({ mode: CL.mode, save: document.getElementById('saveSt').textContent }));
   await p.goto(`${base}?species=human&era=7`); await p.waitForTimeout(2500); await p.goto(base + '?species=human'); await p.waitForTimeout(2500); const still = await snap();
