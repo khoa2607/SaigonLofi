@@ -20,9 +20,10 @@ Object.assign(UI, {
   'w.ocean': ['Đại Dương', 'Ocean Life'], 'w.ocean.d': ['Ánh sáng xuyên nước, sứa phát quang.', 'Sunbeams through water, glowing jellyfish.'],
   'w.holdfast': ['Holdfast — Bên bờ sinh tồn', 'Holdfast — Edge of Survival'], 'w.holdfast.d': ['Một khu định cư có tường bao, sống sót giữa đại dịch xác sống.', 'A walled settlement holding out through the zombie years.'],
   'w.tayduky': ['Tây Du Ký — Huyền Thoại Sống', 'Journey to the West — Living Legend'], 'w.tayduky.d': ['Bốn thầy trò, vạn dặm thỉnh kinh. Một thế giới thần thoại đang sống.', 'Four pilgrims, ten thousand miles. A mythic world, alive.'],
+  'w.civloop': ['Vòng Lặp Văn Minh', 'Civilization Loop'], 'w.civloop.d': ['Ngắm các nền văn minh hình thành, phát triển và biến đổi. Khám phá thế giới Người và Chim.', 'Watch civilizations emerge, evolve, and transform. Explore Human and Avian worlds.'],
   'w.fall': ['Sau Cơn Sụp Đổ', 'After The Fall'], 'w.fall.d': ['Một vùng an toàn, đống lửa và dây đèn.', 'A safe zone, a campfire and string lights.']
 });
-const WORLDS = [{ id: 'saigon', live: true }, { id: 'snow' }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }];
+const WORLDS = [{ id: 'saigon', live: true }, { id: 'snow' }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }];
 
 // ---------------------------------------------------------------- pixel-art thumbnails: 96x96 postcards, shared palette, light from the left
 const MS = 96, MINK = '#2b1a16', BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -157,7 +158,57 @@ const SCENES = {
   }
 };
 
-SCENES.holdfast = SCENES.fall;
+
+// Holdfast: the same postcard as before (walled camp at dusk, string lights, a campfire), now alive in a few places only: the fire flickers and throws embers and a thread of smoke,
+// stars twinkle and drift a hair, windows in the ruined skyline and the bulbs on the string light come and go independently. Everything else stays exactly where it was.
+SCENES.holdfast = (g, t) => {
+  Sky(g, 0, 60, ['#2a2236', '#5a3a4e', '#a85a5a', '#d8865a']);
+  for (let i = 0; i < 8; i++) { const tw = mh(i, Math.floor(t * 1.6 + i * 3)) < 0.22, x = mh(i, 11) * MS + Math.sin(t * 0.07 + i) * 0.6, y = mh(11, i) * 24; P(g, x, y, tw ? '#8a6a7a' : i % 4 ? '#fff2dc' : '#f9b574'); }
+  for (const [x, w, h, b] of [[2, 12, 30, 1], [16, 10, 40, 0], [28, 14, 24, 1], [70, 12, 34, 1], [84, 12, 28, 0]]) {
+    Rc(g, x, 58 - h, w, h, '#3a2a3a'); if (b) for (let k = 0; k < 4; k++) Rc(g, x + k * 3, 58 - h - (k % 2) * 2, 2, 2, '#3a2a3a');
+    for (let j = 0; j < h - 6; j += 4) for (let i = 0; i < w - 2; i += 3) { const wx = x + 1 + i, wy = 60 - h + j, r = mh(wx + x, wy); if (r > 0.13) continue; const v = 0.5 + 0.5 * Math.sin(t * (0.25 + r * 3) + r * 40); if (v < 0.3) continue; Rc(g, wx, wy, 1, 2, v > 0.75 ? '#fbead0' : v > 0.5 ? '#f2c94c' : '#a8823a'); }
+  }
+  Rc(g, 0, 58, MS, 38, '#4a3a3a'); for (let i = 0; i < 60; i++) P(g, mh(i, 2) * MS, 60 + mh(2, i) * 36, '#5a4848');
+  Rc(g, 4, 66, 26, 10, '#6a4e3a'); for (let x = 4; x < 30; x += 5) Rc(g, x, 66, 1, 10, '#4a3428'); Rc(g, 8, 60, 14, 6, '#7a5a42');
+  Rc(g, 66, 64, 26, 9, '#5a6a7a'); Rc(g, 71, 59, 14, 5, '#4a5a6a'); Rc(g, 72, 60, 5, 3, '#2a3440'); El(g, 70, 73, 3, 3, '#2a2a30'); El(g, 87, 73, 3, 3, '#2a2a30');
+  Tri(g, 50, 74, 18, 12, '#6f8a5a'); Rc(g, 48, 68, 3, 6, '#2a2a20');
+  for (let i = 0; i < 40; i++) { const x = 6 + i * 2.2, y = 50 + Math.sin(i / 40 * Math.PI) * 6; P(g, x, y, '#3a2a2a'); if (i % 4 === 0) { const v = 0.5 + 0.5 * Math.sin(t * (0.6 + mh(i, 5)) + i * 1.7); P(g, x, y + 1, v > 0.25 ? (v > 0.7 ? '#ffe9a8' : '#ffd27a') : '#9a7438'); } }
+  // the fire: a warm pool on the ground, a base, an outer and an inner flame whose size and lean change every frame, a lick of flame on top, a thread of smoke and a few embers
+  const fl = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 11.1) * 0.4, lean = Math.round(Math.sin(t * 3.1) * 0.7);
+  g.fillStyle = `rgba(255,150,60,${(0.10 + 0.04 * fl).toFixed(3)})`; g.fillRect(28, 82, 21, 6);
+  El(g, 38, 84, 5, 2, '#3a2a28'); Tri(g, 38 + lean * 0.5, 84, 7 + (fl > 0.4 ? 1 : 0), 7 + Math.round(fl * 1.4), '#f08a2c'); Tri(g, 38 + lean, 84, 4, 5 + Math.round(fl), '#ffd27a');
+  if (mh(Math.floor(t * 9), 3) < 0.5) P(g, 38 + lean, 76 - Math.round(fl), '#ffd27a');
+  for (let k = 0; k < 4; k++) { const a = ((t * 0.35 + k * 0.25) % 1), y = 74 - a * 20, x = 38 + lean + a * 5 + Math.sin(t * 1.3 + k * 2) * 1.5; g.fillStyle = `rgba(150,130,130,${(0.35 * (1 - a)).toFixed(3)})`; g.fillRect(x | 0, y | 0, 2, 1); }
+  for (let k = 0; k < 3; k++) { const a = ((t * 0.55 + k * 0.37 + mh(k, 7)) % 1), y = 80 - a * 18, x = 37 + Math.sin(t * 2.2 + k * 3) * 2 + (k - 1) * 2; if (a < 0.85) P(g, x, y, a < 0.4 ? '#ffd27a' : a < 0.7 ? '#f08a2c' : '#a85a3a'); }
+  Rc(g, 22, 82, 7, 4, '#a87a5a'); Rc(g, 27, 80, 3, 3, '#a87a5a'); Rc(g, 22, 86, 1, 2, '#8a6044'); Rc(g, 27, 86, 1, 2, '#8a6044');
+  for (const [x, c] of [[44, '#3a5a8a'], [33, '#8a3a3a']]) { Rc(g, x, 82, 4, 6, c); El(g, x + 2, 79, 2, 2, '#e8b48a'); Rc(g, x, 77, 4, 1, '#2a2020'); }
+};
+// Civilization Loop: one world, two civilizations. Left, a warm Human city (brick, a pagoda roof, a neon-trimmed tower); right, the Crested Teal's aerial towers with cyan edges, a solar
+// sail and an aurora ring. A sky-train glides along a guideway, a flock circles, windows change, a flying car crosses the Human sky and now and then a sky-ark climbs on its plasma flame.
+SCENES.civloop = (g, t) => {
+  Sky(g, 0, 64, ['#1a1838', '#2c2a5a', '#3a5a7a', '#5aa8a0']); Stars(g, 26, 12, 17); El(g, 74, 12, 4, 4, '#e8f4ee'); El(g, 76, 11, 3, 3, '#2c2a5a');
+  // aurora ring over the Avian side
+  for (let a = 0; a < 6.28; a += 0.06) { const ph = (a / 6.28 + t * 0.03) % 1, c = ph < 0.33 ? '#7ffff0' : ph < 0.66 ? '#b48cff' : '#ffb84a'; P(g, 72 + Math.cos(a) * 13, 26 + Math.sin(a) * 9, c); }
+  // Human side: brick blocks, a pagoda roof, a neon tower
+  for (const [x, w, h, c] of [[0, 10, 22, '#6a3a3a'], [9, 9, 30, '#5a3440'], [17, 11, 18, '#7a4a3a'], [27, 8, 26, '#4a2e3a']]) { Rc(g, x, 64 - h, w, h, c); for (let j = 0; j < h - 4; j += 4) for (let i = 1; i < w - 1; i += 3) { const r = mh(x + i, j + 64 - h); if (r < 0.45) { const v = 0.5 + 0.5 * Math.sin(t * (0.3 + r) + r * 30); Rc(g, x + i, 64 - h + 2 + j, 1, 2, v > 0.4 ? (r < 0.15 ? '#fbead0' : '#f2c94c') : '#5a3a30'); } } }
+  Rc(g, 36, 20, 6, 44, '#3a2a44'); for (let y = 20; y < 64; y += 3) { P(g, 36, y, '#ff5fd2'); P(g, 41, y, (y + Math.floor(t * 4)) % 9 < 5 ? '#ff5fd2' : '#7ffff0'); } Rc(g, 38, 14, 2, 6, '#3a2a44'); P(g, 38, 13, (Math.floor(t * 2) & 1) ? '#ff5fd2' : '#ffffff');
+  Tri(g, 13, 34, 16, 5, '#a8402e'); Tri(g, 13, 29, 11, 4, '#a8402e'); Rc(g, 12, 25, 2, 4, '#a8402e');
+  const cx = ((t * 9) % 70) - 10; Rc(g, 44 - cx, 28, 5, 2, '#c9384c'); P(g, 43 - cx, 28, '#ffe9a8'); P(g, 49 - cx, 29, '#ff5fd2');   // a flying car crossing the Human sky
+  // Avian side: tapered towers with neon edges and window dots, a solar sail
+  for (const [x, h, e] of [[52, 40, '#7ffff0'], [60, 50, '#b48cff'], [70, 36, '#ffb84a'], [80, 46, '#7ffff0'], [89, 32, '#ff5fd2']]) { for (let y = 0; y < h; y++) { const hw = Math.max(1, 3 - Math.floor(y * 2 / h)); Rc(g, x - hw, 64 - y, hw * 2 + 1, 1, y % 9 === 8 ? '#4f9a8a' : '#2d5c66'); P(g, x - hw, 64 - y, e); P(g, x + hw, 64 - y, e); if (y % 4 === 1 && mh(x, y + Math.floor(t * 0.7)) < 0.5) P(g, x, 64 - y, ['#ffd27a', '#7ffff0', '#c8a0ff'][(x + y) % 3]); } El(g, x, 64 - h - 1, 2, 1, e); }
+  for (let y = 0; y < 8; y++) for (let x = -y; x <= y; x++) P(g, 66 + x, 52 + y, (x + y) & 1 ? '#3cc9c0' : '#1d4a8c');   // solar sail
+  // the guideway and a sky-train gliding along it (it slows at the two stations)
+  for (let x = 46; x < 96; x += 2) P(g, x, 46, 'rgba(127,255,240,.5)');
+  const u = (t * 0.06) % 1, ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, tx = 46 + ease * 44; for (let c = 0; c < 4; c++) { Rc(g, tx - c * 4, 44, 3, 2, c === 0 ? '#e8f4ee' : '#cfe8e2'); P(g, tx - c * 4 + 1, 44, '#3aa8a8'); } P(g, tx + 3, 44, '#ffe9a8');
+  // a flock circling
+  for (let k = 0; k < 5; k++) { const a = t * 0.8 + k * 0.5, bx = 58 + Math.cos(a) * 14 + k, by = 16 + Math.sin(a * 1.3) * 4; P(g, bx, by, '#3cc9c0'); P(g, bx - 1, by - ((Math.floor(t * 6) + k) & 1), '#2f7f86'); P(g, bx + 1, by - ((Math.floor(t * 6) + k + 1) & 1), '#2f7f86'); }
+  // now and then a sky-ark launch: a white hull on a violet flame
+  const lp = (t * 0.09) % 1; if (lp < 0.35) { const ly = 60 - lp * 150; for (let i = 0; i < 10; i++) P(g, 94, ly + 4 + i, i < 4 ? '#ffffff' : i < 7 ? '#c8a0ff' : '#6a4fb0'); Rc(g, 93, ly - 1, 3, 5, '#e8e0c8'); P(g, 93, ly - 2, '#ffb84a'); }
+  // the land: Human streets warm, Avian canopy green, a river between
+  Rc(g, 0, 64, MS, 32, '#24402e'); for (let i = 0; i < 70; i++) { const x = mh(i, 31) * MS, y = 66 + mh(31, i) * 28; El(g, x, y, 2, 1, x < 46 ? '#5a3a30' : (i & 1) ? '#2f6a44' : '#3f8a54'); }
+  Rc(g, 0, 64, 46, 3, '#8a6a5a'); for (let x = 0; x < 46; x += 4) P(g, x + ((Math.floor(t * 3) + x) % 4), 65, '#ffd27a');
+  Sky(g, 84, 96, ['#2c5a62', '#3e7a7a', '#4f8e8a']); for (let i = 0; i < 10; i++) Rc(g, (mh(i, 41) * MS + t * 3 * (i % 3 + 1)) % MS, 86 + (mh(41, i) * 9 | 0), 3, 1, '#7ab8b0');
+};
 
 // ---------------------------------------------------------------- DOM
 const $m = id => document.getElementById(id);
@@ -209,7 +260,8 @@ function menuEnter(card) {
   art.style.transform = `translate(${vw / 2 - (r.left + r.width / 2)}px, ${vh / 2 - (r.top + r.height / 2)}px) scale(${sc})`; card.classList.add('zoom');
   if (!AU.playing && !(typeof YTS !== 'undefined' && YTS.on)) { try { audioPlay(); } catch (e) { } }              // entering is a user gesture: start the radio if it was silent
   setTimeout(() => {
-    if (card.dataset.world === 'tayduky') { location.href = 'tayduky/index.html'; return; }   // a separate page with its own simulation; lofi prefs are shared through localStorage
+    if (card.dataset.world === 'tayduky') { location.href = 'tayduky/index.html'; return; }
+    if (card.dataset.world === 'civloop') { location.href = 'civilization-loop/index.html'; return; }   // Civilization Loop: its own page (Human and Avian worlds inside one application)   // a separate page with its own simulation; lofi prefs are shared through localStorage
     if (FRAMED[card.dataset.world]) { $m('menu').classList.add('leaving'); wfOpen(card.dataset.world); setTimeout(() => { $m('menu').hidden = true; art.style.transform = ''; card.classList.remove('zoom'); }, 520); return; }
     $m('menu').classList.add('leaving'); document.body.classList.remove('menu'); G.menu = false; document.title = t('title');
     for (const [id, k] of [['vMusic', 'music'], ['vAmb', 'amb'], ['vVinyl', 'vinyl'], ['vStreet', 'street']]) { const e = $m(id); if (e) e.value = AU.vol[k] * 100; }
@@ -222,7 +274,8 @@ let _mt = 0;
 MENU.still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);   // the Tây Du Ký card keeps its still frame under reduced motion
 function menuFrame(ts) {
   requestAnimationFrame(menuFrame); if (!MENU.open || document.hidden || ts - _mt < 80) return; _mt = ts; MENU.T += 0.08;
-  for (const [c, id, live] of MENU.cvs) if (live && !(id === 'tayduky' && MENU.still)) { const g = c.getContext('2d'); g.clearRect(0, 0, MS, MS); SCENES[id](g, MENU.T); }
+  for (const [c, id, live] of MENU.cvs) if (live && !MENU.still ) {   // reduced motion keeps every card on its still frame (animation already stops while the gallery is closed or the tab hidden)
+    const g = c.getContext('2d'); g.clearRect(0, 0, MS, MS); SCENES[id](g, MENU.T); }
   const d = $m('mdust'), g = d.getContext('2d'); g.clearRect(0, 0, d.width, d.height); for (const p of MENU.dust) { p.y -= 0.05 * p.s; p.x += Math.sin(MENU.T * 0.3 + p.s * 9) * 0.04; if (p.y < 0) p.y = d.height; g.fillStyle = p.c; g.fillRect(p.x | 0, p.y | 0, 1, 1); }
   if ((MENU.T * 10 | 0) % 5 === 0) menuMusic();
 }

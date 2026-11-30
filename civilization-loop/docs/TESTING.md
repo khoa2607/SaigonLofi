@@ -30,6 +30,7 @@ Counts are PASS lines (including the summary line) observed at the last recorded
 | `node tests/a4-browser.test.mjs [--shots]` | A4 visual excellence: camera pins, bird sprite size, district colours and silhouettes, cell charge states, Human loads; shots to `docs/screenshots/a3/visual-excellence/` (the `before-*` files are never overwritten) |
 | `node tests/a7-browser.test.mjs [--shots]` | Spaceflight in the browser: yard/pad/ark exist, camera function unchanged, progressive ark sprite, plasma-flame light seen over 75 s, no launch light with empty stores; shots `docs/screenshots/avian-advanced/spaceflight-*` |
 | `node tests/a8-browser.test.mjs [--shots]` | A8 living city at the unchanged camera: transit system present (lines, trains, carriages, pods, cargo, shuttles, glyph boards), motion between frames, night darker yet full of light, no traffic before the neon grid, 1280x720, fps; shots `docs/screenshots/a8/`. Note: brightness is measured on `freeze` stills (the dev flag also stops the render clock), motion on live paused pages |
+| `node tests/lofi-hub-browser.test.mjs [--shots]` | The Lofi Worlds gallery (repository root): four live worlds, card size, card animation, reduced motion, navigation incl. Human/Avian, no errors; shots `docs/screenshots/lofi-hub/` |
 | `node tests/app-browser.test.mjs [--shots]` | The unified application (seven Avian stages); shots to `docs/screenshots/c1c/` |
 
 ## Human legacy regression

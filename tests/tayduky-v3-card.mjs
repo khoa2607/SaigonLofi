@@ -18,7 +18,7 @@ await withChrome(1920, 1080, async ({ base, send, ev, on }) => {
   await send('Page.navigate', { url: base + 'index.html' }); await wait(2500);
   const J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
   const info = await J(`({ cards: [...document.querySelectorAll('.mcard')].map(c => c.dataset.world + ':' + c.className.replace('mcard ', '')), title: document.querySelector('.mcard[data-world=tayduky] .mt').textContent, desc: document.querySelector('.mcard[data-world=tayduky] .md').textContent, tag: document.querySelector('.mcard[data-world=tayduky]').tagName })`);
-  ok(info.cards.length === 7 && info.cards.includes('tayduky:live'), 'gallery shows 7 cards incl. a live Tây Du Ký card: ' + info.cards.join(' '));
+  ok(info.cards.length === 8 && info.cards.includes('tayduky:live') && info.cards.includes('civloop:live'), 'gallery shows 8 cards incl. live Tây Du Ký and Civilization Loop cards: ' + info.cards.join(' '));
   ok(info.cards.slice(0, 6).join() === 'saigon:live,snow:soon,wild:soon,clean:soon,ocean:soon,holdfast:live', 'existing six cards untouched, same order');
   ok(info.title === 'Tây Du Ký — Huyền Thoại Sống' && info.tag === 'BUTTON', 'title + native <button> (focusable) : ' + info.title);
   const pos = await J(probe); let orderOk = true, still = true; const base0 = pos['0'];
