@@ -3,6 +3,8 @@
 // size, materials actually gathered, culture seed) decides proportions, palette, weave pattern and ornament, and the building's construction progress decides how much of it exists.
 // Visual identity (A1): natural fibre, twig and timber in every structure, with TEAL as the one signature colour: dyed bands, ribbons, pennants and bindings. Early structures stay
 // natural and humble; the teal is craft, not technology. Light sources are real fixtures (lanterns, doorways, hut windows) returned by structureGlows() for the night pass.
+// A3 (advanced solarpunk): the sunweave structures are drawn in translucent teal film and glass (pixel-level see-through dither, luminous ribs and rims) on frames of pole and cable; what is
+// built after the sunweave advance uses a luminous variant of the culture's palette (litDna); structureNeon() returns the lit parts (lenses, sails, rings) for the night pass.
 import { Buf, put, rect, outline, toCanvas, mix, mul } from '../gfx.js';
 import { keyed, STREAM } from '../evo/rng.js';
 
@@ -30,6 +32,28 @@ function weave(dna, x, y, light) {
   const p = dna.pattern, t = p === 0 ? (x + y) & 1 : p === 1 ? (x + (y >> 1)) % 3 === 0 ? 1 : 0 : ((x >> 1) + y) & 1;
   const c = t ? shade(dna.fibre, 0.84) : dna.fibre; return light === undefined ? c : shade(c, light);
 }
+// A3 materials: translucent film and glass (teal family) and its frame
+const hash3 = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (((h ^ (h >>> 16)) >>> 0) % 100000) / 100000; };
+const GL = { hi: 0xcffff6, mid: 0x72ead8, base: 0x30bdb4, deep: 0x1c8088, dark: 0x134a58, neon: 0x7ffff0, frame: 0x2d5c66 };
+const film = (x, y, sh = 1) => ((x + y) & 1 ? shade(GL.mid, sh) : shade(GL.base, sh));
+const poly = (P, pts, fn) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) { let inside = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } if (inside) { const c = fn(x, y); if (c >= 0) put(P, x, y, c); } } };
+// the luminous variant of a culture's palette, used for everything built after the sunweave advance: paler, teal-tinted woven material, bright cyan trim
+const litCache = new WeakMap();
+export function litDna(dna) { let d = litCache.get(dna); if (!d) { d = { ...dna, id: dna.id + 'L', fibre: mix(dna.fibre, 0xb6f0e6, 0.42), twig: mix(dna.twig, 0x2f6f78, 0.42), dark: mix(dna.dark, 0x16363c, 0.5), accent: 0x38f0e0, deep: 0x1fa8a8, light: 0xc4fff6, cord: 0xb8f6f0 }; litCache.set(dna, d); } return d; }
+// A4 district architecture: each district has its own colours (residential: amber, gold and warm timber; craft: dyed terracotta and orange; storage: slate and violet; civic: teal and gold),
+// applied from the Crown Metropolis onwards; before that the culture's natural palette stands.
+export const DISTRICT_OF = { roost: 'home', nest: 'home', platform: 'home', aerie: 'home', lattice: 'home', larder: 'store', loom: 'craft', weavery: 'craft', plaza: 'civic', exchange: 'civic', harp: 'civic', observatory: 'civic' };
+const distCache = new WeakMap();
+export function districtDna(dna, kind) {
+  const d = DISTRICT_OF[kind]; if (!d) return dna; let m = distCache.get(dna); if (!m) distCache.set(dna, m = {}); if (m[d]) return m[d]; const lit = dna.id.endsWith('L');
+  const o = {
+    home: { fibre: mix(dna.fibre, 0xf2c878, 0.38), twig: mix(dna.twig, 0x8a5a34, 0.4), accent: 0xf0a83a, deep: 0xb06a1e, light: 0xffe6a0 },
+    store: { fibre: mix(dna.fibre, 0x8da0b8, 0.55), twig: mix(dna.twig, 0x4a4660, 0.5), accent: 0x8f68d8, deep: 0x5a3f9a, light: 0xcbb8ff },
+    craft: { fibre: mix(dna.fibre, 0xd88a5a, 0.4), twig: mix(dna.twig, 0x6a3a22, 0.4), accent: 0xe4743a, deep: 0xa04a22, light: 0xffc07a },
+    civic: { fibre: mix(dna.fibre, 0xf4e8c0, 0.3), accent: lit ? dna.accent : 0x2fd0c4, deep: 0x1c8c92, light: 0xf5d878 },
+  }[d];
+  return (m[d] = { ...dna, ...o, id: dna.id + '.' + d });
+}
 const band = (P, x0, x1, y, dna) => { for (let x = x0; x <= x1; x++) put(P, x, y, (x & 1) ? dna.accent : dna.deep); };   // a dyed band: teal, alternating with a deeper teal
 
 // ---------------------------------------------------------------- structures
@@ -49,6 +73,7 @@ const BUILD = {
     if (p > 0.55) { const ex = cx + Math.round(rx * 0.35), ey = cy - Math.round(ry * 0.25); ell(P, ex, ey, Math.max(2, rx * 0.34), Math.max(2, ry * 0.3), () => 0x2c2018); for (let x = -2; x <= 3; x++) put(P, ex + x, cy - Math.round(ry * 0.55), dna.twig); }
     for (const [dx, dy] of [[-rx - 1, -1], [rx + 1, 1], [-rx, 3]]) put(P, cx + dx, cy + dy, dna.twig);
     if (p > 0.7) { band(P, cx - rx + 2, cx + rx - 2, cy + ry - 3, dna); if (dna.rail) band(P, cx - rx + 3, cx + rx - 3, cy - 1, dna); }
+    if (p > 0.6) ell(P, cx, cy - ry + 2, Math.round(rx * 0.78), 3, (x, y) => ((x + y) & 1 ? mix(dna.fibre, dna.accent, 0.5) : shade(mix(dna.fibre, dna.accent, 0.5), 0.84)));   // a thatch cap
     if (p > 0.85) { line(P, cx - 3, 5, cx - 3, 8, dna.accent); put(P, cx - 3, 9, dna.light); }   // a ribbon hanging from the cord
     return finish(P, cx, 0);
   },
@@ -69,13 +94,18 @@ const BUILD = {
     posts.forEach(([px, py], i) => { if (((px - cx) / rx + 1) / 2 <= p + 0.05) { line(P, px, py, px, py - 7, dna.dark); if (p > 0.6) flag(P, px + 1, py - 8, i & 1 ? dna.accent : dna.light, 1); } });
     if (p > 0.7) { line(P, cx - rx + 2, cy - 7, cx, cy - ry - 6, dna.cord); line(P, cx, cy - ry - 6, cx + rx - 2, cy - 7, dna.cord); }
     for (let x = cx - rx + 4; x < cx + rx - 3; x += 4) if (((x - cx) / rx + 1) / 2 <= p) put(P, x, cy + 1 + ((x >> 2) & 1), dna.deep);   // dyed lashing on the deck edge
+    if (p > 0.75) for (let x = cx - rx + 5; x < cx + rx - 4; x += 5) { const y = cy - Math.round(ry * (1 - Math.abs(x - cx) / rx)) - 1; put(P, x, y, 0x4f9a4a); put(P, x + 1, y - 1, 0x7bc060); put(P, x, y - 1, (x & 1) ? dna.accent : dna.light); }   // planted edge: warm and organic
     return finish(P, cx, 24);
   },
-  // a larder: a closed woven sack hung from a bough, a teal band and knot on the lid
+  // a larder (storage district): a slatted timber granary hung from a bough under a hipped slate roof with a violet eave and a hatch: boxy and closed, nothing like the round woven nests
   larder(dna, v, p) {
-    const P = Buf(18, 22), cx = 9, rows = Math.ceil(13 * p);
-    line(P, cx, 0, cx, 5, dna.cord); line(P, cx - 3, 1, cx, 5, dna.cord); line(P, cx + 3, 1, cx, 5, dna.cord);
-    ell(P, cx, 13, 6, 7, (x, y) => (y - 6 < rows ? weave(dna, x, y, 0.92) : -1)); if (p > 0.5) { rect(P, cx - 3, 6, cx + 3, 7, dna.twig); put(P, cx, 5, dna.accent); put(P, cx, 4, dna.light); } if (p > 0.8) band(P, cx - 5, cx + 5, 15, dna);
+    const P = Buf(24, 30), cx = 12, rows = Math.ceil(13 * Math.min(1, p * 1.3)), slate = 0x56647e;
+    line(P, cx - 8, 0, cx - 6, 6, dna.cord); line(P, cx + 8, 0, cx + 6, 6, dna.cord); line(P, cx, 0, cx, 5, dna.cord);
+    for (let y = 0; y < rows; y++) for (let x = -7; x <= 7; x++) put(P, cx + x, 26 - y, x % 3 === 0 ? shade(dna.twig, 0.7) : ((x + 7) % 3 === 1 ? dna.twig : shade(dna.twig, 0.88)));
+    if (p > 0.45) { line(P, cx - 7, 19, cx + 7, 19, dna.accent); line(P, cx - 7, 20, cx + 7, 20, dna.deep); }
+    if (p > 0.55) for (let i = 0; i < 8; i++) { const y = 12 - i, hw = 10 - Math.round(i * 0.85); for (let x = -hw; x <= hw; x++) put(P, cx + x, y, ((x >> 1) + i) & 1 ? shade(slate, 1.12) : shade(slate, 0.86)); }
+    if (p > 0.7) { line(P, cx - 10, 13, cx + 10, 13, dna.accent); rect(P, cx - 2, 21, cx + 2, 26, 0x1a1420); line(P, cx - 3, 20, cx + 3, 20, dna.light); }
+    if (p > 0.85) { put(P, cx, 4, dna.light); put(P, cx, 5, dna.accent); rect(P, cx + 4, 15, cx + 6, 17, dna.light); }
     return finish(P, cx, 0);
   },
   // a spinning perch: two posts, a crossbar, a spool wound with teal-dyed thread and hanging strands of cable
@@ -83,7 +113,8 @@ const BUILD = {
     const P = Buf(24, 30), h = Math.round(20 * Math.min(1, p * 1.3));
     line(P, 4, 28, 4, 28 - h, dna.twig); line(P, 19, 28, 19, 28 - h, dna.twig); if (p > 0.4) line(P, 4, 28 - h, 19, 28 - h, dna.dark);
     if (p > 0.6) { ell(P, 11, 28 - h + 3, 3, 3, (x, y) => ((x + y) & 1 ? dna.cord : dna.accent)); for (let i = 0; i < 4; i++) line(P, 8 + i * 2, 28 - h + 6, 8 + i * 2 + (i & 1 ? 1 : -1), 28 - h + 12 + i, i === 2 ? dna.accent : dna.cord); }
-    line(P, 2, 28, 21, 28, dna.dark); if (p > 0.9) flag(P, 5, 28 - h - 2, dna.accent, 1);
+    if (p > 0.55) for (let k = 0; k < 4; k++) { const x0 = 3 + k * 4.5, yb = 28 - h - 1; poly(P, [[x0, yb], [x0 + 4.5, yb], [x0 + 4.5, yb - 5]], (x, y) => ((x + y) & 1 ? dna.accent : dna.deep)); line(P, x0 + 4.5, yb - 5, x0 + 4.5, yb, dna.light); }   // a sawtooth shed roof over the frame: a workshop
+    line(P, 2, 28, 21, 28, dna.dark); if (p > 0.9) flag(P, 5, 28 - h - 8, dna.accent, 1);
     return finish(P, 12, 28);
   },
   // a tiered aerie: a platform, a woven drum (its width varies from one to the next) with dyed bands, a thatched teal-tinted cone and a balcony: it rises above the canopy
@@ -96,6 +127,274 @@ const BUILD = {
     if (p > 0.55) { for (let i = 0; i < 12; i++) { const y = base - 4 - 24 - i, w = Math.max(0, rx + 1 - i); if (w > 0) for (let x = -w; x <= w; x++) put(P, cx + x, y, (x + i) & 1 ? shade(roof, 1.08) : shade(roof, 0.84)); } put(P, cx, base - 4 - 36, dna.light); put(P, cx, base - 4 - 37, dna.accent); }
     if (p > 0.7) { rect(P, cx - 2, base - 12, cx + 1, base - 5, 0x2c2018); line(P, cx - 2, base - 13, cx + 1, base - 13, dna.accent); line(P, cx - rx - 1, base - 2, cx - rx - 1, base - 14, dna.dark); flag(P, cx - rx, base - 15, dna.accent, 1); }
     return finish(P, cx, 51);
+  },
+  // The grand crown plaza (A2): a very wide communal deck at the heart of the city: radial planking, a teal ring and medallion, a rail of pennant posts and two awnings. The widest silhouette.
+  plaza(dna, v, p) {
+    const P = Buf(78, 50), cx = 39, cy = 27, rx = 35, ry = 16;
+    for (const dx of [-26, -10, 10, 26]) line(P, cx + dx, cy + 7, cx + Math.round(dx * 0.9), 49, dna.dark); line(P, cx, cy + ry, cx, 49, shade(dna.twig, 0.8));
+    diamond(P, cx, cy + 3, rx, ry, (x, y) => (Math.abs(x - cx) / rx + Math.abs(y - cy - 3) / ry <= p + 0.05 ? shade(dna.twig, 0.55) : -1));
+    diamond(P, cx, cy, rx, ry, (x, y) => { const m = Math.abs(x - cx) / rx + Math.abs(y - cy) / ry; if (m > p + 0.04) return -1; if (m > 0.88) return dna.deep; if (m > 0.5 && m < 0.58) return (x + y) & 1 ? dna.accent : dna.deep; if (m < 0.2) return (x + y) & 1 ? dna.light : dna.accent; return (Math.floor(Math.atan2((y - cy) / ry, (x - cx) / rx) * 6 / Math.PI) & 1) ? dna.twig : shade(dna.twig, 0.88); });
+    if (p > 0.6) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const x = Math.round(cx + a * rx * 0.86), y = Math.round(cy + b * ry * 0.86); line(P, x, y, x, y - 8, dna.dark); if (a >= 0) flag(P, x + 1, y - 9, (a + b) > 0.5 ? dna.accent : dna.light, 1); else put(P, x, y - 9, dna.accent); }
+    if (p > 0.9) { ell(P, cx - 15, cy - 6, 6, 3, (x, y) => (x & 1 ? dna.accent : dna.light)); line(P, cx - 20, cy - 4, cx - 20, cy, dna.dark); line(P, cx - 10, cy - 4, cx - 10, cy, dna.dark); ell(P, cx + 16, cy + 2, 6, 3, (x, y) => (x & 1 ? dna.light : dna.fibre)); line(P, cx + 11, cy + 4, cx + 11, cy + 8, dna.dark); line(P, cx + 21, cy + 4, cx + 21, cy + 8, dna.dark); }
+    return finish(P, cx, 46);
+  },
+  // The canopy exchange (A2): an open pavilion on pillars under a broad scalloped teal-striped roof, with loads of fibre and twig stacked between the pillars. Wide, with a low tent roof.
+  exchange(dna, v, p) {
+    const P = Buf(68, 58), cx = 34, cy = 46, rx = 28, ry = 12, ph = Math.round(24 * Math.min(1, p * 1.5)), roof = mix(dna.fibre, dna.accent, 0.3);
+    diamond(P, cx, cy + 2, rx, ry, (x, y) => (Math.abs(x - cx) / rx + Math.abs(y - cy - 2) / ry <= Math.min(1, p * 1.2) ? shade(dna.twig, 0.55) : -1));
+    diamond(P, cx, cy, rx, ry, (x, y) => (Math.abs(x - cx) / rx + Math.abs(y - cy) / ry <= Math.min(1, p * 1.2) ? ((x + y * 2) >> 1) & 1 ? dna.twig : shade(dna.twig, 0.86) : -1));
+    if (p > 0.45) { ell(P, cx - 9, cy - 1, 4, 2.4, (x, y) => weave(dna, x, y)); rect(P, cx + 4, cy - 3, cx + 8, cy, dna.twig); ell(P, cx + 14, cy + 2, 3.5, 2, () => dna.accent); ell(P, cx - 17, cy + 3, 3, 2, () => dna.cord); }
+    for (const [dx, dy] of [[-25, 0], [25, 0], [-12, -9], [12, -9], [-12, 9], [12, 9]]) line(P, cx + dx, cy + dy, cx + dx, cy + dy - ph, dna.dark);
+    if (p > 0.62) { for (let i = 0; i < 15; i++) { const y = cy - ph - i, w = Math.round(rx * 1.04 * (1 - i / 17)); for (let x = -w; x <= w; x++) put(P, cx + x, y, ((x >> 2) + i) & 1 ? shade(roof, 1.08) : shade(roof, 0.82)); } for (let x = -29; x <= 29; x += 4) { put(P, cx + x, cy - ph + 1, dna.accent); put(P, cx + x + 1, cy - ph + 1, dna.deep); } put(P, cx, cy - ph - 16, dna.light); flag(P, cx + 1, cy - ph - 18, dna.accent, 1); }
+    return finish(P, cx, 54);
+  },
+  // A wind harp (A2): a tall, slender mast on a small woven base, an arch at the top from which cords of different lengths hang and sing in the wind; a teal vane. The thinnest, tallest silhouette.
+  harp(dna, v, p) {
+    const P = Buf(34, 98), cx = 17, base = 94, h = Math.round(72 * Math.min(1, p * 1.25)), top = base - 3 - h;
+    ell(P, cx, base - 2, 10, 3.4, (x, y) => ((x + y) & 1 ? dna.twig : shade(dna.twig, 0.8)));
+    for (let y = 0; y < h; y++) rect(P, cx - (y < h * 0.6 ? 1 : 0), base - 3 - y, cx, base - 3 - y, y % 7 === 0 ? dna.deep : y % 7 === 1 ? shade(dna.twig, 1.1) : dna.twig);
+    if (p > 0.45) { for (let t = -1; t <= 1.001; t += 0.1) put(P, Math.round(cx + t * 12), top + Math.round(9 * t * t), dna.cord); line(P, cx - 12, top + 9, cx - 12, top + 14, dna.twig); line(P, cx + 12, top + 9, cx + 12, top + 14, dna.twig); }
+    if (p > 0.72) for (let i = 0; i < 7; i++) { const t = -1 + i / 3, x = Math.round(cx + t * 11), y0 = top + Math.round(9 * t * t), len = 12 + [0, 6, 12, 18, 12, 6, 0][i]; line(P, x, y0, x, y0 + len, i % 2 ? dna.cord : mix(dna.cord, dna.light, 0.5)); put(P, x, y0 + len, dna.accent); put(P, x, y0 + len + 1, dna.light); }
+    if (p > 0.9) { flag(P, cx + 1, top - 3, dna.accent, 1); put(P, cx, top - 4, dna.light); line(P, cx, top - 1, cx, top - 5, dna.dark); }
+    return finish(P, cx, 92);
+  },
+  // The sky observatory (A2): four stilts under a ring deck, a woven dome with a dark viewing slit and a long tube aimed at the sky. Tall, with a domed head and a diagonal tube.
+  observatory(dna, v, p) {
+    const P = Buf(50, 88), cx = 25, base = 84, ringY = base - 38, lh = Math.round(38 * Math.min(1, p * 2.2)), roof = mix(dna.fibre, dna.accent, 0.35);
+    for (const [dx, dy] of [[-12, 0], [12, 0], [-6, 5], [6, 5]]) line(P, cx + dx, base - 2 + dy, cx + Math.round(dx * 0.62), base - 2 + dy - lh, dna.twig);
+    if (p > 0.4) { line(P, cx - 8, base - 22, cx + 8, base - 16, dna.cord); line(P, cx + 8, base - 22, cx - 8, base - 16, dna.cord); }
+    if (p > 0.5) { diamond(P, cx, ringY, 16, 6.5, (x, y) => ((x + y * 2) >> 1) & 1 ? dna.twig : shade(dna.twig, 0.84)); for (const dx of [-14, 14, 0]) { put(P, cx + dx, ringY - 1, dna.accent); put(P, cx + dx, ringY - 2, dna.light); } }
+    if (p > 0.7) { ell(P, cx, ringY - 3, 12, 11, (x, y, dx, dy) => (dy > 0.1 ? -1 : (dx > 0.2 && dx < 0.5) ? 0x2c2018 : (y + ((x >> 1) & 1)) % 4 === 0 ? shade(roof, 0.85) : roof)); band(P, cx - 11, cx + 11, ringY - 3, dna); }
+    if (p > 0.88) { line(P, cx + 4, ringY - 12, cx + 15, ringY - 27, dna.dark); line(P, cx + 5, ringY - 12, cx + 16, ringY - 27, dna.cord); put(P, cx + 16, ringY - 28, dna.accent); put(P, cx + 17, ringY - 29, dna.light); flag(P, cx - 11, ringY - 16, dna.accent, 1); }
+    return finish(P, cx, 82);
+  },
+  // A craft hall, the weavery (A2): a long low woven hall under a roof of three humps, a dyed band, a teal door and racks of hanging skeins. Low and wide, with a scalloped roofline.
+  weavery(dna, v, p) {
+    const P = Buf(62, 42), cx = 31, cy = 32, hw = 22, rows = Math.round(14 * Math.min(1, p * 1.3)), roof = mix(dna.fibre, dna.accent, 0.3);
+    for (let y = 0; y < rows; y++) for (let x = -hw; x <= hw; x++) put(P, cx + x, cy - y, weave(dna, cx + x, cy - y, 0.8 + 0.12 * y / 14));
+    line(P, cx - hw - 2, cy + 1, cx + hw + 2, cy + 1, dna.dark); line(P, cx - hw - 2, cy + 2, cx + hw + 2, cy + 2, shade(dna.twig, 0.7));
+    if (p > 0.5) { band(P, cx - hw, cx + hw, cy - 4, dna); for (let i = 0; i < 5; i++) { const xs = cx - hw + i * 9, yb = cy - 14; poly(P, [[xs, yb], [xs + 9, yb], [xs + 9, yb - 9]], (x, y) => ((x + y) & 1 ? shade(roof, 1.08) : shade(roof, 0.82))); line(P, xs + 9, yb - 9, xs + 9, yb, dna.light); line(P, xs, yb, xs + 9, yb - 9, dna.accent); } }
+    if (p > 0.65) { rect(P, cx - 2, cy - 9, cx + 1, cy - 1, 0x2c2018); line(P, cx - 3, cy - 10, cx + 2, cy - 10, dna.accent); for (const hx of [-14, 14]) rect(P, cx + hx - 1, cy - 9, cx + hx + 1, cy - 7, dna.light); }
+    if (p > 0.82) { line(P, cx + 26, cy, cx + 26, cy - 14, dna.dark); line(P, cx + 25, cy - 13, cx + 31 > 61 ? 60 : cx + 29, cy - 13, dna.twig); for (let i = 0; i < 4; i++) line(P, cx + 26 + (i > 1 ? 2 : 0) + (i & 1), cy - 12, cx + 26 + (i > 1 ? 2 : 0) + (i & 1), cy - 6 - (i & 1) * 2, i % 2 ? dna.accent : dna.cord); }
+    return finish(P, cx, 30);
+  },
+  // A sunweave membrane (A3, A4): a mast on a small deck and a great tensioned sail whose four edges sag toward the middle; two layers (a darker back film that gives it thickness, a front of solar cells with silver
+  // busbars and a bright reflection streak), a neon rim, spars behind it, guy cables, a battery box and a patch of light thrown on the deck below. The sail opens out from the mast as it is built.
+  membrane(dna, v, p) {
+    const P = Buf(68, 74), cx = 34, by = 70, mh = Math.round(54 * Math.min(1, p * 2.2)), f = Math.max(0, Math.min(1, (p - 0.2) / 0.8)), top = by - mh, sx = cx + 2, c0 = top + 24;
+    diamond(P, cx, by - 1, 12, 4.5, (x, y) => (((x + y * 2) >> 1) & 1 ? dna.twig : shade(dna.twig, 0.84)));
+    rect(P, cx + 4, by - 9, cx + 9, by - 3, GL.deep); rect(P, cx + 5, by - 8, cx + 8, by - 7, GL.neon); put(P, cx + 7, by - 5, 0xf0b030);
+    if (f > 0.9) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 3 + (i % 5) * 1.6; put(P, Math.round(cx - 6 + Math.cos(a) * r * 1.6), Math.round(by - 2 + Math.sin(a) * r * 0.5), GL.mid); }   // light thrown on the deck
+    line(P, cx, by - 2, cx, top, GL.frame); line(P, cx + 1, by - 2, cx + 1, top, shade(GL.frame, 0.7));
+    if (f > 0) {
+      const at = (a, b) => [sx + a * f, c0 + b * f], A = at(0, -23), B = at(30, -2), C = at(0, 19), D = at(-27, -5);
+      line(P, cx, top + 2, B[0], B[1], GL.frame); line(P, cx, top + 2, D[0], D[1], GL.frame); line(P, cx, top + 8, C[0], C[1] - 3, shade(GL.frame, 0.8));   // spars behind the sail
+      const edge = (p1, p2, sag) => { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8, k = Math.sin(Math.PI * t) * sag * f, mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2, dx = sx - mx, dy = c0 - my, d = Math.hypot(dx, dy) || 1; pts.push([p1[0] + (p2[0] - p1[0]) * t + dx / d * k, p1[1] + (p2[1] - p1[1]) * t + dy / d * k]); } return pts; };
+      const outline = [...edge(A, B, 3.2), ...edge(B, C, 3.2).slice(1), ...edge(C, D, 3.2).slice(1), ...edge(D, A, 3.2).slice(1)];
+      poly(P, outline.map(([x, y]) => [x + 2, y + 3]), (x, y) => (((x + y) & 1) ? GL.dark : shade(GL.deep, 0.75)));   // the back film: thickness
+      poly(P, outline, (x, y) => {
+        const u = (x - sx) / 2 + (y - c0) + 90, w = -(x - sx) / 2 + (y - c0) + 90, um = u % 4, wm = w % 4, cs = Math.floor(u / 4), ct = Math.floor(w / 4);
+        if (um < 1 || wm < 1) return (x + y) & 1 ? 0x8fd8d8 : 0x6fb4c0;   // silver busbars
+        const refl = Math.abs((x - sx) + (y - c0) * 1.7 + 6) < 3.5, base = mix(0x1d4a8c, 0x2aa8b8, (((cs * 7 + ct * 3) % 5) / 6) * 0.7 + 0.15 * (1 - (y - (c0 - 22)) / 44));
+        return refl ? mix(base, GL.hi, 0.6) : base;
+      });
+      if (f > 0.75) { for (let i = 0; i < outline.length - 1; i++) line(P, outline[i][0], outline[i][1], outline[i + 1][0], outline[i + 1][1], i % 9 < 5 ? GL.neon : GL.mid); }
+      if (f > 0.5) { line(P, B[0], B[1], cx + 15, by - 4, dna.cord); line(P, D[0], D[1], cx - 13, by - 3, dna.cord); }
+    }
+    if (p > 0.9) { put(P, cx, top - 1, GL.neon); put(P, cx, top - 2, GL.hi); flag(P, cx + 1, top - 5, GL.neon, 1); }
+    return finish(P, cx, by);
+  },
+  // A luminous cell (A3, A4): a physical energy store: a drum on legs with metal rings, a glass window and a gauge lamp. Its look is the city's actual charge (dna.charge, 0..1): empty is dark with a
+  // red lamp, partly charged is lit from the bottom up to a bright surface line with an amber lamp, full is lit throughout with a white core and a neon lamp.
+  cell(dna, v, p) {
+    const P = Buf(30, 48), cx = 15, by = 44, H = Math.round(30 * Math.min(1, p * 1.25)), q = dna.charge === undefined ? 1 : dna.charge, level = Math.round(q * (H - 12));
+    for (const dx of [-8, 0, 8]) line(P, cx + dx, by, cx + Math.round(dx * 0.8), by - 4, dna.dark);
+    for (let y = 0; y < H; y++) {
+      const yy = by - 4 - y, hw = (y < 2 || y > H - 3) ? 8 : 9;
+      for (let x = -hw; x <= hw; x++) {
+        const dx = x / hw, ring = y % 10 === 0 || y % 10 === 9 || y < 2, inWin = Math.abs(x) <= 5 && y > 4 && y < H - 5; let c;
+        if (ring) c = shade(GL.frame, 0.9 + 0.3 * (1 - Math.abs(dx + 0.3)));
+        else if (inWin) { const lit = q > 0 && (y - 5) <= level; c = lit ? mix(mix(GL.base, GL.neon, 0.4 + 0.5 * q), GL.hi, Math.max(0, 0.7 - Math.abs(x) * 0.15) * (q > 0.99 ? 1 : 0.6)) : shade(GL.dark, 0.55 + 0.1 * ((x + y) & 1)); if (q > 0 && (y - 5) === level && q < 0.99) c = GL.hi; if (x === -4 && !lit) c = shade(GL.frame, 1.2); }
+        else c = shade(GL.frame, 0.8 + 0.4 * (1 - Math.abs(dx + 0.35)));
+        put(P, cx + x, yy, c);
+      }
+    }
+    ell(P, cx, by - 4 - H, 9, 3, (x, y, dx) => mix(GL.deep, q > 0.99 ? GL.neon : GL.base, 0.5 * (1 - Math.abs(dx))));
+    if (p > 0.9) { line(P, cx, by - 4 - H, cx, by - 4 - H - 5, GL.frame); const lamp = q < 0.25 ? 0xe05a3a : q < 0.75 ? 0xf0b030 : GL.neon; put(P, cx, by - 4 - H - 6, lamp); put(P, cx, by - 4 - H - 7, q > 0.99 ? GL.hi : lamp); }
+    return finish(P, cx, by);
+  },
+  // An optical beacon (A3): three tapering poles with luminous collars, a lens cage with rings and a glowing core, a mast and a tip lamp. Slender and tall: it answers the next beacon by light.
+  beacon(dna, v, p) {
+    const P = Buf(32, 88), cx = 16, by = 84, h = Math.round(52 * Math.min(1, p * 1.5));
+    for (const dx of [-8, 0, 8]) line(P, cx + dx, by, cx + Math.round(dx * 0.25), by - h, dna.twig);
+    for (let t = 1; t < 4; t++) { const y = by - Math.round(h * t / 4), w = Math.round(8 * (1 - t / 4) + 1); if (p > t / 4.5) { line(P, cx - w, y, cx + w, y, dna.cord); put(P, cx - w, y, GL.neon); put(P, cx + w, y, GL.neon); } }
+    if (p > 0.7) { const ly = by - h - 7;
+      ell(P, cx, ly, 7, 7, (x, y, dx, dy) => { const d = Math.hypot(dx, dy); return d < 0.35 ? GL.hi : d < 0.7 ? GL.neon : (y - ly) % 3 === 0 ? GL.mid : GL.base; });
+      for (let a = 0; a < 6.3; a += 0.25) put(P, cx + Math.round(Math.cos(a) * 10), ly + Math.round(Math.sin(a) * 3), GL.frame);
+      line(P, cx, ly - 8, cx, ly - 15, GL.frame); put(P, cx, ly - 16, GL.neon); put(P, cx, ly - 17, GL.hi);
+    }
+    line(P, cx - 11, by + 1, cx + 11, by + 1, dna.dark);
+    return finish(P, cx, by);
+  },
+  // The Grand Sunweave Canopy (A3, A4): a very wide deck under a vast tensioned shell of two translucent layers (an outer one and a smaller brighter inner one, in opposite dither phases, so the layers read
+  // through each other), curved ribs, a scalloped hem pulled up between the ribs, a reflection streak on the sunward side, a shaded far side, warm light inside, light thrown on the deck, hung lanterns and a
+  // golden finial. The widest, most luminous thing in the city.
+  canopy(dna, v, p) {
+    const P = Buf(134, 100), cx = 67, cy = 74, rx = 58, ry = 21, f = Math.min(1, p * 1.15), base = cy - 16;
+    diamond(P, cx, cy + 3, rx, ry, (x, y) => (Math.abs(x - cx) / rx + Math.abs(y - cy - 3) / ry <= f + 0.04 ? shade(dna.twig, 0.5) : -1));
+    diamond(P, cx, cy, rx, ry, (x, y) => { const m = Math.abs(x - cx) / rx + Math.abs(y - cy) / ry; if (m > f + 0.04) return -1; if (m > 0.9) return dna.light; if (m > 0.55 && m < 0.62) return (x + y) & 1 ? GL.neon : GL.mid; return ((x + y * 2) >> 1) & 1 ? mix(dna.twig, GL.base, 0.3) : mix(shade(dna.twig, 0.86), GL.base, 0.3); });
+    if (p > 0.85) for (let i = 0; i < 90; i++) { const a = i * 2.39996, r = Math.sqrt(i / 90); put(P, Math.round(cx + Math.cos(a) * r * 36), Math.round(cy + Math.sin(a) * r * 12), (i & 1) ? GL.mid : GL.hi); }   // light on the deck
+    for (const [dx, dy] of [[-46, 0], [-24, 11], [24, 11], [46, 0], [-20, -10], [20, -10]]) if (Math.abs(dx) / rx <= f + 0.05) line(P, cx + dx, cy + dy, cx + Math.round(dx * 0.6), base - Math.round(34 * Math.sqrt(Math.max(0, 1 - (dx / rx) * (dx / rx)))), GL.frame);
+    if (p > 0.3) {
+      const sf = Math.min(1, (p - 0.3) / 0.7);
+      for (const L of [{ k: 46, par: 0, br: 1.0, r: 1 }, { k: 34, par: 1, br: 1.14, r: 0.8 }]) {
+        for (let x = -rx; x <= rx; x++) {
+          if ((x + rx) / (2 * rx) > sf) break; const u = x / rx; if (Math.abs(u) > L.r) continue; const un = u / L.r, dome = Math.round(L.k * Math.sqrt(Math.max(0, 1 - un * un))), top = base - dome;
+          const hem = base + 6 - Math.round(4 * Math.abs(Math.sin(((x + rx) % 14) / 14 * Math.PI)));   // the hem is pulled up between the ribs
+          for (let y = top; y <= hem; y++) {
+            const side = x > rx * 0.3 ? 0.82 : 1, streak = x < 0 && (((x + rx * 0.55) + (y - top) * 0.9) % 24 + 24) % 24 < 2.2, grad = 0.95 + 0.3 * (1 - (y - top) / Math.max(1, hem - top));
+            if (y === top) put(P, cx + x, y, L.par ? GL.hi : GL.neon);
+            else if (streak) put(P, cx + x, y, GL.hi);
+            else if ((((x >> 1) + y) & 1) === L.par) put(P, cx + x, y, film(x, y, side * grad * L.br));
+            else if (L.par === 0 && y > base - 8 && (x + y) % 3 === 0) put(P, cx + x, y, 0xf2a840);   // warm light inside
+          }
+          if (L.par === 0 && hem >= top) put(P, cx + x, hem, ((x + rx) % 14 < 7) ? GL.neon : dna.light);
+        }
+      }
+      for (let i = -4; i <= 4; i++) { const ur = i / 4.6; for (let a = 0; a <= 1.571; a += 0.035) { const x = Math.round(cx + ur * rx * Math.cos(a)), y = Math.round(base + 3 - 49 * Math.sin(a)); if ((x - cx + rx) / (2 * rx) <= sf) put(P, x, y, GL.hi); } }
+    }
+    if (p > 0.85) { for (const dx of [-40, -20, 0, 20, 40]) { const y0 = base + 8 - Math.round(2 * Math.abs(dx) / 40); line(P, cx + dx, y0, cx + dx, y0 + 4, dna.cord); put(P, cx + dx, y0 + 5, 0xf2b04a); put(P, cx + dx, y0 + 6, 0xffe6a0); } line(P, cx, base - 49, cx, base - 56, dna.light); put(P, cx, base - 57, GL.hi); put(P, cx - 1, base - 57, dna.light); put(P, cx + 1, base - 57, dna.light); }
+    return finish(P, cx, 84);
+  },
+  // The Solar Beacon Spire (A3): a tapering tower on a plinth, spiralled with neon, ringed every few rows, with a glowing halo ring and a crown lens: the tallest silhouette. Built from the base upwards.
+  spire(dna, v, p) {
+    const P = Buf(54, 144), cx = 27, by = 138, H = Math.round(104 * Math.min(1, p * 1.2));
+    diamond(P, cx, by - 2, 20, 8, (x, y) => (((x + y * 2) >> 1) & 1 ? dna.twig : shade(dna.twig, 0.8))); rect(P, cx - 12, by - 8, cx + 12, by - 4, GL.frame);
+    for (let y = 0; y < H; y++) {
+      const yy = by - 9 - y, hw = Math.max(2, 11 - Math.round(8 * y / 104));
+      for (let x = -hw; x <= hw; x++) { const dx = x / Math.max(1, hw); let c = shade(GL.frame, 0.9 + 0.35 * (1 - Math.abs(dx - 0.2))); if ((((x + y * 0.6) % 9) + 9) % 9 < 1.2) c = GL.neon; else if (y % 20 === 19) c = GL.hi; else if (Math.abs(dx) < 0.25 && y % 4 < 2) c = mix(c, GL.mid, 0.5); put(P, cx + x, yy, c); }
+    }
+    if (H >= 100) {
+      const hy = by - 9 - 76; for (let a = 0; a < 6.3; a += 0.12) { put(P, cx + Math.round(Math.cos(a) * 17), hy + Math.round(Math.sin(a) * 5), GL.neon); if (a > 3.2) put(P, cx + Math.round(Math.cos(a) * 17), hy + Math.round(Math.sin(a) * 5) + 1, GL.mid); }
+      const ly = by - 9 - H - 7; ell(P, cx, ly, 7, 7, (x, y, dx, dy) => { const d = Math.hypot(dx, dy); return d < 0.35 ? GL.hi : d < 0.7 ? GL.neon : GL.base; }); line(P, cx, ly - 8, cx, ly - 13, GL.frame); put(P, cx, ly - 14, GL.hi);
+    }
+    return finish(P, cx, by);
+  },
+  // An arcology (A6): a tapering tower in two shaded faces with a grid of windows (a mix of cyan, amber, violet and warm white, some dark) and neon edge strips, terraces with planted ledges every few
+  // floors and a rounded crown with a lens: a district in one building, the Avian answer to a megatower. The edge colour differs from tower to tower (v). Built from the base upwards.
+  arcology(dna, v, p) {
+    const W = 70, Hh = 236, P = Buf(W, Hh), cx = 35, by = 230, Hmax = 190, H = Math.round(Hmax * Math.min(1, p * 1.15)), edge = [GL.neon, 0xb48cff, 0xffb84a, 0xff5fd2][v & 3], BAND = [0x2f8f98, 0x6a4fb0, 0xb0702a, 0xa03a86][v & 3], WIN = [0xffd27a, 0x7ffff0, 0xc8a0ff, 0xfff0c8, 0x7ffff0, 0xffd27a, 0xff8ad8];
+    diamond(P, cx, by - 2, 30, 11, (x, y) => (((x + y * 2) >> 1) & 1 ? dna.twig : shade(dna.twig, 0.8)));
+    for (let y = 0; y < H; y++) {
+      const yy = by - 8 - y, setback = y > 100 ? 3 : 0, hw = 24 - Math.round(11 * y / Hmax) - setback;
+      for (let x = -hw; x <= hw; x++) {
+        const left = x < 0, ax = Math.abs(x), band = (y % 38) < 7 || (y % 38) > 32; let c = shade(band ? BAND : mix(GL.frame, GL.base, 0.28), left ? 0.62 : 1.0 + 0.16 * (1 - y / Hmax));
+        const winRow = y % 6 === 2 || y % 6 === 3, winCol = ax % 4 === 1 || ax % 4 === 2;
+        if (winRow && winCol && ax < hw - 1 && ax > 0) { const r = hash3(x, y, v + 7); c = r < 0.24 ? shade(GL.dark, 0.5) : mix(WIN[Math.floor(r * 7) % 7], left ? 0x203038 : 0xffffff, left ? 0.35 : 0); }
+        if (y % 6 === 5 && ax < hw && ax > 0 && !winRow) c = mix(c, edge, left ? 0.28 : 0.5);   // a thin neon trim at every floor
+        if (ax === hw) c = edge; else if (x === 0) c = mix(GL.frame, edge, 0.55); else if (ax === hw - 1 && y % 3 === 0) c = mix(c, edge, 0.35);
+        if (y % 38 === 37 && y > 0) c = ax <= hw + 3 ? shade(dna.twig, 0.7) : c;
+        put(P, cx + x, yy, c);
+      }
+      if (y % 38 === 37 && y > 0) for (let x = -hw - 3; x <= hw + 3; x += 3) { put(P, cx + x, yy - 1, 0x4f9a4a); put(P, cx + x + 1, yy - 2, (x & 1) ? 0x7bc060 : 0xffd27a); put(P, cx + x, yy - 2, 0x3f8a46); }
+      if (y === 100) for (let x = -hw - 3; x <= hw + 3; x++) put(P, cx + x, yy, edge);
+    }
+    if (p > 0.9) { const top = by - 8 - H; ell(P, cx, top - 2, 13, 7, (x, y, dx, dy) => (dy < 0 ? mix(GL.base, GL.hi, 0.5 - dy * 0.5) : shade(GL.deep, 0.9))); for (let a = 0; a < 6.3; a += 0.15) put(P, Math.round(cx + Math.cos(a) * 15), Math.round(top - 3 + Math.sin(a) * 4), edge); line(P, cx, top - 8, cx, top - 20, GL.frame); put(P, cx, top - 21, edge); put(P, cx, top - 22, GL.hi); }
+    return finish(P, cx, by);
+  },
+  // A skyport (A6): a wide elevated deck on pylons with a landing ring and cross, edge lights, a control stub with a lens and two hangar arches: where the traffic of the air lands.
+  skyport(dna, v, p) {
+    const P = Buf(104, 70), cx = 52, cy = 46, rx = 46, ry = 17, f = Math.min(1, p * 1.2);
+    for (const dx of [-34, -12, 12, 34]) line(P, cx + dx, cy + 6, cx + Math.round(dx * 0.9), 69, GL.frame);
+    diamond(P, cx, cy + 3, rx, ry, (x, y) => (Math.abs(x - cx) / rx + Math.abs(y - cy - 3) / ry <= f + 0.04 ? shade(GL.dark, 0.8) : -1));
+    diamond(P, cx, cy, rx, ry, (x, y) => { const m = Math.abs(x - cx) / rx + Math.abs(y - cy) / ry; if (m > f + 0.04) return -1; if (m > 0.93) return GL.neon; if (m > 0.86) return GL.deep; return ((x + y * 2) >> 1) & 1 ? mix(GL.frame, GL.base, 0.25) : mix(shade(GL.frame, 0.85), GL.base, 0.25); });
+    if (p > 0.5) { for (let a = 0; a < 6.3; a += 0.1) { put(P, Math.round(cx + Math.cos(a) * 16), Math.round(cy - 2 + Math.sin(a) * 6), (Math.round(a * 4) & 1) ? 0xffd27a : GL.hi); } line(P, cx - 9, cy - 2, cx + 9, cy - 2, GL.hi); line(P, cx, cy - 6, cx, cy + 2, GL.hi); }
+    if (p > 0.7) { for (const dx of [-30, 30]) { rect(P, cx + dx - 6, cy - 12, cx + dx + 6, cy - 3, shade(GL.frame, 0.8)); ell(P, cx + dx, cy - 12, 6, 4, (x, y, ddx, ddy) => (ddy > 0.3 ? -1 : shade(GL.frame, 1.05))); rect(P, cx + dx - 3, cy - 8, cx + dx + 3, cy - 3, 0xffb84a); } }
+    if (p > 0.85) { line(P, cx + 22, cy - 6, cx + 22, cy - 28, GL.frame); rect(P, cx + 19, cy - 34, cx + 25, cy - 28, shade(GL.frame, 1.1)); put(P, cx + 22, cy - 36, 0xb48cff); put(P, cx + 22, cy - 37, GL.hi); }
+    return finish(P, cx, 56);
+  },
+  // A heliostat array (A6): three tiers of tilted solar film on a frame, each a field of cells with busbars and a reflection, neon-rimmed: several times the light of a single sail.
+  array(dna, v, p) {
+    const P = Buf(76, 62), cx = 38, by = 58, f = Math.min(1, p * 1.2);
+    line(P, cx - 12, by, cx - 12, by - 26, GL.frame); line(P, cx + 12, by, cx + 12, by - 26, GL.frame); line(P, cx, by, cx, by - 38, GL.frame); diamond(P, cx, by - 1, 16, 5, (x, y) => (((x + y * 2) >> 1) & 1 ? dna.twig : shade(dna.twig, 0.8)));
+    for (let t = 0; t < 3; t++) {
+      if (f < (t + 0.3) / 3.2) break; const c0 = by - 14 - t * 12, ox = (t - 1) * 5;
+      const pts = [[cx + ox, c0 - 9], [cx + ox + 22, c0], [cx + ox, c0 + 9], [cx + ox - 22, c0]];
+      poly(P, pts.map(([x, y]) => [x + 1, y + 2]), (x, y) => (((x + y) & 1) ? GL.dark : shade(GL.deep, 0.75)));
+      poly(P, pts, (x, y) => { const u = (x - cx - ox) / 2 + (y - c0) + 60, w = -(x - cx - ox) / 2 + (y - c0) + 60; if (u % 4 < 1 || w % 4 < 1) return (x + y) & 1 ? 0x8fd8d8 : 0x6fb4c0; const refl = Math.abs((x - cx - ox) + (y - c0) * 1.8 + 3) < 3; const base = mix(0x1d4a8c, 0x2aa8b8, ((Math.floor(u / 4) * 7 + Math.floor(w / 4) * 3) % 5) / 6 * 0.7 + 0.15); return refl ? mix(base, GL.hi, 0.6) : base; });
+      for (let i = 0; i < 4; i++) { const a = pts[i], b = pts[(i + 1) % 4]; line(P, a[0], a[1], b[0], b[1], i < 2 ? GL.neon : GL.mid); }
+    }
+    return finish(P, cx, by);
+  },
+  // An orchard of terraced light (A6): stepped planters of leafy green with fruit under a low translucent film on ribs; a warm glow shows through. It turns stored light into food.
+  orchard(dna, v, p) {
+    const P = Buf(52, 44), cx = 26, by = 38, f = Math.min(1, p * 1.2);
+    for (let t = 0; t < 3; t++) { const r = 20 - t * 5, cy = by - t * 5; if (f < (t + 0.2) / 3) break;
+      diamond(P, cx, cy, r, r * 0.4, (x, y) => (((x + y * 2) >> 1) & 1 ? shade(dna.twig, 0.85) : shade(dna.twig, 0.7)));
+      diamond(P, cx, cy - 2, r - 1, (r - 1) * 0.4, (x, y) => { const h = hash3(x, y, 3 + t); return h < 0.18 ? 0xffb84a : h < 0.55 ? 0x4f9a4a : 0x7bc060; }); }
+    if (p > 0.75) { for (let i = -3; i <= 3; i++) { const x = cx + i * 6; line(P, x, by - 10, x + (i > 0 ? -2 : i < 0 ? 2 : 0), by - 22 + Math.abs(i), GL.hi); } for (let x = -18; x <= 18; x++) { const y = by - 24 + Math.round(Math.abs(x) * 0.38); if (((x + y) & 1) === 0) put(P, cx + x, y, film(x, y, 1.05)); } for (let x = -18; x <= 18; x += 3) put(P, cx + x, by - 24 + Math.round(Math.abs(x) * 0.38) + 1, GL.neon); }
+    return finish(P, cx, by);
+  },
+  // The aurora ring (A6): two great pylons carrying a halo of light, a ring whose colour runs from cyan through violet to amber, a faint inner shell and a base deck. The largest, brightest thing the Avian build.
+  'aurora-ring'(dna, v, p) {
+    const P = Buf(124, 112), cx = 62, cy = 54, R = 46, by = 104, f = Math.min(1, p * 1.1);
+    diamond(P, cx, by - 3, 30, 10, (x, y) => (((x + y * 2) >> 1) & 1 ? mix(dna.twig, GL.base, 0.3) : shade(GL.frame, 0.8)));
+    for (const sx of [-1, 1]) { const h = Math.round(86 * Math.min(1, p * 1.6)); line(P, cx + sx * 38, by - 3, cx + sx * 38, by - 3 - h, GL.frame); line(P, cx + sx * 39, by - 3, cx + sx * 39, by - 3 - h, shade(GL.frame, 0.7)); line(P, cx + sx * 38, by - 3 - h, cx + sx * 32, by - 8 - h, GL.mid); }
+    if (p > 0.35) {
+      const sweep = Math.min(1, (p - 0.35) / 0.55) * 6.283;
+      for (let a = 0; a < sweep; a += 0.018) {
+        const ph = a / 6.283, c = ph < 0.5 ? mix(GL.neon, 0xb48cff, ph * 2) : mix(0xb48cff, 0xffb84a, (ph - 0.5) * 2), x = cx + Math.cos(a - 1.5708) * R, y = cy + Math.sin(a - 1.5708) * R * 0.82;
+        for (let w = -1; w <= 1; w++) put(P, Math.round(x), Math.round(y) + w, w === 0 ? mix(c, GL.hi, 0.5) : c);
+        if (p > 0.8 && Math.round(a * 20) % 3 === 0) put(P, Math.round(cx + Math.cos(a - 1.5708) * (R - 5)), Math.round(cy + Math.sin(a - 1.5708) * (R - 5) * 0.82), mix(c, 0xffffff, 0.2));
+      }
+      if (p > 0.8) for (let i = 0; i < 160; i++) { const a = i * 2.39996, r = Math.sqrt(i / 160) * (R - 6); if ((i & 1) === 0) put(P, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.82), 0x66e0e0); }
+    }
+    return finish(P, cx, by);
+  },
+  // A spaceyard (A7): a long ribbed hall under a translucent dome where wing-sail panels and hull ribs are woven and cured: forge-orange light inside, a crane gantry carrying a half-made solar wing,
+  // a row of hull ribs standing in cradles. Wide and domed, with a hot glow: the Avian industry of flight.
+  spaceyard(dna, v, p) {
+    const P = Buf(120, 88), cx = 60, cy = 72, f = Math.min(1, p * 1.2);
+    diamond(P, cx, cy + 3, 50, 14, (x, y) => (Math.abs(x - cx) / 50 + Math.abs(y - cy - 3) / 14 <= f ? shade(GL.dark, 0.8) : -1));
+    const hw = Math.round(46 * Math.min(1, f * 1.1)), wallH = Math.round(16 * Math.min(1, p * 2));
+    for (let y = 0; y < wallH; y++) for (let x = -hw; x <= hw; x++) put(P, cx + x, cy - y, (x + y) % 7 === 0 ? shade(dna.twig, 0.7) : shade(mix(dna.twig, GL.frame, 0.4), 0.85 + 0.2 * (1 - Math.abs(x) / 50)));
+    if (p > 0.5) { const sf = Math.min(1, (p - 0.5) / 0.5);
+      for (let x = -hw; x <= hw; x++) { if ((x + hw) / (2 * hw) > sf) break; const u = x / 48, dome = Math.round(34 * Math.sqrt(Math.max(0, 1 - u * u))), top = cy - wallH - dome;
+        for (let y = top; y <= cy - wallH; y++) { const rib = (x + hw) % 12 === 0, edge = y === top; if (rib) put(P, cx + x, y, GL.hi); else if (edge) put(P, cx + x, y, GL.neon); else if ((((x >> 1) + y) & 1) === 0) put(P, cx + x, y, film(x, y, 0.9 + 0.3 * (1 - (y - top) / Math.max(1, dome)))); else if ((x + y) % 3 === 0 && y > cy - wallH - 18) put(P, cx + x, y, 0xff8a3a); }   // forge light inside
+      } }
+    if (p > 0.75) { for (let i = -3; i <= 3; i++) { const x = cx + i * 12; line(P, x, cy - wallH - 4, x + (i > 0 ? 3 : i < 0 ? -3 : 0), cy - wallH - 22 - (3 - Math.abs(i)) * 3, 0xe8e0c8); } }   // hull ribs in their cradles
+    if (p > 0.85) { line(P, cx - 44, cy - wallH - 38, cx + 44, cy - wallH - 38, GL.frame); line(P, cx + 22, cy - wallH - 38, cx + 22, cy - wallH - 26, dna.cord); poly(P, [[cx + 14, cy - wallH - 26], [cx + 30, cy - wallH - 26], [cx + 26, cy - wallH - 12], [cx + 18, cy - wallH - 12]], (x, y) => ((x + y) & 1 ? GL.mid : mix(0x1d4a8c, GL.neon, 0.4))); put(P, cx - 40, cy - wallH - 39, 0xffb84a); }   // a crane carrying a half-made solar wing
+    rect(P, cx - 5, cy - 9, cx + 5, cy, 0x1a1420); rect(P, cx - 4, cy - 8, cx + 4, cy - 6, 0xff8a3a);
+    return finish(P, cx, 78);
+  },
+  // A launchpad (A7): a wide ring deck with a flame trench, three curved talon gantries that curl inward to cradle the ship, edge lights and a control mast with a lens.
+  launchpad(dna, v, p) {
+    const P = Buf(108, 84), cx = 54, cy = 62, rx = 44, ry = 16, f = Math.min(1, p * 1.2);
+    for (const dx of [-30, 0, 30]) line(P, cx + dx, cy + 6, cx + Math.round(dx * 0.9), 83, GL.frame);
+    diamond(P, cx, cy + 3, rx, ry, (x, y) => (Math.abs(x - cx) / rx + Math.abs(y - cy - 3) / ry <= f + 0.04 ? shade(GL.dark, 0.8) : -1));
+    diamond(P, cx, cy, rx, ry, (x, y) => { const m = Math.abs(x - cx) / rx + Math.abs(y - cy) / ry; if (m > f + 0.04) return -1; if (m > 0.93) return GL.neon; if (m > 0.86) return GL.deep; if (m < 0.22) return 0x15101c; if (m > 0.5 && m < 0.56) return (x + y) & 1 ? 0xffd27a : GL.hi; return ((x + y * 2) >> 1) & 1 ? mix(GL.frame, GL.base, 0.22) : mix(shade(GL.frame, 0.85), GL.base, 0.22); });
+    if (p > 0.55) for (const [sx, sy] of [[-1, 0], [1, 0], [0, -1]]) { const bx = cx + sx * 26, by = cy + sy * 8 - 2; for (let t = 0; t <= 1.001; t += 0.04) { const x = bx + (cx - bx) * 0.35 * t * t + sx * 0, y = by - 46 * t; put(P, Math.round(bx + (cx - bx) * (0.45 * t * t * t)), Math.round(y), t > 0.85 ? 0xffb84a : GL.frame); put(P, Math.round(bx + (cx - bx) * (0.45 * t * t * t)) + 1, Math.round(y), shade(GL.frame, 0.7)); } }
+    if (p > 0.8) { for (const dx of [-36, -18, 18, 36]) put(P, cx + dx, cy - Math.round(ry * (1 - Math.abs(dx) / rx)) + 1, 0xffd27a); line(P, cx + 38, cy - 4, cx + 38, cy - 30, GL.frame); rect(P, cx + 35, cy - 36, cx + 41, cy - 30, shade(GL.frame, 1.1)); put(P, cx + 38, cy - 38, 0xb48cff); put(P, cx + 38, cy - 39, GL.hi); }
+    return finish(P, cx, 70);
+  },
+  // A sky-ark (A7): the Avian ship. A tall teardrop hull of cream and teal with a bright beak prow, a sweeping amber CREST of three fins at the stern-top, two great translucent solar-sail WINGS folded
+  // along the hull (cells, busbars, neon rims), landing talons and a plasma engine bell at the foot. Built from the foot upwards. Not a rocket with decoration: it is a bird.
+  starship(dna, v, p) {
+    const P = Buf(84, 184), cx = 42, base = 170, Hh = 138, H = Math.round(Hh * Math.min(1, p * 1.15)), hullC = 0xe8e0c8, hw = y => { const t = y / Hh; return Math.max(2, Math.round(Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 9.5 * (1 - 0.35 * t * t))); };
+    for (const dx of [-12, 0, 12]) { line(P, cx + dx, base - 6, cx + Math.round(dx * 1.5), base + 8, GL.frame); put(P, cx + Math.round(dx * 1.5), base + 9, 0xffb84a); }
+    for (let y = 0; y < H; y++) {
+      const yy = base - 6 - y, w = hw(Hh - y);
+      for (let x = -w; x <= w; x++) { const left = x < 0; let c = mix(hullC, GL.base, 0.1 + 0.2 * (1 - (y / Hh))); c = shade(c, left ? 0.7 : 1.0 + 0.12 * (1 - Math.abs(x) / Math.max(1, w))); if (y % 24 > 20) c = mix(c, GL.neon, 0.6); if (Math.abs(x) === w) c = shade(c, 0.78); put(P, cx + x, yy, c); }
+    }
+    if (p > 0.6) for (const sd of [-1, 1]) { const sf = Math.min(1, (p - 0.6) / 0.35);
+      const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([cx + sd * (9 + 15 * Math.sin(t * Math.PI) * sf), base - 14 - t * 96]); } for (let i = 10; i >= 0; i--) { const t = i / 10; pts.push([cx + sd * (9 + 2 * t), base - 14 - t * 96]); }
+      poly(P, pts, (x, y) => { const u = (x * 2 + y) % 5, w2 = (-x * 2 + y + 400) % 5; if (u < 1 || w2 < 1) return (x + y) & 1 ? 0x8fd8d8 : 0x6fb4c0; const refl = Math.abs(x - cx + (y - base) * 0.3 * sd) < 2.5; const b0 = mix(0x1d4a8c, 0x2aa8b8, (((x >> 1) * 7 + (y >> 2) * 3) % 5) / 6 * 0.7 + 0.15); return refl ? mix(b0, GL.hi, 0.6) : b0; });
+      for (let i = 0; i < pts.length - 1; i++) if (i < 10) put(P, Math.round(pts[i][0]), Math.round(pts[i][1]), GL.neon); }
+    if (p > 0.85) { for (let k = 0; k < 3; k++) { const a = k - 1; line(P, cx - 3, base - 6 - Hh + 30 + k * 6, cx - 6 - k * 4 + a, base - 6 - Hh + 8 + k * 3, k === 1 ? 0xffb84a : 0xe8743a); line(P, cx - 2, base - 6 - Hh + 30 + k * 6, cx - 5 - k * 4 + a, base - 6 - Hh + 9 + k * 3, 0xffd27a); } }   // the crest
+    if (p > 0.92) { const ty = base - 6 - Hh; line(P, cx + 1, ty + 4, cx + 6, ty - 2, 0xffb84a); line(P, cx + 1, ty + 3, cx + 5, ty - 1, 0xffd27a); put(P, cx + 7, ty - 3, 0x141010); }   // the beak prow
+    ell(P, cx, base - 3, 7, 4, (x, y, dx, dy) => (dy > 0.2 ? shade(GL.dark, 0.7) : mix(GL.frame, 0x8a6a5a, 0.4)));
+    if (p > 0.95) { ell(P, cx, base - 1, 4, 2.5, (x, y, dx, dy) => (Math.hypot(dx, dy) < 0.5 ? GL.hi : mix(0xb48cff, GL.neon, 0.5))); }
+    return finish(P, cx, base);
   },
   // a lattice tower: stacked frames of poles with cross-cables, decks and a woven hut: the first structure that stands on its own. Teal bindings mark each joint.
   lattice(dna, v, p) {
@@ -111,9 +410,9 @@ const BUILD = {
     return finish(P, cx, Hh - 2);
   },
 };
-export const STRUCT_BASE = { roost: 20, nest: 16, larder: 16, platform: 18, loom: 4, aerie: 22, lattice: 0 };   // height (px) above the ground tile at which each kind attaches, level 0
+export const STRUCT_BASE = { roost: 20, nest: 16, larder: 16, platform: 18, loom: 4, aerie: 22, lattice: 0, plaza: 12, exchange: 14, harp: 2, observatory: 2, weavery: 12, membrane: 8, cell: 4, beacon: 2, canopy: 12, spire: 2, arcology: 2, skyport: 14, array: 6, orchard: 4, 'aurora-ring': 2, spaceyard: 8, launchpad: 12, starship: 2 };   // height (px) above the ground tile at which each kind attaches, level 0
 export const LEVEL_STEP = 9;
-export const SPRITE_HEIGHT = { roost: 14, nest: 24, larder: 22, platform: 28, loom: 30, aerie: 54, lattice: 88 };   // picture heights, used to frame a settlement
+export const SPRITE_HEIGHT = { roost: 14, nest: 24, larder: 22, platform: 28, loom: 30, aerie: 54, lattice: 88, plaza: 50, exchange: 58, harp: 98, observatory: 88, weavery: 42, membrane: 70, cell: 44, beacon: 88, canopy: 94, spire: 144, arcology: 236, skyport: 70, array: 62, orchard: 44, 'aurora-ring': 112, spaceyard: 88, launchpad: 84, starship: 184 };   // picture heights, used to frame a settlement
 
 // ---------------------------------------------------------------- real light fixtures, relative to each structure's anchor: [dx, dy, radius]. Lit at night when the structure is occupied.
 export function structureGlows(kind, dna, v) {
@@ -123,7 +422,35 @@ export function structureGlows(kind, dna, v) {
     case 'platform': return [[-12, -12, 3], [12, -12, 3], [0, -18, 3]];   // lanterns on the corner posts
     case 'aerie': { const rx = 9 + ((v % 4) % 3); return [[0, -15, 5], [-rx, -24, 3]]; }   // the door and the balcony lantern
     case 'lattice': return [[0, -75, 5], [-17, -28, 3], [17, -28, 3], [-15, -46, 3], [15, -46, 3], [-13, -64, 3], [13, -64, 3]];   // the hut window and the deck lanterns
+    case 'plaza': return [[-30, -22, 3], [30, -22, 3], [0, -34, 3], [0, -10, 3]];   // lanterns on the plaza's rail posts
+    case 'exchange': return [[-25, -30, 3], [25, -30, 3], [0, -10, 3]];   // the pavilion's pillar lanterns
+    case 'observatory': return [[4, -45, 4], [-14, -47, 2], [14, -47, 2]];   // the viewing slit and the ring lamps
     case 'larder': case 'loom': default: return [];
+  }
+}
+
+// A3 lit parts (lenses, sails, glass bands, rims), relative to the anchor: [dx, dy, radius]; lit by the energy the city holds, brightest at night
+export function structureNeon(kind) {
+  switch (kind) {
+    case 'membrane': return [[0, -55, 3, 0], [2, -34, 13, 0]];
+    case 'cell': return [[0, -22, 9, 0], [0, -49, 3, 5]];   // tint 5: the lamp takes the charge's colour
+    case 'beacon': return [[0, -60, 10, 4], [0, -77, 3, 0], [0, -35, 2, 1]];
+    case 'canopy': return [[0, -66, 17, 0], [-34, -54, 9, 0], [34, -54, 9, 0], [-50, -42, 6, 1], [50, -42, 6, 1], [-18, -28, 6, 2], [18, -28, 6, 2], [0, -24, 8, 2]];
+    case 'spire': return [[0, -122, 12, 1], [-17, -85, 4, 0], [17, -85, 4, 0], [0, -80, 4, 0], [0, -60, 5, 1], [0, -100, 4, 0]];
+    case 'weavery': return [[-14, -10, 3, 2], [14, -10, 3, 2], [0, -6, 3, 2]];
+    case 'loom': return [[0, -21, 3, 2]];
+    case 'larder': return [[0, 9, 2, 1], [5, 14, 2, 1]];
+    case 'exchange': return [[-25, -30, 3, 3], [25, -30, 3, 3], [0, -12, 3, 3]];
+    case 'harp': return [[0, -74, 3, 1]];
+    case 'arcology': return [[0, -214, 12, 4], [-18, -170, 3, 0], [18, -170, 3, 1], [-16, -130, 4, 1], [16, -130, 4, 0], [-14, -90, 4, 0], [14, -90, 4, 1], [0, -60, 9, 2], [0, -30, 9, 2], [0, -8, 8, 3]];
+    case 'skyport': return [[-40, -12, 3, 0], [40, -12, 3, 0], [0, -10, 10, 4], [22, -48, 5, 1], [-30, -18, 4, 2], [30, -18, 4, 2]];
+    case 'array': return [[0, -22, 12, 0], [0, -34, 10, 0], [0, -46, 8, 0]];
+    case 'orchard': return [[0, -16, 9, 3], [-10, -10, 3, 3], [10, -10, 3, 3]];
+    case 'aurora-ring': return [[0, -103, 12, 0], [-46, -62, 10, 1], [46, -62, 10, 3], [0, -22, 8, 4], [-33, -91, 6, 0], [33, -91, 6, 1], [-33, -32, 6, 1], [33, -32, 6, 3]];
+    case 'spaceyard': return [[-24, -22, 6, 2], [24, -22, 6, 2], [0, -44, 9, 3], [-40, -50, 3, 0]];
+    case 'launchpad': return [[-36, -12, 3, 0], [36, -12, 3, 0], [0, -8, 7, 4], [30, -46, 4, 1], [-26, -52, 3, 3], [26, -52, 3, 3]];
+    case 'starship': return [[0, -150, 4, 1], [0, -90, 7, 0], [-16, -70, 5, 0], [16, -70, 5, 0], [0, -20, 7, 4]];
+    default: return [];
   }
 }
 
@@ -134,8 +461,28 @@ export function drawLink(g, kind, ax, ay, bx, by, dna, now, sag = 1) {
     g.fillStyle = 'rgba(190,255,240,0.6)'; const n = Math.max(3, Math.round(Math.hypot(bx - ax, by - ay) / 6)); for (let i = 0; i <= n; i++) { const t = (i + (now * 0.5) % 1) / (n + 1); if (t > 1) continue; const x = (1 - t) * (1 - t) * ax + 2 * t * (1 - t) * mx + t * t * bx, y = (1 - t) * (1 - t) * ay + 2 * t * (1 - t) * (my - 6) + t * t * by; g.fillRect(Math.round(x), Math.round(y - 5), 1, 1); }
     g.fillStyle = hex(dna.accent); g.fillRect(Math.round(ax), Math.round(ay - 5), 2, 2); g.fillRect(Math.round(bx), Math.round(by - 5), 2, 2); return;
   }
-  const dark = kind === 'fibre-cable' ? 'rgba(30,24,18,0.6)' : 'rgba(30,24,18,0.45)';
-  g.strokeStyle = dark; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay) + 1); g.quadraticCurveTo(Math.round(mx), Math.round(my) + 1, Math.round(bx), Math.round(by) + 1); g.stroke();
+  if (kind === 'sky-bridge') {   // a broad bridge: dark underside, planked deck, rope rails on posts, teal pennants along it
+    const bx2 = (t, a, m, b) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * m + t * t * b, sg = my - (ay + by) / 2 + 1 - Math.hypot(bx - ax, by - ay) * 0.06, mm = (ay + by) / 2 + sg * 0.5 + 2, len = Math.hypot(bx - ax, by - ay), n = Math.max(6, Math.round(len / 3));
+    g.lineCap = 'butt'; for (const [w, col, dy] of [[3, 'rgba(34,24,18,0.5)', 2], [2, hex(shade(dna.twig, 0.7)), 1], [2, hex(dna.twig), 0]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay) + dy); g.quadraticCurveTo(Math.round(mx), Math.round(mm) + dy, Math.round(bx), Math.round(by) + dy); g.stroke(); }
+    g.lineWidth = 1; for (let i = 0; i <= n; i++) { const t = i / n, x = bx2(t, ax, mx, bx), y = bx2(t, ay, mm, by); g.fillStyle = i & 1 ? 'rgba(60,40,26,0.55)' : 'rgba(255,240,200,0.25)'; g.fillRect(Math.round(x), Math.round(y) - 1, 1, 2); if (i % 5 === 2) { g.fillStyle = hex(dna.cord); g.fillRect(Math.round(x), Math.round(y) - 5, 1, 4); g.fillStyle = hex(i % 10 === 2 ? dna.accent : dna.light); g.fillRect(Math.round(x) + 1, Math.round(y) - 5, 3, 2); } }
+    g.strokeStyle = hex(dna.cord); g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay) - 4); g.quadraticCurveTo(Math.round(mx), Math.round(mm) - 4, Math.round(bx), Math.round(by) - 4); g.stroke(); g.lineWidth = 1; return;
+  }
+  if (kind === 'conduit') {   // a conduit: a double line of energy, cyan and violet, with packets of light running along it
+    const len = Math.hypot(bx - ax, by - ay), mm = (ay + by) / 2 + len * 0.05 + 3, at = (t, a, m, b) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * m + t * t * b;
+    const stroke = (w, col, dy) => { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay) + dy); g.quadraticCurveTo(Math.round(mx), Math.round(mm) + dy, Math.round(bx), Math.round(by) + dy); g.stroke(); };
+    g.lineCap = 'butt'; stroke(3, 'rgba(10,20,40,0.55)', 2); stroke(1, '#b48cff', 1); stroke(1, '#7ff0e0', -1);
+    const n = Math.max(3, Math.round(len / 9)); for (let i = 0; i < n; i++) { const t = ((i + (now * 0.9) % 1) / n) % 1; g.fillStyle = i & 1 ? '#ffffff' : '#ffd27a'; g.fillRect(Math.round(at(t, ax, mx, bx)), Math.round(at(t, ay, mm, by)) - 2, 2, 1); }
+    g.lineWidth = 1; return;
+  }
+  if (kind === 'light-span') {   // a luminous span: dark underside, glass deck, neon rails and a top line, pulses of light travelling along it
+    const len = Math.hypot(bx - ax, by - ay), mm = (ay + by) / 2 + len * 0.07 + 2, at = (t, a, m, b) => (1 - t) * (1 - t) * a + 2 * t * (1 - t) * m + t * t * b;
+    const stroke = (w, col, dy) => { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay) + dy); g.quadraticCurveTo(Math.round(mx), Math.round(mm) + dy, Math.round(bx), Math.round(by) + dy); g.stroke(); };
+    g.lineCap = 'butt'; stroke(2, 'rgba(12,40,48,0.55)', 2); stroke(1, '#3fb8b2', 1); stroke(1, '#a6fff0', 0); stroke(1, 'rgba(216,255,248,0.75)', -3);
+    const n = Math.max(2, Math.round(len / 14)); g.fillStyle = '#ffffff'; for (let i = 0; i < n; i++) { const t = ((i + (now * 0.45) % 1) / n) % 1; g.fillRect(Math.round(at(t, ax, mx, bx)) - 1, Math.round(at(t, ay, mm, by)) - 4, 2, 2); }
+    g.fillStyle = '#7ffff0'; g.fillRect(Math.round(ax) - 1, Math.round(ay) - 6, 2, 3); g.fillRect(Math.round(bx) - 1, Math.round(by) - 6, 2, 3); g.lineWidth = 1; return;
+  }
+  const dark = kind === 'fibre-cable' ? 'rgba(30,24,18,0.6)' : 'rgba(30,24,18,0.45)', span = Math.abs(bx - ax) + Math.abs(by - ay);
+  if (span > 36) { g.strokeStyle = dark; g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay) + 1); g.quadraticCurveTo(Math.round(mx), Math.round(my) + 1, Math.round(bx), Math.round(by) + 1); g.stroke(); }   // short cables need no shadow line (there are hundreds)
   g.strokeStyle = kind === 'fibre-cable' ? hex(dna.cord) : hex(dna.twig); g.beginPath(); g.moveTo(Math.round(ax), Math.round(ay)); g.quadraticCurveTo(Math.round(mx), Math.round(my), Math.round(bx), Math.round(by)); g.stroke();
   if (kind === 'fibre-cable') { g.fillStyle = hex(dna.accent); const m = Math.round(Math.hypot(bx - ax, by - ay) / 14); for (let i = 1; i < m; i++) { const t = i / m, x = (1 - t) * (1 - t) * ax + 2 * t * (1 - t) * mx + t * t * bx, y = (1 - t) * (1 - t) * ay + 2 * t * (1 - t) * my + t * t * by; g.fillRect(Math.round(x), Math.round(y), 1, 2); } }   // teal markers lashed along a cable
 }
@@ -144,6 +491,13 @@ const hex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 // ---------------------------------------------------------------- the people: an avian-like species, NOT humanoid: horizontal body, folded or spread wings, tail, beak, grasping feet
 // poses: 'perch' (2 frames: a breathing bob and a crest flick), 'fly' (4 wing phases), 'carry' (flying with a bundle in the feet), 'weave' (beak working, head bobbing), 'sleep'. Faces right.
 // Readable on green canopy: a bright teal body with a cyan rim light on the back and head, a cream belly, an amber crest; the dark outline stays.
+// A4: the individual is drawn at half the pixel resolution it is designed at (each 2x2 block of the design becomes one pixel, then the outline): a bird about 12 px long beside a Human of about 9 px
+// in height, so that the architecture, not the flock, is what the eye reads.
+function halve(P) {
+  const Q = Buf((P.w + 1) >> 1, (P.h + 1) >> 1);
+  for (let y = 0; y < Q.h; y++) for (let x = 0; x < Q.w; x++) { let n = 0, r = 0, g = 0, b = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const xx = x * 2 + i, yy = y * 2 + j; if (xx >= P.w || yy >= P.h) continue; const u = P.u[yy * P.w + xx]; if (!u) continue; n++; r += u & 255; g += (u >> 8) & 255; b += (u >> 16) & 255; } if (n) Q.u[y * Q.w + x] = ((255 << 24) | (Math.round(b / n) << 16) | (Math.round(g / n) << 8) | Math.round(r / n)) >>> 0; }
+  return Q;
+}
 export function folkSprite(sp, pose, frame, carry, variant) {
   return cached(`folk.${pose}.${frame & 3}.${carry || '-'}.${variant & 3}`, () => {
     const V = sp.visual, body = variant & 1 ? mix(V.body, 0x58d0c0, 0.3) : V.body, rim = mix(V.body, 0xbff8f0, 0.62), P = Buf(22, 20), wing = V.wing, belly = V.belly;
@@ -158,6 +512,6 @@ export function folkSprite(sp, pose, frame, carry, variant) {
     if (pose === 'perch' || pose === 'weave' || pose === 'sleep') { line(P, bx, by + 3, bx, by + 6, V.beak); line(P, bx + 2, by + 3, bx + 2, by + 6, V.beak); line(P, bx - 2, by + 6, bx + 3, by + 6, 0x7a5638); }
     else { line(P, bx - 1, by + 3, bx - 1, by + 4, V.beak); line(P, bx + 2, by + 3, bx + 2, by + 4, V.beak); }
     if (carry) { const c = { fibre: 0xe8d088, twig: 0x8a6240, forage: 0xe85a5a, cable: 0xf8f0d0 }[carry] || 0xcccccc; if (carry === 'twig') line(P, bx - 5, by + 6, bx + 7, by + 5, c); else if (carry === 'cable') { ell(P, bx + 1, by + 6, 2.6, 2, () => c); } else if (carry === 'forage') { for (const [x, y] of [[bx, by + 5], [bx + 2, by + 6], [bx - 1, by + 6]]) rect(P, x, y, x + 1, y + 1, c); } else { ell(P, bx + 1, by + 6, 3, 2, () => c); } }
-    return finish(P, bx, flying ? by + 4 : by + 6);
+    return finish(halve(P), bx >> 1, (flying ? by + 4 : by + 6) >> 1);
   });
 }

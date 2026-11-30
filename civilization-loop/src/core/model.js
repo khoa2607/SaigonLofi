@@ -18,6 +18,7 @@ export function createCiv(P, seed, env, opts = {}) {
     plateauLog: [{ t: 0, id: P.plateaus[0].id }], anchor: env.anchor(P.settle.medium), alloc: {}, sat: {}, flow: { born: 0, died: 0, starved: 0 }, ledger: { gathered: {}, produced: {}, spent: {}, spoiled: {}, deposited: {} },
     drive: R3(0.7 + 0.6 * keyed(seed, STREAM.civilization, id, 0, 1)), vigour: R3(0.88 + 0.24 * keyed(seed, STREAM.civilization, id, 0, 2)),
     hist: [], chronicle: [], ruins: [], cleared: {}, stats: { built: 0, ruined: 0, lost: 0, peak: 0 }, built: {} };
+  civ.hubs = [{ id: 0, x: civ.anchor.x, y: civ.anchor.y, district: 'core', at: 0 }];   // settlement nuclei: the founding site is the first
   const s = P.start; civ.pop.adult = s.adults; civ.pop.juv = s.juveniles || 0;
   for (const k of Object.keys(P.resources)) civ.stock[k] = (s.stock && s.stock[k]) || 0;
   for (const a of Object.keys(P.advances)) civ.adv[a] = { prog: 0, done: false, at: -1 };
@@ -43,6 +44,7 @@ export function measure(civ, P, path) {
     case 'count': return countOf(civ, b, true);
     case 'building': return countOf(civ, b, false);
     case 'maxLevel': { let m = 0; for (const s of civ.structures) if (s.done && !s.ruined && s.level > m) m = s.level; return m; }
+    case 'hubs': { const seen = new Set(); for (const st of civ.structures) if (st.done && !st.ruined) seen.add(st.hub || 0); return seen.size; }
     case 'linkLen': { let n = 0; for (const l of civ.links) if (l.done && !l.ruined) n += l.len; return n; }
     case 'links': { let n = 0; for (const l of civ.links) if (l.done && !l.ruined && l.kind === b) n++; return n; }
     case 'adv': return civ.adv[b] && civ.adv[b].done ? 1 : 0;
@@ -58,13 +60,14 @@ function countOf(civ, kind, doneOnly) { let n = 0; for (const s of civ.structure
 function housingUnits(civ, P) { let u = 0; for (const s of civ.structures) if (s.done && !s.ruined && !s.abandoned) { const pv = P.structures[s.kind].provides; if (pv && pv.units) u += pv.units * (s.cond < 0.3 ? 0.6 : 1); } return u; }
 const unitsHoused = (civ, P) => Math.min(housingUnits(civ, P), Math.ceil(totalPop(civ) / P.species.social.unitSize - 1e-9));
 function storageCap(civ, P, kind) { let c = P.resources[kind].cap; for (const s of civ.structures) if (s.done && !s.ruined && !s.abandoned) { const pv = P.structures[s.kind].provides; if (pv && pv.storage && pv.storage[kind]) c += pv.storage[kind] * (s.cond < 0.3 ? 0.6 : 1); } return c; }
-const mods = (civ, P) => { const m = { reach: 0, levels: 0, labour: {}, yield: {}, learn: 0 }; for (const a in civ.adv) if (civ.adv[a].done) { const d = P.advances[a].mod; if (!d) continue; m.reach += d.reach || 0; m.levels += d.levels || 0; m.learn += d.learn || 0; for (const k in d.labour || {}) m.labour[k] = (m.labour[k] || 0) + d.labour[k]; for (const k in d.yield || {}) m.yield[k] = (m.yield[k] || 0) + d.yield[k]; } return m; };
+const mods = (civ, P) => { const m = { reach: 0, levels: 0, labour: {}, yield: {}, learn: 0, projects: 0 }; for (const st of civ.structures) if (st.done && !st.ruined && !st.abandoned) { const pv = P.structures[st.kind].provides; if (pv && pv.learn) m.learn += pv.learn * (st.cond < 0.3 ? 0.5 : 1); } for (const a in civ.adv) if (civ.adv[a].done) { const d = P.advances[a].mod; if (!d) continue; m.reach += d.reach || 0; m.projects += d.projects || 0; m.levels += d.levels || 0; m.learn += d.learn || 0; for (const k in d.labour || {}) m.labour[k] = (m.labour[k] || 0) + d.labour[k]; for (const k in d.yield || {}) m.yield[k] = (m.yield[k] || 0) + d.yield[k]; } return m; };
 const unlockedAdv = (civ, a) => !a || (civ.adv[a] && civ.adv[a].done);
 const unlockedStructure = (civ, P, kind) => unlockedAdv(civ, P.structures[kind].requires);
 
 // ------------------------------------------------------------------ the monthly step
 export function stepCiv(civ, P, env, tick) {
   if (civ.status !== 'living') return civ;
+  for (const k in P.advances) if (!civ.adv[k]) civ.adv[k] = { prog: 0, done: false, at: -1 }; for (const k in P.resources) if (civ.stock[k] === undefined) civ.stock[k] = 0;   // a record saved before the profile grew new advances or resources continues with them unlearned and empty
   civ.t = tick - civ.born; const sp = P.species, season = env.season(), M = mods(civ, P), wx = env.weather();
   civ.flow = { born: 0, died: 0, starved: 0 };
   // ---- needs and consumption (diet and other needs are species data; seasons change them)
@@ -101,7 +104,8 @@ export function stepCiv(civ, P, env, tick) {
   civ.alloc = alloc;
   // ---- progressive construction (structures first, then links), labour limited by missing materials
   let lab = alloc.build; const ceff = P.labour.buildEff;
-  for (const p of [...active, ...activeLinks]) { if (lab <= 1e-9) break; lab = progress(civ, P, p, lab, M, logi, ceff); }
+  // with several nuclei the connections come first: a settlement in pieces cannot use its own work
+  for (const p of (civ.hubs.length > 1 ? [...activeLinks, ...active] : [...active, ...activeLinks])) { if (lab <= 1e-9) break; lab = progress(civ, P, p, lab, M, logi, ceff); }
   // ---- maintenance
   if (maintain > 0) doMaintenance(civ, P, maintain);
   // ---- settlement planning
@@ -132,7 +136,7 @@ function jobList(civ, P, M) {
   return jobs;
 }
 function defOf(P, p) { return p.link ? P.links[p.kind] : P.structures[p.kind]; }
-function logistics(civ, P) { let b = 0, n = 0; for (const l of civ.links) if (l.done && !l.ruined) b += P.links[l.kind].logistics * (l.cond < 0.3 ? 0.5 : 1); n = Math.max(1, countAll(civ)); return 1 + Math.min(P.labour.logisticsCap, b / n * 2); }
+function logistics(civ, P) { let b = 0, n = 0; for (const st of civ.structures) if (st.done && !st.ruined) { const pv = P.structures[st.kind].provides; if (pv && pv.logistics) b += pv.logistics * (st.cond < 0.3 ? 0.5 : 1); } for (const l of civ.links) if (l.done && !l.ruined) b += P.links[l.kind].logistics * (l.cond < 0.3 ? 0.5 : 1); n = Math.max(1, countAll(civ)); return 1 + Math.min(P.labour.logisticsCap, b / n * 2); }
 const countAll = civ => { let n = 0; for (const s of civ.structures) if (s.done && !s.ruined) n++; return n; };
 function maintenanceNeed(civ, P) { let n = 0; for (const s of civ.structures) if (s.done && !s.ruined && s.cond < 0.85) n += (0.85 - s.cond) * P.structures[s.kind].work * 0.25; for (const l of civ.links) if (l.done && !l.ruined && l.cond < 0.85) n += (0.85 - l.cond) * P.links[l.kind].work * 0.25; return n; }
 function doMaintenance(civ, P, lab) {
@@ -154,8 +158,9 @@ function progress(civ, P, p, lab, M, logi, ceff) {
 function plan(civ, P, env, M) {
   const open = civ.structures.filter(s => !s.done && !s.ruined).length + civ.links.filter(l => !l.done && !l.ruined).length;
   let started = 0;
+  if (civ.hubs.length > 1 && open < P.labour.maxActive + M.projects) { const before = civ.links.length; planLinks(civ, P, M); if (civ.links.length > before) started++; }   // joining the nuclei is planned before new buildings
   for (const rule of P.plan) {
-    if (open + started >= P.labour.maxActive) break;
+    if (open + started >= P.labour.maxActive + M.projects) break;
     if (!unlockedStructure(civ, P, rule.kind) || !holds(civ, P, rule.when) || !(P.species.labour[P.structures[rule.kind].method] > 0)) continue;   // a species without the method cannot build it
     const have = countOf(civ, rule.kind, false); const lim = rule.limit === undefined ? 1e9 : typeof rule.limit === 'number' ? rule.limit : Math.ceil(totalPop(civ) / rule.limit.per);
     if (have >= lim) continue;
@@ -165,35 +170,129 @@ function plan(civ, P, env, M) {
     if (addStructure(civ, P, env, rule.kind, false, M)) started++;
   }
   // infrastructure: connect finished structures that are not yet linked
-  if (open + started < P.labour.maxActive) planLinks(civ, P, M);
+  if (open + started < P.labour.maxActive + M.projects) planLinks(civ, P, M);
 }
-export function addStructure(civ, P, env, kind, instant, M) {
-  M = M || mods(civ, P); const d = P.structures[kind], levelsMax = P.settle.levels + M.levels, reach = P.settle.reach + M.reach;
-  const sites = env.sites(d.medium || P.settle.medium, civ.anchor.x, civ.anchor.y, reach);
+export function addStructure(civ, P, env, kind, instant, M, tried = []) {   // `tried`: nuclei that had no free site for this kind (the next best nucleus is tried instead)
+  M = M || mods(civ, P); const d = P.structures[kind], levelsMax = P.settle.levels + M.levels; let cx = civ.anchor.x, cy = civ.anchor.y, rad = P.settle.reach + M.reach, hub = null;
+  // Settlement nuclei (hubs, districts): a species whose profile defines them grows by founding new nuclei at spaced, seeded places once it can span the gaps; before that, and for
+  // every species without them, everything is placed around the founding site exactly as before.
+  if (P.hubs && !instant && (civ.hubs.length > 1 || P.districtOf[kind] === 'civic' || hubLimit(civ, P) > 1)) {
+    hub = pickHub(civ, P, env, kind, M, tried); if (!hub) return null; if (hub) { cx = hub.x; cy = hub.y; rad = (P.districts[hub.district] && P.districts[hub.district].radius) || P.hubs.radius; }
+  }
+  const sites = env.sites(d.medium || P.settle.medium, cx, cy, rad);
   const occ = occupancy(civ); let best = null, bs = -1e9;
   for (const s of sites) {
     const o = occ.get(s.key) || 0; if (o >= Math.min(s.slots, levelsMax)) continue;
-    const dist = Math.hypot(s.x - civ.anchor.x, s.y - civ.anchor.y), jitter = keyed(civ.seed, STREAM.civilization, civ.id, civ.nextId, 100 + (s.key | 0) % 997);
-    const sc = s.quality * P.settle.wQuality - dist * P.settle.wDist + (o > 0 ? P.settle.wStack : 0) * (o < levelsMax ? 1 : 0) + clusterBonus(civ, s, P) + jitter * P.settle.wJitter;
+    if (d.gap && civ.structures.some(t => !t.ruined && P.structures[t.kind].gap !== undefined && Math.hypot(t.x - s.x, t.y - s.y) < (d.gap + P.structures[t.kind].gap) / 2)) continue;   // landmarks keep their distance (the mean of their two footprints) so that each has its own silhouette
+    const dist = Math.hypot(s.x - cx, s.y - cy), jitter = keyed(civ.seed, STREAM.civilization, civ.id, civ.nextId, 100 + (s.key | 0) % 997);
+    const sc = s.quality * P.settle.wQuality - dist * P.settle.wDist + (o > 0 ? (hub && P.hubs.wStack !== undefined ? P.hubs.wStack : P.settle.wStack) : 0) * (o < levelsMax ? 1 : 0) + clusterBonus(civ, s, P) + jitter * P.settle.wJitter;
     if (sc > bs) { bs = sc; best = s; }
   }
-  if (!best) return null;
-  const st = { id: civ.nextId++, kind, x: best.x, y: best.y, key: best.key, level: occ.get(best.key) || 0, prog: instant ? 1 : 0, done: !!instant, cond: 1, v: Math.floor(keyed(civ.seed, STREAM.architecture, civ.id, civ.nextId, 7) * 1000), at: civ.t, doneAt: instant ? civ.t : -1 };
-  civ.structures.push(st); return st;
+  if (!best) { if (hub && tried.length < 4 && civ.hubs.length > tried.length + 1) return addStructure(civ, P, env, kind, instant, M, [...tried, hub.id]); return null; }
+  const st = { id: civ.nextId++, kind, x: best.x, y: best.y, key: best.key, hub: hub ? hub.id : 0, level: occ.get(best.key) || 0, prog: instant ? 1 : 0, done: !!instant, cond: 1, v: Math.floor(keyed(civ.seed, STREAM.architecture, civ.id, civ.nextId, 7) * 1000), at: civ.t, doneAt: instant ? civ.t : -1 };
+  civ.structures.push(st);
+  if (P.hubs && !instant && civ.hubs.length > 1) attachNew(civ, P, st);   // a new structure's span is started with it, so that it is joined to the settlement by the time it is finished
+  return st;
+}
+function attachNew(civ, P, st) {
+  const local = P.linkOrder.filter(k => unlockedAdv(civ, P.links[k].requires) && !P.links[k].inter), inter = Object.keys(P.links).filter(k => P.links[k].inter && !P.links[k].mesh && unlockedAdv(civ, P.links[k].requires)).sort((a, b) => P.links[a].maxLen - P.links[b].maxLen);
+  let best = null, bd = 1e9, kind = null;
+  for (const t of civ.structures) {
+    if (t === st || t.ruined) continue; const same = (t.hub || 0) === (st.hub || 0), d = Math.hypot(t.x - st.x, t.y - st.y, (t.level - st.level) * P.settle.levelHeight);
+    if (d >= bd || d <= 0) continue; const k = same ? local.slice().reverse().find(q => d <= P.links[q].maxLen) : inter.find(q => d <= P.links[q].maxLen); if (k) { bd = d; best = t; kind = k; }
+  }
+  if (best) civ.links.push({ id: civ.nextId++, link: true, kind, a: st.id, b: best.id, len: Math.max(1, bd), prog: 0, done: false, cond: 1, at: civ.t });
+}
+// ---- hubs
+const hubLimit = (civ, P) => { let m = 1; for (const r of P.hubs.limit) if (r.max > m && holds(civ, P, r.when)) m = r.max; return m; };
+const hubCap = (P, d) => (P.districts[d] && P.districts[d].capacity) || 12;
+function hubCount(civ, id) { let n = 0; for (const s of civ.structures) if (!s.ruined && (s.hub || 0) === id) n++; return n; }
+function pickHub(civ, P, env, kind, M, tried) {
+  const d = P.districtOf[kind] || 'core', hubs = civ.hubs.filter(h => !tried.includes(h.id)), fits = h => (h.district === d || (h.district === 'core' && d === 'civic')) && hubCount(civ, h.id) < hubCap(P, h.district);
+  let h = hubs.find(fits); if (h) return h;
+  if (d !== 'civic' && civ.hubs.length < hubLimit(civ, P)) { h = foundHub(civ, P, env, d); if (h) return h; }
+  // a full nucleus overflows into another nucleus with room, and only then into the core (which is kept for the civic landmarks)
+  const room = x => hubCount(civ, x.id) < (x.district === 'core' && d !== 'civic' ? Math.floor(hubCap(P, 'core') * (1 - ((P.districts.core && P.districts.core.reserve) || 0))) : hubCap(P, x.district));   // part of the core is kept for the civic landmarks
+  const fb = P.districtFallback && P.districtFallback[d]; if (fb) { const h2 = hubs.find(x => x.district === fb && room(x)); if (h2) return h2; }   // a district that cannot found a nucleus of its own builds in the named one
+  if (P.districtStrict && P.districtStrict.includes(kind)) return hubs.find(x => x.district === 'core' && room(x)) || null;   // some kinds stay in their own district: they wait rather than overflow
+  return (d !== 'civic' && hubs.find(x => x.district !== 'core' && room(x))) || hubs.find(x => x.district === 'core' && room(x)) || hubs.find(room) || (d === 'civic' ? hubs[0] : null);   // nothing has room: a non-civic building waits until a nucleus does
+}
+// A new nucleus: a place with enough sites around it, at a seeded bearing (each nucleus turns by the golden angle from the first, so different worlds grow in different directions),
+// at a distance that grows with their number, never closer than `sep` to another.
+function foundHub(civ, P, env, district) {
+  const H = P.hubs, k = civ.hubs.length;
+  for (const ring of [(H.ringBy && H.ringBy[district]) || H.ring, H.outer].filter(Boolean)) {   // the inner ring first; a profile may name an outer ring for when the inner one is full
+    const sites = env.sites(P.settle.medium, civ.anchor.x, civ.anchor.y, ring[1] + H.radius);
+    if (!sites.length) continue; const grid = new Map(); for (const s of sites) grid.set(Math.floor(s.x) * 4096 + Math.floor(s.y), s);
+    const th0 = keyed(civ.seed, STREAM.civilization, civ.id, 0, 40) * 6.283185307, thK = th0 + k * 2.39996323, rIdeal = ring[0] + (ring[1] - ring[0]) * Math.min(1, 0.3 + 0.18 * k);
+    let best = null, bs = -1e9;
+    for (const s of sites) {
+      const dx = s.x - civ.anchor.x, dy = s.y - civ.anchor.y, r = Math.hypot(dx, dy); if (r < ring[0] || r > ring[1]) continue;
+      if (civ.hubs.some(h => Math.hypot(h.x - s.x, h.y - s.y) < ((H.sepBy && H.sepBy[district]) || H.sep))) continue;
+      let n = 0; const ix = Math.floor(s.x), iy = Math.floor(s.y); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 9 && grid.has((ix + i) * 4096 + iy + j)) n++;
+      const dens = Math.min(1, n / 22); if (dens < 0.4) continue;
+      let da = Math.atan2(dy, dx) - thK; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+      const sc = dens * 1.4 - 1.1 * da / Math.PI - 1.6 * Math.abs(r - rIdeal) / ring[1] + keyed(civ.seed, STREAM.civilization, civ.id, k, 41 + (s.key | 0) % 499) * 0.25;
+      if (sc > bs) { bs = sc; best = s; }
+    }
+    if (best) { const hub = { id: k, x: best.x, y: best.y, district, at: civ.t }; civ.hubs.push(hub); note(civ, 'hub', P.text.hub && P.text.hub[district]); return hub; }
+  }
+  return null;
 }
 function occupancy(civ) { const o = new Map(); for (const s of civ.structures) if (!s.ruined) o.set(s.key, (o.get(s.key) || 0) + 1); return o; }
 function clusterBonus(civ, site, P) { let b = 0; for (const s of civ.structures) { if (s.ruined) continue; const d = Math.abs(s.x - site.x) + Math.abs(s.y - site.y); if (d > 0 && d <= 3) b += P.settle.wCluster / d; } return Math.min(b, P.settle.wCluster * 2); }
 function planLinks(civ, P, M) {
-  const done = civ.structures.filter(s => s.done && !s.ruined), linked = new Set(); for (const l of civ.links) if (!l.ruined) { linked.add(l.a); linked.add(l.b); }
+  const done = civ.structures.filter(s => s.done && !s.ruined),
+    linked = new Set(); for (const l of civ.links) if (!l.ruined) { linked.add(l.a); linked.add(l.b); }
   if (done.length < 2) return;
-  const kinds = P.linkOrder.filter(k => unlockedAdv(civ, P.links[k].requires));
-  if (!kinds.length) return;
+  if (civ.hubs.length > 1 && planInterLinks(civ, P, done, true)) return;   // keeping the settlement in one piece comes before tidying a nucleus
+  // between separate nuclei only the long-span links apply (the nearest-site search below skips other nuclei)
+  const kinds = P.linkOrder.filter(k => unlockedAdv(civ, P.links[k].requires) && !P.links[k].inter);
+  if (!kinds.length && !(civ.hubs.length > 1)) return;
   for (const s of done) {
     if (linked.has(s.id)) continue;
-    let best = null, bd = 1e9; for (const t of done) { if (t === s || (!linked.has(t.id) && done.length > 2 && t.id > s.id)) continue; const d = Math.hypot(t.x - s.x, t.y - s.y, (t.level - s.level) * P.settle.levelHeight); if (d < bd && d > 0) { bd = d; best = t; } }
+    let best = null, bd = 1e9; for (const t of done) { if (t === s || (!linked.has(t.id) && done.length > 2 && t.id > s.id) || (civ.hubs.length > 1 && (t.hub || 0) !== (s.hub || 0))) continue; const d = Math.hypot(t.x - s.x, t.y - s.y, (t.level - s.level) * P.settle.levelHeight); if (d < bd && d > 0) { bd = d; best = t; } }
     if (!best) continue;
     const pick = kinds.slice().reverse().find(k => bd <= P.links[k].maxLen); if (!pick) continue;
     civ.links.push({ id: civ.nextId++, link: true, kind: pick, a: s.id, b: best.id, len: Math.max(1, bd), prog: 0, done: false, cond: 1, at: civ.t }); return;
+  }
+  if (civ.hubs.length > 1) planInterLinks(civ, P, done);
+}
+// Everything built must end up in ONE connected network: while the settlement is in separate pieces, the closest pair of structures of two different nuclei is joined by a long-span link
+// (a link kind marked `inter`), one at a time, with the cheapest span that reaches.
+function planInterLinks(civ, P, done, noMesh) {   // true when it started a span
+  const inter = Object.keys(P.links).filter(k => P.links[k].inter && unlockedAdv(civ, P.links[k].requires)).sort((a, b) => P.links[a].maxLen - P.links[b].maxLen); if (!inter.length) return;
+  if (civ.links.filter(l => !l.done && !l.ruined && P.links[l.kind].inter && !P.links[l.kind].mesh).length >= 3) return;   // at most three connecting spans under way at once (mesh spans have their own turn)
+  const par = new Map(done.map(s => [s.id, s.id])), find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+  for (const l of civ.links) if (!l.ruined && par.has(l.a) && par.has(l.b)) par.set(find(l.a), find(l.b));
+  const roots = new Set(done.map(s => find(s.id))); if (roots.size < 2) { if (!noMesh) planMeshLinks(civ, P, done); return false; }
+  // the closest pair of structures of two different pieces; between nuclei the long-span kinds apply, inside one nucleus the ordinary short kinds
+  const local = P.linkOrder.filter(k => unlockedAdv(civ, P.links[k].requires) && !P.links[k].inter);
+  const pick = (d, same) => same ? local.slice().reverse().find(k => d <= P.links[k].maxLen) : inter.find(k => d <= P.links[k].maxLen);
+  let best = null, bd = 1e9, kind = null;
+  for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++) {
+    const a = done[i], b = done[j]; if (find(a.id) === find(b.id)) continue;
+    const d = Math.hypot(a.x - b.x, a.y - b.y, (a.level - b.level) * P.settle.levelHeight), k = d < bd ? pick(d, (a.hub || 0) === (b.hub || 0)) : null; if (k && d > 0) { bd = d; best = [a, b]; kind = k; }
+  }
+  if (!best) return;
+  civ.links.push({ id: civ.nextId++, link: true, kind, a: best[0].id, b: best[1].id, len: Math.max(1, bd), prog: 0, done: false, cond: 1, at: civ.t }); return true;
+}
+
+// Once the nuclei form one network, a link kind marked `mesh` adds redundant long spans: the closest pair of structures of two nuclei that no mesh span joins yet, one at a time. They give
+// the settlement a second, higher layer of connections (more routes, more logistics); each costs materials and labour like any other link.
+function planMeshLinks(civ, P, done) {
+  const meshKinds = Object.keys(P.links).filter(k => P.links[k].mesh && unlockedAdv(civ, P.links[k].requires)).sort((a, b) => P.links[a].maxLen - P.links[b].maxLen); if (!meshKinds.length) return;
+  if (civ.links.some(l => !l.done && !l.ruined && P.links[l.kind].mesh)) return;
+  const byId = new Map(civ.structures.map(s => [s.id, s]));
+  for (const kind of meshKinds) {   // each mesh kind forms its own layer: about one span per nucleus, between pairs that kind does not join yet
+    const mine = civ.links.filter(l => !l.ruined && l.kind === kind); if (mine.length >= civ.hubs.length) continue;
+    const joined = new Set(); for (const l of mine) { const a = byId.get(l.a), b = byId.get(l.b); if (a && b) joined.add(Math.min(a.hub || 0, b.hub || 0) * 64 + Math.max(a.hub || 0, b.hub || 0)); }
+    const maxLen = P.links[kind].maxLen; let best = null, bd = 1e9;
+    for (let i = 0; i < done.length; i++) for (let j = i + 1; j < done.length; j++) {
+      const a = done[i], b = done[j], ha = a.hub || 0, hb = b.hub || 0; if (ha === hb || joined.has(Math.min(ha, hb) * 64 + Math.max(ha, hb))) continue;
+      const d = Math.hypot(a.x - b.x, a.y - b.y, (a.level - b.level) * P.settle.levelHeight); if (d < bd && d <= maxLen && d > 4) { bd = d; best = [a, b]; }
+    }
+    if (best) { civ.links.push({ id: civ.nextId++, link: true, kind, a: best[0].id, b: best[1].id, len: Math.max(1, bd), prog: 0, done: false, cond: 1, at: civ.t }); return; }
   }
 }
 
@@ -252,7 +351,7 @@ function note(civ, kind, text) { if (!text) return; civ.chronicle.push({ t: civ.
 export function snapshotCiv(civ) { return JSON.parse(JSON.stringify(civ)); }
 export function restoreCiv(o) {
   if (!o || o.v !== 1 || !o.pop || !Array.isArray(o.structures)) throw new Error('not a civilization record');
-  const c = JSON.parse(JSON.stringify(o)); if (!c.hist) c.hist = [];
+  const c = JSON.parse(JSON.stringify(o)); if (!c.hist) c.hist = []; if (!c.hubs) c.hubs = [{ id: 0, x: c.anchor.x, y: c.anchor.y, district: 'core', at: 0 }];
   for (const v of [c.pop.juv, c.pop.adult, c.K, ...Object.values(c.stock)]) if (!Number.isFinite(v) || v < 0) throw new Error('civilization record damaged: a negative or non-finite value');
   return c;
 }

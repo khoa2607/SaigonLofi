@@ -9,6 +9,7 @@ import { clamp } from '../evo/rng.js';
 import { TILE, seasonOf, weatherAt } from '../world/static.js';
 import { shrubSprite, reedSprite, tuftSprite, flowerSprite } from './scenery-art.js';
 import { createCivLayer } from '../civ/civ-render.js';
+import { SPRITE_HEIGHT } from '../civ/civ-art.js';
 
 const DAY_LEN = 160;   // real seconds per day (visual only; the simulation steps in months)
 const KF = [[0, 0x486ea6], [0.2, 0x5a82b8], [0.255, 0xf4bcc8], [0.31, 0xffeee0], [0.42, 0xffffff], [0.68, 0xfff6e2], [0.75, 0xffbc84], [0.81, 0xa48aaa], [0.88, 0x5272ac], [1, 0x486ea6]];   // multiplied over the scene: a readable teal-blue night, rose-gold dawn and sunset
@@ -35,11 +36,11 @@ export function createAvianRenderer(canvas, S) {
   };
   R.pan = (dx, dy) => { R.cam.x = clamp(R.cam.x - dx / R.rs, -N * HW, N * HW); R.cam.y = clamp(R.cam.y - dy / R.rs, -200, N * TH + 60); };
   R.setLevel = l => { R.lvl = clamp(l, 0, LEVELS.length - 1); R.resize(); };
-  // Frame the settlement: the largest zoom (at most 4x) at which everything built fits in about 60 % of the window, centred a little right of and below the HUD plate.
+  // Frame the settlement: the largest zoom (at most 4x) at which everything built fits in seven eighths of the window's width and clear of the control dock, centred a little right of and below the HUD plate.
   R.home = () => {
     const b = R.civL && R.civL.bounds(); if (!b) { R.lvl = canvas.width >= 1100 ? 3 : 2; R.resize(); R.centerOn(S.civ.anchor.x, S.civ.anchor.y, 22); return; }
-    const cw = canvas.width, ch = canvas.height, w = b.x1 - b.x0, h = b.y1 - b.y0; let lvl = 1; for (let l = 4; l >= 1; l--) { lvl = l; if (w * LEVELS[l] <= cw * 0.6 && h * LEVELS[l] <= ch * 0.56) break; }
-    R.lvl = lvl; R.resize(); R.cam.x = (b.x0 + b.x1) / 2 - 0.04 * cw / R.rs; R.cam.y = (b.y0 + b.y1) / 2 - 0.06 * ch / R.rs;
+    const cw = canvas.width, ch = canvas.height, w = b.x1 - b.x0, h = b.y1 - b.y0; let lvl = 1; for (let l = 4; l >= 1; l--) { lvl = l; if (w * LEVELS[l] <= cw * 0.88 && h * LEVELS[l] <= ch - 90) break; }
+    R.lvl = lvl; R.resize(); R.cam.x = (b.x0 + b.x1) / 2 - 0.04 * cw / R.rs; R.cam.y = (b.y0 + b.y1) / 2 + 20 / R.rs;   // a little above the middle: the control dock lies along the bottom edge
   };
   R.overview = () => { R.lvl = canvas.width >= 1900 ? 1 : 0; R.resize(); R.centerOn(N / 2, N / 2 + 4, 30); };
   R.getView = () => ({ cam: { x: R.cam.x, y: R.cam.y }, lvl: R.lvl, dayT: R.dayT });
@@ -76,16 +77,24 @@ export function createAvianRenderer(canvas, S) {
 
   const shadowOf = lv => cached('shadow' + lv, () => { const w = 20 + 2 * lv, c = mkCanvas(w, 9), g2 = c.getContext('2d'); g2.fillStyle = 'rgba(8,36,34,0.30)'; g2.beginPath(); g2.ellipse(w / 2, 4.5, w / 2 - 1, 3.6, 0, 0, 6.3); g2.fill(); g2.fillStyle = 'rgba(8,36,34,0.16)'; g2.beginPath(); g2.ellipse(w / 2, 4.5, w / 2, 4.4, 0, 0, 6.3); g2.fill(); return c; });
   // ---------------------------------------------------------------- fixed scenery: the crowns (trees), boulders, shrubs, reeds, grass tufts and flowers (decoration only; nothing here is simulated)
+  // Crown variation (A2): each crown gets one of four tints (plain, warm, cool, deep) from its tile, so that a forest is not one repeated green.
+  const TINTS = [null, 'rgba(255,214,90,0.15)', 'rgba(40,130,170,0.16)', 'rgba(8,48,30,0.17)'], tinted = (key, spr, i) => (i === 0 ? spr : cached(`${key}.tn${i}`, () => { const c = mkCanvas(spr.width, spr.height), q = c.getContext('2d'); q.drawImage(spr, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = TINTS[i]; q.fillRect(0, 0, spr.width, spr.height); return c; }));
   function buildOps() {
-    const season = seasonOf(S.t), ops = new Array(N * N); const add = (t, o) => { (ops[t] || (ops[t] = [])).push(o); };
+    const season = seasonOf(S.t), ops = new Array(N * N), civ = S.civ;
+    // Settlement openings: the heart of each nucleus is a thinned glade (its ground shows, so the district reads), and the crowns in front of tall architecture are drawn see-through.
+    const glades = civ.hubs.filter(h => civ.structures.some(t => (t.hub || 0) === h.id && !t.ruined)).map(h => ({ x: h.x, y: h.y, r: h.district === 'core' ? 6.5 : 2.6, clear: h.district === 'core' ? 2.6 : 0 }));
+    // the great towers stand clear of the crowns; see-through foliage costs frame time, so it is kept for the mid-height landmarks
+    const tall = civ.structures.filter(t => !t.ruined && (SPRITE_HEIGHT[t.kind] || 0) >= 50 && (SPRITE_HEIGHT[t.kind] || 0) <= 120 && t.kind !== 'arcology'); const add = (t, o) => { (ops[t] || (ops[t] = [])).push(o); };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const t = idx(x, y), k = cls[t]; if (k === TILE.SEA || k === TILE.FRESH) continue;
-      const [wx, wy] = wpos(x + 0.5, y + 0.5), h1 = hash2(x, y, 21), h2 = hash2(x, y, 22), h3 = hash2(x, y, 23), v = Math.floor(h3 * 4), lv = crown[t];
+      const [wx, wy] = wpos(x + 0.5, y + 0.5), h1 = hash2(x, y, 21), h2 = hash2(x, y, 22), h3 = hash2(x, y, 23), v = Math.floor(h3 * 4), lv0 = crown[t], gl = glades.find(q => Math.hypot(q.x - (x + 0.5), q.y - (y + 0.5)) < q.r);
+      let lv = lv0;
       if (k === TILE.MOUNT) { if (W.height[t] <= 8 && h1 > 0.7) add(t, { c: tuftSprite(v, season, false), wx: wx - 3, wy: wy - 4 }); continue; }
       if (W.ground[t] === G.ROCK) { const vv = Math.floor(h3 * 4), spr = cached(`bo${vv}.${season}`, () => A.boulderSprite(vv, season)); add(t, { c: spr.c, wx: wx - spr.ox, wy: wy - HH - spr.oy }); continue; }
+      if (lv > 0 && gl && Math.hypot(gl.x - (x + 0.5), gl.y - (y + 0.5)) < gl.clear) lv = 0; else if (lv > 1 && gl) lv--;
       if (lv > 0 && k !== TILE.BEACH) {
         const kind = W.height[idx(x, Math.max(0, y - 2))] > 4 ? 'conifer' : W.seaDist[t] <= 4 && h2 > 0.6 ? 'palm' : hash2(x, y, 24) > 0.985 ? 'blossom' : 'broad', tv = x % 3;
-        const spr = cached(`t${kind}.${lv}.${season}.${tv}`, () => A.treeSprite(lv, kind, tv, season)); add(t, { c: shadowOf(lv), wx: wx - 10 - lv, wy: wy - 4 }); add(t, { c: spr, wx: wx - A.TREE_AX + Math.round((hash2(x, y, 13) - 0.5) * 6), wy: wy - A.TREE_AY + 2 + Math.round((hash2(x, y, 14) - 0.5) * 3) }); continue;
+        const base = cached(`t${kind}.${lv}.${season}.${tv}`, () => A.treeSprite(lv, kind, tv, season)), tn = hash2(x, y, 31), ti = tn < 0.4 ? 0 : tn < 0.62 ? 1 : tn < 0.82 ? 2 : 3, spr = tinted(`t${kind}.${lv}.${season}.${tv}`, base, ti), see = tall.some(q => x + 0.5 > q.x + 1.2 && x + 0.5 < q.x + 3.8 && y + 0.5 > q.y + 1.2 && y + 0.5 < q.y + 3.8); add(t, { c: shadowOf(lv), wx: wx - 10 - lv, wy: wy - 4 }); add(t, { a: see ? 0.5 : 0, c: spr, wx: wx - A.TREE_AX + Math.round((hash2(x, y, 13) - 0.5) * 6), wy: wy - A.TREE_AY + 2 + Math.round((hash2(x, y, 14) - 0.5) * 3) }); continue;
       }
       if (h2 < 0.07 * (W.fert[t] || 0.5) * 2) { add(t, { c: shrubSprite(v, season, false), wx: wx - 6, wy: wy - 8 }); continue; }
       if (W.waterDist[t] <= 2 && hash2(x, y, 25) < 0.35) { add(t, { c: reedSprite(v, season), wx: wx - 5, wy: wy - 13 }); continue; }
@@ -116,7 +125,7 @@ export function createAvianRenderer(canvas, S) {
     R.time = now; R.dayT = (R.dayOffset + now / DAY_LEN) % 1; const season = seasonOf(S.t);
     const tint = kfLerp(KF, R.dayT, 1); R.night = clamp((0.74 - lumC(tint)) / 0.34, 0, 1);
     if (R.bakeSig !== String(season) || !R.bake) { bakeGround(); R.bakeSig = String(season); }
-    if (R.opsSig !== String(season) || !R.ops) { buildOps(); R.opsSig = String(season); }
+    const sig = season + ':' + S.civ.structures.length + ':' + S.civ.hubs.length; if (R.opsSig !== sig || !R.ops) { buildOps(); R.opsSig = sig; }
     const lw = R.lw, lh = R.lh; drawSky(); vg.drawImage(R.bake, SX(-BX0), SY(-BY0));
     const fr = Math.floor(now * 1.6); vg.fillStyle = 'rgba(230,248,255,0.85)';   // water shimmer
     for (let k = 0; k < 220; k++) { const t = (hash2(k, fr >> 2, 7) * N * N) | 0, c = cls[t]; if (c !== TILE.FRESH && c !== TILE.SEA) continue; const x = t % N, y = (t / N) | 0, [wx, wy] = wpos(x + hash2(k, fr, 1), y + hash2(k, fr, 2)), sx = SX(wx), sy = SY(wy); if (sx < 0 || sy < 0 || sx > lw || sy > lh) continue; vg.fillRect(sx, sy, 2, 1); }
@@ -127,11 +136,11 @@ export function createAvianRenderer(canvas, S) {
       const rowY = d * HH; if (rowY < yTop || rowY > yBot) continue;
       for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
         const y = d - x, t = idx(x, y), wx = (x - y) * HW; if (wx < xL || wx > xR) continue;
-        const L = R.ops[t]; if (L) for (const o of L) { vg.drawImage(o.c, SX(o.wx), SY(o.wy)); od++; }
+        const L = R.ops[t]; if (L) for (const o of L) { if (o.a) vg.globalAlpha = o.a; vg.drawImage(o.c, SX(o.wx), SY(o.wy)); if (o.a) vg.globalAlpha = 1; od++; }
         const B = bucket.get(t); if (B) for (const e of B) { R.civL.draw(e, now); drawn++; }
       }
     }
-    R.drawn = drawn; R.opsDrawn = od; R.civL.drawLinks(now); drawWeather(now, lw, lh);
+    R.drawn = drawn; R.opsDrawn = od; R.civL.drawGround(now); R.civL.drawLinks(now); drawWeather(now, lw, lh);
     { // depth: a cool haze over the far (upper) part of the valley, a darker foreground and soft edges separate the planes without hiding anything
       const hor = kfLerp(SKY, R.dayT, 2), golden = Math.max(0, 1 - Math.abs(R.dayT - 0.265) / 0.07) + Math.max(0, 1 - Math.abs(R.dayT - 0.755) / 0.08), ha = (0.26 + 0.12 * Math.min(1, golden)) * (1 - 0.5 * R.night);
       const hz = vg.createLinearGradient(0, 0, 0, lh * 0.62); hz.addColorStop(0, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},${ha.toFixed(3)})`); hz.addColorStop(1, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},0)`); vg.fillStyle = hz; vg.fillRect(0, 0, lw, lh * 0.62);

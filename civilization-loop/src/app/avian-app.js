@@ -123,7 +123,7 @@ function updateHud(force) {
   $('age').textContent = `This flock: ${yrs.toLocaleString('en-US')} ${yrs === 1 ? 'year' : 'years'} · ${P.species.name}`;
   $('sub').textContent = SEASON_NAMES[Math.floor((S.t % 12) / 3)];
   $('pop').textContent = Math.round(n).toLocaleString('en-US'); $('stage').textContent = `${done} ${done === 1 ? 'structure' : 'structures'}`;
-  $('rFood').textContent = fmt(c.stock.forage); $('rMat').textContent = fmt(c.stock.fibre + c.stock.twig + c.stock.cable); $('rK').textContent = fmt(c.K);
+  $('rFood').textContent = fmt(c.stock.forage); $('rMat').textContent = fmt(c.stock.fibre + c.stock.twig + c.stock.cable) + (c.stock.lumen > 0.5 ? ' · Light ' + fmt(c.stock.lumen) : ''); $('rK').textContent = fmt(c.K);
   const sat = c.sat.forage === undefined ? 1 : c.sat.forage, sb = $('stab'); sb.style.width = Math.round(sat * 100) + '%'; sb.style.background = sat > 0.6 ? 'var(--ok)' : sat > 0.35 ? 'var(--accent)' : 'var(--bad)';
   const track = $('eraTrack'); while (track.children.length < P.plateaus.length) track.appendChild(document.createElement('span')); while (track.children.length > P.plateaus.length) track.lastChild.remove();
   const ci = P.plateaus.indexOf(pl), dead = c.status !== 'living'; [...track.children].forEach((el, i) => { el.className = dead ? '' : i < ci ? 'on' : i === ci ? 'now' : ''; el.title = P.plateaus[i].label; });

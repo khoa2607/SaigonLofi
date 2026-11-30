@@ -91,3 +91,54 @@ Visual work only: the simulation, species profile, world and core are unchanged 
 **Measured:** the share of the architecture's picture covered by people fell from 73 % to 44 % by day and from 81 % to 11 % at night; the developed city runs at about 60 fps in headless software rendering. Screenshots: `docs/screenshots/a1/`.
 
 **Remaining visual issues:** the settlement is still compact (46 structures in about 8x7 tiles), so deliveries and foraging flights cross it; aeries share one silhouette family; early structures can sit under foliage; winter makes every crown white. Layout and silhouettes are A2's subject.
+
+## A2: Crown Metropolis (SC-22)
+
+**What exists.** A fifth Avian plateau, *Crown metropolis*, reached by seeds 3, 5, 11 and 21 at about years 111, 120, 97 and 107 (the lattice city arrives at about years 80-94). It needs the advances *spans* and *civic*, a plaza, three nuclei, three sky bridges and a population of 140.
+- **Shared core (generic):** settlement nuclei ("hubs") with districts and capacities; seeded founding (bearing + golden angle, ring distance, minimum separation, crown-density threshold); a long-span `inter` link kind joined through union-find so everything built ends up in one network; structure-provided modifiers (`provides.learn`, `provides.logistics`); an advance modifier `projects` (more concurrent projects); a landmark spacing rule (`gap`); measure `hubs`. Active only when a profile defines `hubs` AND the settlement has more than one nucleus or builds civic structures, so A1 timelines, plateau months and saves stay identical (seed 3: nest-colony 138, aerie 839, lattice city 1080 months). Old saves without hubs get the founding site as nucleus 0.
+- **Avian profile:** plaza, exchange, harp, observatory, weavery; link `sky-bridge`; advances spans, civic, hall-weaving, song, sky-lore; districts (core, home, craft, store); hub placement numbers. Landmarks take 3-5 times the labour of a nest, so they are visibly under construction for months.
+- **Art:** five new sprite grammars (wide plaza deck with a medallion and pennant posts; open pavilion under a striped roof; tall tuned-cord harp; stilted domed observatory with a tube; long humped weavery), sky-bridge drawing (planked deck, rope rail, pennants), night glows for the civic landmarks. Home framing now fits the city in about two thirds of the window (was 60 % x 56 %).
+- **Tests:** `node tests/a2.test.mjs` (headless: plateau, layouts, districts, bridges, connectivity, landmark spacing, progressive construction, not-forced, determinism, save round-trip incl. a no-hubs A1 save, core stays species-free) and `node tests/a2-browser.test.mjs [--shots]` (framing at two window sizes, landmarks, different seed, fps, Human regression; screenshots in `docs/screenshots/a2/`). `app-browser` now expects five stages.
+
+## A2 refinement (SC-22, second pass)
+- **Simulation:** landmark spacing is now the mean of two footprints (plaza 7, exchange 7, harp 5, observatory 7, weavery 5), the core radius is 13, outer nuclei sit on a ring of 14-22 tiles (separation 13) with larger radii, a nucleus with no free site hands the structure to the next one, and overflow no longer fills the core. All four seeds now build an observatory (seeds 5 and 21 did not before).
+- **Camera:** Home fits the city in seven eighths of the window's width and clear of the bottom dock (1600x900: fill 79 % at 2x; 1280x720: 53 % at 1x, was 32 %). The A1 framing test caught a first version that dipped under the dock; the fit rule was fixed, not the test.
+- **Foliage:** every crown gets one of four tints from its tile; crowns in front of tall architecture are drawn half transparent; each nucleus has a thinned glade.
+- **Agents:** flights between nuclei follow the sky and luminous spans (breadth-first over the bridge graph, waypoints on the decks).
+- **Districts:** a soft coloured zone with rings under each nucleus and a district pennant above every building (core mint, residential amber, craft orange, storage slate). The zone wash is faint; this is the weakest part of A2.
+
+## Limitations of A2
+- The civic core is dense: plaza, exchange, harps and observatory sit within about 8 tiles and overlap at low zoom; outer nuclei are small (3-5 buildings).
+- At 1280x720 the Home view stays at 1x zoom (the fit rule has no level between 1x and 2x), so the city fills about 30 % of the width.
+- No foliage-variation work and no agent routing along bridges were done: the 96-individual flock still moves as in A1.
+- Seeds 5 and 21 had not built an observatory by year 200 (site or labour limited); this is by design (not forced).
+- (Second pass) Remaining: the pre-metropolis buildings still stand in the core, so it reads as a dense heart with a sprawling ring; district identity rests on small pennants and a faint zone wash, not on distinct building silhouettes per district.
+
+## A3: Advanced solarpunk civilization (SC-23)
+
+**What exists.** Two plateaus after the crown metropolis: *Sunweave civilization* (seeds 3, 5, 11, 21 at about years 146, 161, 128, 144) and *Celestial canopy* (seeds 3, 5, 11 at about years 154, 172, 137; seed 21 stays at the sunweave civilization by year 220).
+- **Energy:** `lumen` is made by sunweave membranes (a recipe with no input), stored in luminous cells, spoils slowly, and is a cost of beacons (16), luminous spans (10 each) and the monuments (90 and 140). With membranes that yield no light, none of those is ever built (tested). The HUD shows "Light n" beside Materials once any exists.
+- **Advances:** sunweave (3000), photonics (3800), celestial (4600), each after the previous one and each needing what the earlier step built (membranes, beacons).
+- **Structures:** membrane (mast and ribbed translucent sail), cell (glass-banded drum), beacon (slender lens mast), Grand Sunweave Canopy (wide deck under a see-through luminous shell, 2200 work), Solar Beacon Spire (tall tapering tower with a neon spiral, halo ring and crown lens, 2600 work). Spans: `light-span` (long, rail-lit; 380 work), meshed between nuclei after the network is connected.
+- **Light:** lit parts glow by night (and faintly by day) in proportion to the lumen held; beacons and the spire answer the nearest beacon with a travelling dotted beam; spans carry pulses of light. Structures built after the sunweave advance use a luminous palette (pale teal-tinted weave, cyan trim); older ones keep the natural palette. The beacons' `learn`/`logistics` and the spans' logistics are real effects; the beams themselves are drawn from state, not simulated.
+- **Core (generic only):** `mesh` links, nucleus fall-back, forward-compatible defaults for advances/resources a saved record lacks (a save from before A3 loads and learns them: tested).
+- **Tests:** `node tests/a3.test.mjs` (31 PASS lines: energy gating, emergence and variation between seeds, connectivity, footprints, part-built monuments and spans, determinism, mid-A3 save round-trip, pre-A3 save, core stays free of A3 names) and `node tests/a3-browser.test.mjs [--shots]` (19 PASS lines; screenshots in `docs/screenshots/a3/`; the night light is shown to follow the stored lumen: 4884 bright cyan pixels with full stores versus 95 with empty ones). `app-browser` expects seven Avian stages.
+
+## Limitations of A3
+- **Home framing:** an A3 city is spread over about 45 tiles, so Home frames it whole at 1x and it fills only about half of the window; the quality is in the close views (zoom in or use the level controls). A Home that frames the dense heart at 2x would show more detail but would cut the outer nuclei.
+- Birds are still drawn at A1 scale, large next to small structures; the 96 cap is unchanged. Agents do not use the luminous structures themselves beyond crossing the spans.
+- The zone wash and district pennants are subtle; the beacon beams are only a visual link between beacons (no simulated signalling delay).
+- The sprites were reviewed in screenshots at several zooms but not tuned in a long iteration loop; sail and canopy read as flat teal grids at close zoom.
+
+## A4: visual excellence (SC-24), render-only
+- **Camera:** untouched (pinned by `tests/a4-browser.test.mjs`).
+- **Birds:** designed at 22 x 20 px, now halved (each 2x2 block becomes one pixel, then outlined): 11 x 10 px per pose (was 24 x 22 with outline); the shadow is smaller. Population and behaviour unchanged.
+- **Districts:** `districtDna()` gives each district its palette; larder is now a slatted timber granary under a slate hipped roof, the weavery and loom have sawtooth roofs, nests get thatch caps, platforms planted edges. Pennants removed; the zone wash is fainter.
+- **Materials:** the membrane is a tensioned sail (edges sag inward) with a dark back film, solar cells with silver busbars, a reflection streak, neon rim, spars and light thrown on the deck; the canopy has two translucent layers in opposite dither phases, curved ribs, a hem pulled up between ribs, a reflection streak, a shaded far side, warm light inside, hung lanterns and a gold finial; the cell is a drum with a glass window and a gauge lamp whose look follows the charge (quantised to quarters, cached per level).
+- **Light:** tints cyan, violet, amber and gold; beacons alternate cyan and violet; warm lights (craft windows, exchange, canopy interior) switch on at dusk; cell and lamp glow follow the stored lumen.
+- **Tests:** `node tests/a4-browser.test.mjs [--shots]` (8 PASS lines): camera pins, bird sprite size, district colour and silhouette differences, empty/half/full cell differences, Human loads, no errors; screenshots in `docs/screenshots/a3/visual-excellence/` (`before-*` = the A3 state, `after-*` = now, `human-*` = the Human world at the same viewports).
+
+## Limitations of A4
+- **Density at Home:** the camera is frozen, and an A3 city spans about 45 tiles with about 80 buildings, so at Home it is a small, sparse city beside the dense Human town. Closing that gap needs a layout decision in the simulation (compact nuclei, more buildings per nucleus), which this task excluded.
+- Districts read well at close and mid zoom; at Home they are small coloured accents.
+- Sprites are hand-coded pixel art reviewed in screenshots, not iterated at length.
