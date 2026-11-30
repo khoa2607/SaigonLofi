@@ -93,9 +93,12 @@ export function createRenderer(canvas) {
     return [`g${v}.${season}`, () => A.groundTile('grass', v, season)];
   }
   function bakeTerrain(S, season) {
-    const W = S.world;
     if (!R.bake) { R.bake = mkCanvas(BX0 * 2, N * TH + BY0 + 60); }
-    const bc = R.bake, bk = bc.getContext('2d'); bk.imageSmoothingEnabled = false; bk.clearRect(0, 0, bc.width, bc.height);
+    for (const _ of bakeSteps(S, season, R.bake));
+  }
+  // (A9 performance) the bake as steps (one per diagonal), so that a rebuild after a small change of the land can be spread over several frames into a back buffer
+  function* bakeSteps(S, season, bc) {
+    const W = S.world, bk = bc.getContext('2d'); bk.imageSmoothingEnabled = false; bk.clearRect(0, 0, bc.width, bc.height);
     // the diorama slab under the two front edges
     const L = [BX0 - N * HW, BY0 + N * HH], Bm = [BX0, BY0 + N * TH], Rr = [BX0 + N * HW, BY0 + N * HH], dep = 26;
     for (const [a, b, c1, c2] of [[L, Bm, 0x6a4a32, 0x4a3426], [Bm, Rr, 0x553a28, 0x3a2a1e]]) {
@@ -104,7 +107,7 @@ export function createRenderer(canvas) {
       bk.strokeStyle = 'rgba(0,0,0,0.18)'; for (let k = 6; k < dep; k += 7) { bk.beginPath(); bk.moveTo(a[0], a[1] + k); bk.lineTo(b[0], b[1] + k); bk.stroke(); }
       bk.fillStyle = hex(mul(0x5ea438, 0.8)); bk.beginPath(); bk.moveTo(a[0], a[1]); bk.lineTo(b[0], b[1]); bk.lineTo(b[0], b[1] + 3); bk.lineTo(a[0], a[1] + 3); bk.closePath(); bk.fill();
     }
-    for (let d = 0; d <= 2 * N - 2; d++) for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
+    for (let d = 0; d <= 2 * N - 2; d++) { yield; for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
       const y = d - x, t = idx(x, y), bx = (x - y) * HW + BX0, by = (x + y) * HH + BY0;
       if (W.ground[t] === G.MOUNT) {
         const h = W.height[t], v = Math.floor(hash2(x, y, 3) * 7), stream = W.stream[t], lower = (a, b) => inb(a, b) && (W.ground[idx(a, b)] !== G.MOUNT || W.height[idx(a, b)] < h);
@@ -123,7 +126,7 @@ export function createRenderer(canvas) {
         else if (W.burnt[t] > 0 && hash2(x, y, 4) > 0.45) { const vv = hash2(x, y, 5) > 0.5 ? 1 : 0; bk.drawImage(cached(`sn${vv}`, () => A.snagSprite(vv)), bx - 6, by + HH - 19); }
         else if (S.year - W.clearedYear[t] < 40 && W.clearedYear[t] > -9000 && W.ruin[t] === 0 && hash2(x, y, 6) > 0.5 && !S.P.city[t]) { const vv = hash2(x, y, 7) > 0.5 ? 1 : 0; bk.drawImage(cached(`st${vv}`, () => A.stumpSprite(vv)), bx - 6, by + HH - 8); }
       }
-    }
+    } }
   }
   // a mask of the water (and, in the rainy neon city, the streets) in bake coordinates: where lights are reflected
   function bakeWaterMask(S) {
@@ -331,7 +334,15 @@ export function createRenderer(canvas) {
     else R.anchor = null;
     // rebuild the terrain bake and the object lists when the land changes (throttled)
     const key = `${W.ver}.${season}.${era}.${S.civ.status}.${S.civ.n}`;
-    const rt = performance.now() / 1000; if (key !== R.bakeKey && (R.bakeAt < 0 || rt - R.bakeAt > 0.35 || !R.bakeKey)) { bakeTerrain(S, season); bakeWaterMask(S); buildOps(S, season); R.bakeKey = key; R.bakeAt = rt; }
+    // (A9) when only the land or the season changed (a building, a road, a cleared tile, the next season) the new bake is drawn into a back buffer a few milliseconds per frame and swapped in when complete,
+    // and swapped together with the scenery, instead of stalling one frame for 12-60 ms; a new era, collapse or world is still baked at once
+    const rt = performance.now() / 1000, hard = `${era}.${S.civ.status}.${S.civ.n}`;
+    if (key !== R.bakeKey && (R.bakeAt < 0 || rt - R.bakeAt > 0.35 || !R.bakeKey) && (!R.bakeJob || hard !== R.bakeHard)) {
+      if (!R.bake || hard !== R.bakeHard) { R.bakeJob = null; bakeTerrain(S, season); bakeWaterMask(S); buildOps(S, season); }
+      else { if (!R.bakeBack) R.bakeBack = mkCanvas(R.bake.width, R.bake.height); R.bakeJob = { it: bakeSteps(S, season, R.bakeBack), season }; }
+      R.bakeKey = key; R.bakeHard = hard; R.bakeAt = rt;
+    }
+    if (R.bakeJob) { const t0 = performance.now(); let r; do r = R.bakeJob.it.next(); while (!r.done && performance.now() - t0 < 4); if (r.done) { const b = R.bake; R.bake = R.bakeBack; R.bakeBack = b; R.bakeJob = null; bakeWaterMask(S); buildOps(S, season); } }
     const lw = R.lw, lh = R.lh, emitOn = R.night > 0.04 || cyber;
     // ---- sky and distant ranges
     drawSky(S, cyber);
