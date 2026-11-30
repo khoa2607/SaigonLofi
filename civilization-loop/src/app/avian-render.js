@@ -22,7 +22,7 @@ const wpos = (tx, ty, z = 0) => [(tx - ty) * HW, (tx + ty) * HH - z];
 
 export function createAvianRenderer(canvas, S) {
   const g = canvas.getContext('2d'), view = mkCanvas(8, 8), vg = view.getContext('2d'), W = S.world.W, cls = S.world.cls, crown = S.world.crown;
-  const R = { cam: { x: 0, y: 0 }, lvl: 2, rs: 2, lw: 0, lh: 0, dayOffset: 0.38, dayT: 0.4, night: 0, bake: null, bakeSig: '', ops: null, opsSig: '', rain: 0, flakes: 0, drawn: 0, opsDrawn: 0 };
+  const R = { cam: { x: 0, y: 0 }, lvl: 2, rs: 2, lw: 0, lh: 0, dayOffset: 0.38, dayT: 0.4, night: 0, stat: null, rain: 0, flakes: 0, drawn: 0, opsDrawn: 0 };
   const cache = new Map(), cached = (k, f) => { let v = cache.get(k); if (!v) { v = f(); cache.set(k, v); } return v; };
   const flipCache = new WeakMap(), flipped = c => { let f = flipCache.get(c); if (!f) { f = mkCanvas(c.width, c.height); const k = f.getContext('2d'); k.translate(c.width, 0); k.scale(-1, 1); k.drawImage(c, 0, 0); flipCache.set(c, f); } return f; };
   const SX = wx => Math.round(wx - R.cam.x + R.lw / 2), SY = wy => Math.round(wy - R.cam.y + R.lh / 2);
@@ -49,12 +49,11 @@ export function createAvianRenderer(canvas, S) {
   R.toTile = (px, py) => { const X = R.cam.x + (px - canvas.width / 2) / R.rs, Y = R.cam.y + (py - canvas.height / 2) / R.rs; return [(X / HW + Y / HH) / 2, (Y / HH - X / HW) / 2]; };
 
   // ---------------------------------------------------------------- the ground bake (rebuilt when the season changes)
-  function bakeGround() {
-    const season = seasonOf(S.t); if (!R.bake) R.bake = mkCanvas(BX0 * 2, N * TH + BY0 + 60);
-    const bk = R.bake.getContext('2d'); bk.imageSmoothingEnabled = false; bk.clearRect(0, 0, R.bake.width, R.bake.height);
+  function* bakeSteps(season, cv) {   // the ground of one season into the canvas cv; yields after each diagonal so a background build can be time-sliced
+    const bk = cv.getContext('2d'); bk.imageSmoothingEnabled = false; bk.clearRect(0, 0, cv.width, cv.height);
     const L = [BX0 - N * HW, BY0 + N * HH], Bm = [BX0, BY0 + N * TH], Rr = [BX0 + N * HW, BY0 + N * HH], dep = 26;   // the diorama slab under the two front edges
     for (const [a, b, c1, c2] of [[L, Bm, 0x6a4a32, 0x4a3426], [Bm, Rr, 0x553a28, 0x3a2a1e]]) { const gr = bk.createLinearGradient(0, a[1], 0, a[1] + dep + 40); gr.addColorStop(0, hex(c1)); gr.addColorStop(1, hex(c2)); bk.fillStyle = gr; bk.beginPath(); bk.moveTo(a[0], a[1]); bk.lineTo(b[0], b[1]); bk.lineTo(b[0], b[1] + dep); bk.lineTo(a[0], a[1] + dep); bk.closePath(); bk.fill(); bk.strokeStyle = 'rgba(0,0,0,0.18)'; for (let k = 6; k < dep; k += 7) { bk.beginPath(); bk.moveTo(a[0], a[1] + k); bk.lineTo(b[0], b[1] + k); bk.stroke(); } }
-    for (let d = 0; d <= 2 * N - 2; d++) for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
+    for (let d = 0; d <= 2 * N - 2; d++) { yield; for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
       const y = d - x, t = idx(x, y), bx = (x - y) * HW + BX0, by = (x + y) * HH + BY0, v = Math.floor(hash2(x, y, 1) * 4), k = cls[t];
       const mask = pred => (pred(x + 1, y) ? 1 : 0) | (pred(x, y + 1) ? 2 : 0) | (pred(x - 1, y) ? 4 : 0) | (pred(x, y - 1) ? 8 : 0);
       if (k === TILE.MOUNT) {
@@ -72,35 +71,86 @@ export function createAvianRenderer(canvas, S) {
       else if (W.ground[t] === G.ROCK) { key = `r${v}.${season}`; make = () => A.groundTile('rock', v, season); }
       else { const marsh = W.waterDist[t] <= 1; key = marsh ? `m${v}.${season}` : `g${v}.${season}`; make = () => A.groundTile(marsh ? 'mud' : 'grass', v, season); }
       bk.drawImage(cached('gt' + key, make), bx - HW, by - A.TOP);
-    }
+    } }
   }
 
   const shadowOf = lv => cached('shadow' + lv, () => { const w = 20 + 2 * lv, c = mkCanvas(w, 9), g2 = c.getContext('2d'); g2.fillStyle = 'rgba(8,36,34,0.30)'; g2.beginPath(); g2.ellipse(w / 2, 4.5, w / 2 - 1, 3.6, 0, 0, 6.3); g2.fill(); g2.fillStyle = 'rgba(8,36,34,0.16)'; g2.beginPath(); g2.ellipse(w / 2, 4.5, w / 2, 4.4, 0, 0, 6.3); g2.fill(); return c; });
   // ---------------------------------------------------------------- fixed scenery: the crowns (trees), boulders, shrubs, reeds, grass tufts and flowers (decoration only; nothing here is simulated)
   // Crown variation (A2): each crown gets one of four tints (plain, warm, cool, deep) from its tile, so that a forest is not one repeated green.
   const TINTS = [null, 'rgba(255,214,90,0.15)', 'rgba(40,130,170,0.16)', 'rgba(8,48,30,0.17)'], tinted = (key, spr, i) => (i === 0 ? spr : cached(`${key}.tn${i}`, () => { const c = mkCanvas(spr.width, spr.height), q = c.getContext('2d'); q.drawImage(spr, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = TINTS[i]; q.fillRect(0, 0, spr.width, spr.height); return c; }));
-  function buildOps() {
-    const season = seasonOf(S.t), ops = new Array(N * N), civ = S.civ;
-    // Settlement openings: the heart of each nucleus is a thinned glade (its ground shows, so the district reads), and the crowns in front of tall architecture are drawn see-through.
+  // Performance (A9): the fixed scenery (every crown, shrub, reed, tuft and flower) is drawn ONCE per season into a static layer together with the ground, instead of as
+  // per-tile sprites every frame. Buildings, people and traffic still draw depth-sorted on top of it each frame, and the few crowns that stand in front of them are drawn again (see indexOps).
+  // The layer depends only on the season and on the set of nuclei (their glades); each season's layer is cached and the others are built in the background in slices of
+  // a few milliseconds, so neither a season change nor the warm-up costs a long frame.
+  function buildOps(season) {
+    const civ = S.civ, ops = new Array(N * N);
+    // Settlement openings: the heart of each nucleus is a thinned glade (its ground shows, so the district reads).
     const glades = civ.hubs.filter(h => civ.structures.some(t => (t.hub || 0) === h.id && !t.ruined)).map(h => ({ x: h.x, y: h.y, r: h.district === 'core' ? 6.5 : 2.6, clear: h.district === 'core' ? 2.6 : 0 }));
-    // the great towers stand clear of the crowns; see-through foliage costs frame time, so it is kept for the mid-height landmarks
-    const tall = civ.structures.filter(t => !t.ruined && (SPRITE_HEIGHT[t.kind] || 0) >= 50 && (SPRITE_HEIGHT[t.kind] || 0) <= 120 && t.kind !== 'arcology'); const add = (t, o) => { (ops[t] || (ops[t] = [])).push(o); };
+    const gMask = new Uint8Array(N * N);   // 1 = thinned glade, 2 = cleared heart
+    for (const q of glades) for (let y = Math.max(0, Math.floor(q.y - q.r)); y <= Math.min(N - 1, Math.ceil(q.y + q.r)); y++) for (let x = Math.max(0, Math.floor(q.x - q.r)); x <= Math.min(N - 1, Math.ceil(q.x + q.r)); x++) { const d = Math.hypot(q.x - (x + 0.5), q.y - (y + 0.5)); if (d < q.r) { const t = idx(x, y); if (!gMask[t]) gMask[t] = d < q.clear ? 2 : 1; } }
+    const add = (t, o) => { (ops[t] || (ops[t] = [])).push(o); };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const t = idx(x, y), k = cls[t]; if (k === TILE.SEA || k === TILE.FRESH) continue;
-      const [wx, wy] = wpos(x + 0.5, y + 0.5), h1 = hash2(x, y, 21), h2 = hash2(x, y, 22), h3 = hash2(x, y, 23), v = Math.floor(h3 * 4), lv0 = crown[t], gl = glades.find(q => Math.hypot(q.x - (x + 0.5), q.y - (y + 0.5)) < q.r);
+      const [wx, wy] = wpos(x + 0.5, y + 0.5), h1 = hash2(x, y, 21), h2 = hash2(x, y, 22), h3 = hash2(x, y, 23), v = Math.floor(h3 * 4), lv0 = crown[t], gm = gMask[t];
       let lv = lv0;
       if (k === TILE.MOUNT) { if (W.height[t] <= 8 && h1 > 0.7) add(t, { c: tuftSprite(v, season, false), wx: wx - 3, wy: wy - 4 }); continue; }
       if (W.ground[t] === G.ROCK) { const vv = Math.floor(h3 * 4), spr = cached(`bo${vv}.${season}`, () => A.boulderSprite(vv, season)); add(t, { c: spr.c, wx: wx - spr.ox, wy: wy - HH - spr.oy }); continue; }
-      if (lv > 0 && gl && Math.hypot(gl.x - (x + 0.5), gl.y - (y + 0.5)) < gl.clear) lv = 0; else if (lv > 1 && gl) lv--;
+      if (lv > 0 && gm === 2) lv = 0; else if (lv > 1 && gm) lv--;
       if (lv > 0 && k !== TILE.BEACH) {
         const kind = W.height[idx(x, Math.max(0, y - 2))] > 4 ? 'conifer' : W.seaDist[t] <= 4 && h2 > 0.6 ? 'palm' : hash2(x, y, 24) > 0.985 ? 'blossom' : 'broad', tv = x % 3;
-        const base = cached(`t${kind}.${lv}.${season}.${tv}`, () => A.treeSprite(lv, kind, tv, season)), tn = hash2(x, y, 31), ti = tn < 0.4 ? 0 : tn < 0.62 ? 1 : tn < 0.82 ? 2 : 3, spr = tinted(`t${kind}.${lv}.${season}.${tv}`, base, ti), see = tall.some(q => x + 0.5 > q.x + 1.2 && x + 0.5 < q.x + 3.8 && y + 0.5 > q.y + 1.2 && y + 0.5 < q.y + 3.8); add(t, { c: shadowOf(lv), wx: wx - 10 - lv, wy: wy - 4 }); add(t, { a: see ? 0.5 : 0, c: spr, wx: wx - A.TREE_AX + Math.round((hash2(x, y, 13) - 0.5) * 6), wy: wy - A.TREE_AY + 2 + Math.round((hash2(x, y, 14) - 0.5) * 3) }); continue;
+        const base = cached(`t${kind}.${lv}.${season}.${tv}`, () => A.treeSprite(lv, kind, tv, season)), tn = hash2(x, y, 31), ti = tn < 0.4 ? 0 : tn < 0.62 ? 1 : tn < 0.82 ? 2 : 3, spr = tinted(`t${kind}.${lv}.${season}.${tv}`, base, ti); add(t, { c: shadowOf(lv), wx: wx - 10 - lv, wy: wy - 4, sh: 1 }); add(t, { c: spr, wx: wx - A.TREE_AX + Math.round((hash2(x, y, 13) - 0.5) * 6), wy: wy - A.TREE_AY + 2 + Math.round((hash2(x, y, 14) - 0.5) * 3) }); continue;
       }
       if (h2 < 0.07 * (W.fert[t] || 0.5) * 2) { add(t, { c: shrubSprite(v, season, false), wx: wx - 6, wy: wy - 8 }); continue; }
       if (W.waterDist[t] <= 2 && hash2(x, y, 25) < 0.35) { add(t, { c: reedSprite(v, season), wx: wx - 5, wy: wy - 13 }); continue; }
       if (h1 > 0.55 && hash2(x, y, 26) < 0.45) { if (h3 < 0.18 && season < 3) add(t, { c: flowerSprite(v), wx: wx - 2, wy: wy - 4 }); else add(t, { c: tuftSprite(v, season, false), wx: wx - 3 + Math.round((h2 - 0.5) * 8), wy: wy - 4 + Math.round((h1 - 0.5) * 3) }); }
     }
-    R.ops = ops;
+    return ops;
+  }
+  function* staticSteps(bake, ops, out) {   // the ground plus every scenery op, in depth order
+    const sg = out.getContext('2d'); sg.imageSmoothingEnabled = false; sg.clearRect(0, 0, out.width, out.height); sg.drawImage(bake, 0, 0); let n = 0;
+    for (let d = 0; d <= 2 * N - 2; d++) { yield; for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
+      const L = ops[idx(x, d - x)]; if (L) for (const o of L) { if (o.a) sg.globalAlpha = o.a; sg.drawImage(o.c, o.wx + BX0, o.wy + BY0); if (o.a) sg.globalAlpha = 1; n++; }
+    } }
+    return n;
+  }
+  function* seasonJob(season, sk) {   // builds one season's static layer; the ground bake is drawn into it and then dropped
+    const bake = mkCanvas(BX0 * 2, N * TH + BY0 + 60); yield* bakeSteps(season, bake); const ops = buildOps(season); yield;
+    const stat = mkCanvas(bake.width, bake.height), n = yield* staticSteps(bake, ops, stat); yield; R.sc[season] = { sk, stat, n, ix: indexOps(ops) };
+  }
+  R.sc = {};
+  function useSeason(season, sk) {   // the season in view: built at once if it is not cached yet
+    let c = R.sc[season]; if (!c || c.sk !== sk) { const t0 = performance.now(); for (const _ of seasonJob(season, sk)); c = R.sc[season]; R.buildMs = Math.round(performance.now() - t0); }
+    R.stat = c.stat; R.statOps = c.n; R.ix = c.ix;
+  }
+  // Crowns in front of the city (A9). The static layer holds every crown, so a building or a bird drawn later would appear over the crowns that stand in front of it.
+  // Each frame, the scenery sprites (not their flat shadows) whose tile comes later in depth order than a structure's or bird's tile and whose rectangle overlaps it are
+  // drawn again at their own place in the depth order: the result is the same as drawing all scenery per tile (scenery sprites are opaque pixel art). The crowns just in
+  // front of mid-height landmarks are drawn see-through there, as before.
+  const OCELL = 64;
+  function indexOps(ops) {
+    const recs = [], grid = new Map();
+    for (let d = 0; d <= 2 * N - 2; d++) for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
+      const t = idx(x, d - x), L = ops[t]; if (!L) continue;
+      for (const o of L) {
+        if (o.sh) continue; const r = { o, t, ord: d * N + x, id: recs.length, x0: o.wx, y0: o.wy, x1: o.wx + o.c.width, y1: o.wy + o.c.height }; recs.push(r);
+        for (let cy = Math.floor(r.y0 / OCELL); cy <= Math.floor(r.y1 / OCELL); cy++) for (let cx = Math.floor(r.x0 / OCELL); cx <= Math.floor(r.x1 / OCELL); cx++) { const k = (cy + 2048) * 4096 + cx + 2048; let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(r); }
+      }
+    }
+    return { recs, grid };
+  }
+  function seeMask() {   // the tiles whose crowns are drawn see-through: just in front of mid-height landmarks (not the great towers)
+    const civ = S.civ, sig = civ.structures.length + ':' + civ.structures.filter(t => t.ruined).length; if (R.seeSig === sig) return R.see; R.seeSig = sig;
+    const m = R.see = new Uint8Array(N * N), tall = civ.structures.filter(t => !t.ruined && (SPRITE_HEIGHT[t.kind] || 0) >= 50 && (SPRITE_HEIGHT[t.kind] || 0) <= 120 && t.kind !== 'arcology');
+    for (const q of tall) for (let y = Math.max(0, Math.floor(q.y + 0.7)); y <= Math.min(N - 1, Math.ceil(q.y + 3.3)); y++) for (let x = Math.max(0, Math.floor(q.x + 0.7)); x <= Math.min(N - 1, Math.ceil(q.x + 3.3)); x++) if (x + 0.5 > q.x + 1.2 && x + 0.5 < q.x + 3.8 && y + 0.5 > q.y + 1.2 && y + 0.5 < q.y + 3.8) m[idx(x, y)] = 1;
+    return m;
+  }
+  function warmSeasons() {   // builds the other seasons in the background, a few milliseconds per task
+    R.warmT = null; const sk0 = R.curKey; if (!sk0) return; const cur = +sk0.split(':')[0], hubs = sk0.split(':')[1];
+    for (let k = 1; k < 4; k++) {
+      const s2 = (cur + k) % 4, key = s2 + ':' + hubs, c = R.sc[s2]; if (c && c.sk === key) continue; const job = seasonJob(s2, key);
+      const step = () => { const t0 = performance.now(); let r; do r = job.next(); while (!r.done && performance.now() - t0 < 6); R.warmT = setTimeout(r.done ? warmSeasons : step, r.done ? 200 : 0); };
+      R.warmT = setTimeout(step, 0); return;
+    }
   }
 
   // ---------------------------------------------------------------- sky and distant ranges
@@ -124,28 +174,43 @@ export function createAvianRenderer(canvas, S) {
   R.draw = now => {
     R.time = now; R.dayT = (R.dayOffset + now / DAY_LEN) % 1; const season = seasonOf(S.t);
     const tint = kfLerp(KF, R.dayT, 1); R.night = clamp((0.74 - lumC(tint)) / 0.34, 0, 1);
-    if (R.bakeSig !== String(season) || !R.bake) { bakeGround(); R.bakeSig = String(season); }
-    const sig = season + ':' + S.civ.structures.length + ':' + S.civ.hubs.length; if (R.opsSig !== sig || !R.ops) { buildOps(); R.opsSig = sig; }
-    const lw = R.lw, lh = R.lh; drawSky(); vg.drawImage(R.bake, SX(-BX0), SY(-BY0));
+    // (A9) the ground bake and the static scenery are cached per season: a season change swaps canvases instead of rebuilding them (the other seasons are warmed in the background)
+    const sk = season + ':' + S.civ.hubs.length; if (R.curKey !== sk) { useSeason(season, sk); R.curKey = sk; if (!R.warmT) R.warmT = setTimeout(warmSeasons, 1200); }
+    const lw = R.lw, lh = R.lh; drawSky(); vg.drawImage(R.stat, SX(-BX0), SY(-BY0));
     const fr = Math.floor(now * 1.6); vg.fillStyle = 'rgba(230,248,255,0.85)';   // water shimmer
     for (let k = 0; k < 220; k++) { const t = (hash2(k, fr >> 2, 7) * N * N) | 0, c = cls[t]; if (c !== TILE.FRESH && c !== TILE.SEA) continue; const x = t % N, y = (t / N) | 0, [wx, wy] = wpos(x + hash2(k, fr, 1), y + hash2(k, fr, 2)), sx = SX(wx), sy = SY(wy); if (sx < 0 || sy < 0 || sx > lw || sy > lh) continue; vg.fillRect(sx, sy, 2, 1); }
     const bucket = new Map(), put = (a, tx, ty) => { const k = idx(clamp(Math.floor(tx), 0, N - 1), clamp(Math.floor(ty), 0, N - 1)); (bucket.get(k) || bucket.set(k, []).get(k)).push(a); };
-    R.civL.resetCounters(); R.civL.collect(put);
-    const yTop = R.cam.y - lh / 2 - 90, yBot = R.cam.y + lh / 2 + 70, xL = R.cam.x - lw / 2 - 60, xR = R.cam.x + lw / 2 + 60; let drawn = 0, od = 0;
+    const ix = R.ix, over = new Map(); let nOver = 0; const st = R.ovStamp = (R.ovStamp || 0) + 1; if (!R.ovMark || R.ovMark.length < ix.recs.length) R.ovMark = new Uint32Array(ix.recs.length); const mark = R.ovMark;
+    const occlude = (e, k) => {   // the crowns in front of entry e (drawn at tile k) that overlap it
+      const r = R.civL.rectOf(e, now), kx = k % N, ord = (kx + ((k / N) | 0)) * N + kx;
+      for (let cy = Math.floor(r[1] / OCELL); cy <= Math.floor(r[3] / OCELL); cy++) for (let cx = Math.floor(r[0] / OCELL); cx <= Math.floor(r[2] / OCELL); cx++) {
+        const a = ix.grid.get((cy + 2048) * 4096 + cx + 2048); if (a) for (const q of a) if (q.ord > ord && mark[q.id] !== st && q.x0 < r[2] && q.x1 > r[0] && q.y0 < r[3] && q.y1 > r[1]) { mark[q.id] = st; let l = over.get(q.t); if (!l) over.set(q.t, l = []); l.push(q); nOver++; }
+      }
+    };
+    const put2 = (a, tx, ty) => { put(a, tx, ty); occlude(a, idx(clamp(Math.floor(tx), 0, N - 1), clamp(Math.floor(ty), 0, N - 1))); };
+    R.civL.resetCounters(); R.civL.collect(put2); const see = seeMask();
+    const yTop = R.cam.y - lh / 2 - 90, yBot = R.cam.y + lh / 2 + 70, xL = R.cam.x - lw / 2 - 60, xR = R.cam.x + lw / 2 + 60; let drawn = 0;
     for (let d = 0; d <= 2 * N - 2; d++) {
       const rowY = d * HH; if (rowY < yTop || rowY > yBot) continue;
       for (let x = Math.max(0, d - N + 1); x <= Math.min(N - 1, d); x++) {
         const y = d - x, t = idx(x, y), wx = (x - y) * HW; if (wx < xL || wx > xR) continue;
-        const L = R.ops[t]; if (L) for (const o of L) { if (o.a) vg.globalAlpha = o.a; vg.drawImage(o.c, SX(o.wx), SY(o.wy)); if (o.a) vg.globalAlpha = 1; od++; }
+        const O = over.get(t); if (O) { if (O.length > 1) O.sort((p, q) => p.id - q.id); for (const q of O) { if (see[t]) vg.globalAlpha = 0.5; vg.drawImage(q.o.c, SX(q.o.wx), SY(q.o.wy)); if (see[t]) vg.globalAlpha = 1; } }
         const B = bucket.get(t); if (B) for (const e of B) { R.civL.draw(e, now); drawn++; }
       }
     }
-    R.drawn = drawn; R.opsDrawn = od; R.civL.drawGround(now); R.civL.drawLinks(now); drawWeather(now, lw, lh);
-    { // depth: a cool haze over the far (upper) part of the valley, a darker foreground and soft edges separate the planes without hiding anything
+    R.drawn = drawn; R.opsDrawn = R.statOps; R.overDrawn = nOver;   // scenery sprites inside the static layer; those redrawn in front of the city this frame
+    R.civL.drawGround(now); R.civL.drawLinks(now); drawWeather(now, lw, lh);
+    { // depth: a cool haze over the far (upper) part of the valley, a darker foreground and soft edges separate the planes without hiding anything.
+      // Performance (A9): the three gradients are painted into one cached overlay (source-over is associative, so the pixels are identical) and redrawn only when the light or the
+      // window changes measurably; the frame then pays one copy instead of three full-screen gradient fills.
+      const okey = lw + 'x' + lh + ':' + Math.round(R.dayT * 600) + ':' + Math.round(R.night * 60);
+      if (!R.ovl || R.ovlKey !== okey) { if (!R.ovl || R.ovl.width !== lw || R.ovl.height !== lh) R.ovl = mkCanvas(lw, lh); const o = R.ovl.getContext('2d'); o.clearRect(0, 0, lw, lh);
       const hor = kfLerp(SKY, R.dayT, 2), golden = Math.max(0, 1 - Math.abs(R.dayT - 0.265) / 0.07) + Math.max(0, 1 - Math.abs(R.dayT - 0.755) / 0.08), ha = (0.26 + 0.12 * Math.min(1, golden)) * (1 - 0.5 * R.night);
-      const hz = vg.createLinearGradient(0, 0, 0, lh * 0.62); hz.addColorStop(0, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},${ha.toFixed(3)})`); hz.addColorStop(1, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},0)`); vg.fillStyle = hz; vg.fillRect(0, 0, lw, lh * 0.62);
-      const fg = vg.createLinearGradient(0, lh * 0.7, 0, lh); fg.addColorStop(0, 'rgba(6,28,26,0)'); fg.addColorStop(1, 'rgba(6,28,26,0.20)'); vg.fillStyle = fg; vg.fillRect(0, lh * 0.7, lw, lh * 0.3);
-      const vgn = vg.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.45, lw / 2, lh / 2, Math.max(lw, lh) * 0.78); vgn.addColorStop(0, 'rgba(0,0,0,0)'); vgn.addColorStop(1, 'rgba(0,18,20,0.22)'); vg.fillStyle = vgn; vg.fillRect(0, 0, lw, lh);
+      const hz = o.createLinearGradient(0, 0, 0, lh * 0.62); hz.addColorStop(0, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},${ha.toFixed(3)})`); hz.addColorStop(1, `rgba(${(hor >> 16) & 255},${(hor >> 8) & 255},${hor & 255},0)`); o.fillStyle = hz; o.fillRect(0, 0, lw, lh * 0.62);
+      const fg = o.createLinearGradient(0, lh * 0.7, 0, lh); fg.addColorStop(0, 'rgba(6,28,26,0)'); fg.addColorStop(1, 'rgba(6,28,26,0.20)'); o.fillStyle = fg; o.fillRect(0, lh * 0.7, lw, lh * 0.3);
+      const vgn = o.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.45, lw / 2, lh / 2, Math.max(lw, lh) * 0.78); vgn.addColorStop(0, 'rgba(0,0,0,0)'); vgn.addColorStop(1, 'rgba(0,18,20,0.22)'); o.fillStyle = vgn; o.fillRect(0, 0, lw, lh);
+        R.ovlKey = okey; }
+      vg.drawImage(R.ovl, 0, 0);
     }
     let tc = tint; if (R.rain > 0.1) tc = mix(tc, 0x84a0aa, 0.24 * R.rain); if (season === 3) tc = mix(tc, 0xe4ecff, 0.12);
     vg.globalCompositeOperation = 'multiply'; vg.fillStyle = hex(tc); vg.fillRect(0, 0, lw, lh); vg.globalCompositeOperation = 'source-over';
@@ -154,8 +219,11 @@ export function createAvianRenderer(canvas, S) {
 
     if (R.night > 0.15) { vg.globalCompositeOperation = 'screen'; vg.fillStyle = `rgba(26,74,92,${(0.16 * R.night).toFixed(3)})`; vg.fillRect(0, 0, lw, lh); vg.globalCompositeOperation = 'source-over'; }   // teal moonlight lifts the shadows
     R.civL.drawGlows(R.night, now);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = R.rs < 1; g.fillStyle = '#10141c'; g.fillRect(0, 0, canvas.width, canvas.height);
-    const dw = lw * R.rs, dh = lh * R.rs; g.drawImage(view, Math.round((canvas.width - dw) / 2), Math.round((canvas.height - dh) / 2), Math.round(dw), Math.round(dh));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = R.rs < 1;
+    const dw = lw * R.rs, dh = lh * R.rs, ox = Math.round((canvas.width - dw) / 2), oy = Math.round((canvas.height - dh) / 2);
+    // (A9) the view is opaque (the sky fills it first), so the backdrop fill is needed only where the view does not cover the whole window
+    if (ox > 0 || oy > 0 || ox + Math.round(dw) < canvas.width || oy + Math.round(dh) < canvas.height) { g.fillStyle = '#10141c'; g.fillRect(0, 0, canvas.width, canvas.height); }
+    g.drawImage(view, ox, oy, Math.round(dw), Math.round(dh));
   };
   // weather: a deterministic function of the seed and the month; showers come and go within the month
   function drawWeather(now, lw, lh) {

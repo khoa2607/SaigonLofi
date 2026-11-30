@@ -4,13 +4,14 @@
 import { structureSprite, structureGlows, structureNeon, folkSprite, drawLink, dnaFor, litDna, districtDna, STRUCT_BASE, LEVEL_STEP, SPRITE_HEIGHT } from './civ-art.js';
 import { createCivAgents, updateAgents } from './civ-agents.js';
 import { createTransit } from './civ-transit.js';
+import { makeDiscs } from './civ-glow.js';
 
 const HANG = { lattice: 40, aerie: 22, platform: 4, nest: 2, larder: 2, roost: 2, loom: 14, plaza: 6, exchange: 10, harp: 30, observatory: 38, weavery: 8, membrane: 34, cell: 18, beacon: 52, canopy: 40, spire: 100, arcology: 130, skyport: 14, array: 30, orchard: 14, 'aurora-ring': 70, spaceyard: 20, launchpad: 14, starship: 90 };   // height above the attach point at which cables are fastened
 // District identity (A2): each kind of nucleus has its own colour on the ground and on a small pennant above every building, so that the city reads without labels.
 const DISTRICT = { core: { col: [120, 226, 204], r: 6.2, rings: 3 }, home: { col: [236, 200, 120], r: 3.4, rings: 1 }, craft: { col: [226, 132, 84], r: 3.6, rings: 2 }, store: { col: [112, 142, 168], r: 3.2, rings: 0 } };
 const districtOfHub = (S, s) => (S.civ.hubs.find(h => h.id === (s.hub || 0)) || { district: 'core' }).district;
 export function createCivLayer(S, ctx) {
-  const { vg, wpos, SX, SY, flipped } = ctx, A = createCivAgents(S), TR = createTransit(S, ctx); let dna = dnaFor(S.civ, S.P), dnaAt = -1, drawnStructs = 0, drawnFolk = 0;
+  const { vg, wpos, SX, SY, flipped } = ctx, A = createCivAgents(S), D = makeDiscs(vg), TR = createTransit(S, { ...ctx, disc: D.disc }); let dna = dnaFor(S.civ, S.P), dnaAt = -1, drawnStructs = 0, drawnFolk = 0;
   const attach = s0 => { const s = padFor(s0); const [wx, wy] = wpos(s.x, s.y, (STRUCT_BASE[s.kind] || 12) + s.level * LEVEL_STEP + (HANG[s.kind] || 0)); return [SX(wx), SY(wy)]; };
   const housing = s => !!(S.P.structures[s.kind].provides || {}).units;
   // A3: the luminous material palette is used by the sunweave structures and by everything built after the sunweave advance; older buildings keep the natural palette (history stays visible)
@@ -38,13 +39,13 @@ export function createCivLayer(S, ctx) {
     const civ = S.civ, en = energy(), k = 0.3 + 0.7 * Math.min(1, night / 0.6), k0 = 0.45 + 0.55 * Math.min(1, night / 0.5), nodes = [];
     const TINT = [[60, 255, 235, 120, 255, 240, 225, 255, 250], [150, 110, 255, 185, 150, 255, 238, 225, 255], [255, 150, 50, 255, 176, 72, 255, 232, 170], [255, 205, 80, 255, 222, 110, 255, 244, 190]];   // cyan, violet, amber, gold: halo, glow, core
     const VW = vg.canvas.width, VH = vg.canvas.height;
-    const glow = (x, y, r, a, t) => { if (x < -30 || x > VW + 30 || y < -30 || y > VH + 30) return; const c = TINT[t]; if (r >= 6) { vg.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.10 * a).toFixed(3)})`; vg.beginPath(); vg.arc(x, y, r + 5, 0, 6.3); vg.fill(); } vg.fillStyle = `rgba(${c[3]},${c[4]},${c[5]},${(0.22 * a).toFixed(3)})`; vg.beginPath(); vg.arc(x, y, r + 1.5, 0, 6.3); vg.fill(); vg.fillStyle = `rgba(${c[6]},${c[7]},${c[8]},${Math.min(1, a).toFixed(3)})`; vg.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); };
+    const glow = (x, y, r, a, t) => { if (x < -30 || x > VW + 30 || y < -30 || y > VH + 30) return; const c = TINT[t]; if (r >= 6) D.disc(x, y, r + 5, c, 0.10 * a); D.disc(x, y, r + 1.5, [c[3], c[4], c[5]], 0.22 * a); vg.fillStyle = `rgba(${c[6]},${c[7]},${c[8]},${Math.min(1, a).toFixed(3)})`; vg.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); };
     const q = charge();
     vg.globalCompositeOperation = 'lighter';
     for (const s of civ.structures) {
       if (!s.done || s.ruined) continue; const pts = structureNeon(s.kind); if (!pts.length) continue;
       const q0 = padFor(s), sh0 = s.kind === 'starship' ? shipState(s, now) : null; if (sh0 && sh0.hide) continue; const [wx, wy] = wpos(q0.x, q0.y, (STRUCT_BASE[q0.kind] || 12) + q0.level * LEVEL_STEP), ox = SX(wx), oy = SY(wy) + (sh0 ? Math.round(sh0.dy) : 0), a = k * en * (sh0 ? sh0.alpha : 1) * (0.86 + 0.14 * Math.sin(now * 2.2 + s.id * 1.3)) * (s.cond < 0.3 ? 0.5 : 1);
-      if (s.kind === 'arcology' || s.kind === 'skyport' || s.kind === 'aurora-ring') { if (ox > -60 && ox < VW + 60 && oy > -60 && oy < VH + 120) { const pc = TINT[s.id % 2 ? 1 : 0], pr = s.kind === 'arcology' ? 26 : 40, pa = (0.05 + 0.13 * night) * en; vg.fillStyle = `rgba(${pc[0]},${pc[1]},${pc[2]},${pa.toFixed(3)})`; vg.beginPath(); vg.ellipse(ox, oy, pr, pr * 0.42, 0, 0, 6.3); vg.fill(); vg.fillStyle = `rgba(${pc[3]},${pc[4]},${pc[5]},${(pa * 0.8).toFixed(3)})`; vg.beginPath(); vg.ellipse(ox, oy, pr * 0.55, pr * 0.24, 0, 0, 6.3); vg.fill(); } }   // a pool of coloured light on the ground under the great structures
+      if (s.kind === 'arcology' || s.kind === 'skyport' || s.kind === 'aurora-ring') { if (ox > -60 && ox < VW + 60 && oy > -60 && oy < VH + 120) { const pc = TINT[s.id % 2 ? 1 : 0], pr = s.kind === 'arcology' ? 26 : 40, pa = (0.05 + 0.13 * night) * en; D.oval(ox, oy, pr, pr * 0.42, pc, pa); D.oval(ox, oy, pr * 0.55, pr * 0.24, [pc[3], pc[4], pc[5]], pa * 0.8); } }   // a pool of coloured light on the ground under the great structures
       if (s.kind === 'arcology') for (let k = 0; k < 2; k++) { const ey = -10 - ((now * 22 + s.id * 37 + k * 95) % 190), ec = TINT[(s.id + k) % 2 ? 1 : 0]; vg.fillStyle = `rgba(${ec[6]},${ec[7]},${ec[8]},${(0.55 * en).toFixed(3)})`; vg.fillRect(Math.round(ox + (k ? 3 : -4)), Math.round(oy + ey), 2, 3); }   // elevators rising and falling in the towers
       for (const [dx, dy, r, t] of pts) {
         let tint = t, aa = a;
@@ -80,6 +81,15 @@ export function createCivLayer(S, ctx) {
         const pt = (dx, dy) => { const [wx, wy] = wpos(h.x + dx, h.y + dy, 0); return [SX(wx), SY(wy)]; };
         for (let k = 0; k <= D.rings; k++) { const r = D.r * (1 - k * 0.24); const q = [pt(-r, -r), pt(r, -r), pt(r, r), pt(-r, r)]; vg.beginPath(); vg.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) vg.lineTo(q[i][0], q[i][1]); vg.closePath(); if (k === 0) { vg.fillStyle = `rgba(${c},0.07)`; vg.fill(); } vg.strokeStyle = `rgba(${c},${k === 0 ? 0.8 : 0.55})`; vg.lineWidth = 1; vg.stroke(); }
       }
+    },
+    // the area (world pixels: x0, y0, x1, y1) an entry covers when draw() paints it, conservatively: used by the renderer to redraw the crowns that stand in front of it (A9)
+    rectOf(e, now) {
+      if (e.s) {
+        const s = e.s, full = structureSprite(s.kind, paletteOf(s), s.v, 1), q = padFor(s), [wx, wy] = wpos(q.x, q.y, (STRUCT_BASE[q.kind] || 12) + q.level * LEVEL_STEP), x0 = wx - full.ax, y0 = wy - full.ay;
+        let top = y0 - 6, bot = y0 + full.c.height; if (s.kind === 'starship') { const sh = shipState(s, now); if (sh.dy) top += Math.round(sh.dy); bot += 2; }
+        return [x0 - 2, top, x0 + full.c.width + 2, bot];
+      }
+      const a = e.f, [, gy] = wpos(a.x, a.y, 0), [wx, wy] = wpos(a.x, a.y, a.z); return [wx - 12, wy - 16, wx + 12, Math.max(wy + 4, gy + 2)];
     },
     draw(e, now) {
       if (e.s) {
@@ -118,8 +128,8 @@ export function createCivLayer(S, ctx) {
         if (!s.done || s.ruined || s.cond < 0.3 || !housing(s)) continue; const [wx, wy] = wpos(s.x, s.y, (STRUCT_BASE[s.kind] || 12) + s.level * LEVEL_STEP), ox = SX(wx), oy = SY(wy), fl = 0.88 + 0.12 * Math.sin(now * 3 + s.id * 1.7);
         for (const [dx, dy, r] of structureGlows(s.kind, dna, s.v)) {
           const x = ox + dx, y = oy + dy, a = k * fl;
-          vg.fillStyle = `rgba(255,176,72,${(0.10 * a).toFixed(3)})`; vg.beginPath(); vg.arc(x, y, r + 4, 0, 6.3); vg.fill();
-          vg.fillStyle = `rgba(255,190,90,${(0.22 * a).toFixed(3)})`; vg.beginPath(); vg.arc(x, y, r + 1.5, 0, 6.3); vg.fill();
+          D.disc(x, y, r + 4, [255, 176, 72], 0.10 * a);
+          D.disc(x, y, r + 1.5, [255, 190, 90], 0.22 * a);
           vg.fillStyle = `rgba(255,234,170,${(0.95 * a).toFixed(3)})`; vg.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
         }
       }
