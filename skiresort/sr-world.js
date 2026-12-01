@@ -84,7 +84,7 @@ export function buildWorld(T, paths, scene) {
     const dens = fbm(x / 70, z / 70, 41, 3); const alt = smooth(80, 18, y); if (rnd() > (0.15 + dens * 1.2) * (0.25 + alt)) continue;
     { const dv = Math.hypot((x - V.x) * 0.85, (z - V.z - 12)); if (dv < 38 || (dv < 78 && rnd() < 0.82)) continue; }
     if (Math.hypot(x - lk.x, z - lk.z) < lk.r * 1.05 || T.riverPath.nearest(x, z).d < 9) continue;
-    if (runD(x, z) < 3.5 || near(x, z) < 3) continue; if (CH.some(c => Math.hypot(x - c.x, z - c.z) < 11)) continue;
+    if (runD(x, z) < 3.5 + rnd() * 4 || near(x, z) < 3) continue; if (CH.some(c => Math.hypot(x - c.x, z - c.z) < 11)) continue;
     let ok = true; for (const s of treeSpots.slice(-260)) if ((s.x - x) ** 2 + (s.z - z) ** 2 < 14) { ok = false; break; } if (!ok) continue;
     const leafy = y < 30 && fbm(x / 40 + 9, z / 40, 17, 2) > 0.5 && rnd() < 0.7; const v = leafy ? 3 : (y > 55 ? (rnd() < 0.7 ? 0 : 1) : (rnd() * 3) | 0);
     treeSpots.push({ x, y, z, v, s: (leafy ? 0.9 : 0.75) + rnd() * 0.75 + (1 - alt) * 0.1 * 0, r: rnd() * TAU, j: rnd(), lean: (rnd() - 0.5) * 0.1 }); }
@@ -153,7 +153,7 @@ export function buildWorld(T, paths, scene) {
     W.fSpots.forEach((f, i) => { tmp.set(FL[(f.c * FL.length) | 0]); W.flowers.setColorAt(i, tmp); mm.makeTranslation(f.x, f.y, f.z); const sc = season === 'winter' ? 0.0001 : season === 'fall' ? f.s * 0.5 : season === 'spring' ? f.s * 0.8 : f.s; mm.scale(new THREE.Vector3(sc, sc, sc)); W.flowers.setMatrixAt(i, mm); }); W.flowers.instanceColor.needsUpdate = true; W.flowers.instanceMatrix.needsUpdate = true;
     const frozen = season === 'winter'; W.lakeMat.color.set(frozen ? 0xcfe8f2 : season === 'spring' ? 0x5fb0cf : season === 'fall' ? 0x4a8cae : 0x3f9ec8); W.lakeMat.opacity = frozen ? 0.97 : 0.88; W.riverMat.color.set(frozen ? 0xcfe3ee : 0xffffff); W.riverMat.opacity = frozen ? 0.98 : 0.92; W.riverMat.map = frozen ? null : W.flowTex; W.riverMat.needsUpdate = true; W.frozen = frozen;
     W.setRiver(season === 'spring' ? 6.2 : season === 'summer' ? 3.6 : season === 'fall' ? 4.0 : 3.2);
-    const PC = { spring: 0xb4a07a, summer: 0xbfa97c, fall: 0xb2905f, winter: 0xeef4f8 }; for (const [k, m] of Object.entries(W.ribbons)) m.material.color.set(k === 'bike' || k === 'bike2' ? (frozen ? 0xdfe9ef : 0x8a6a47) : PC[season]);
+    const PC = { spring: 0xb4a07a, summer: 0xbfa97c, fall: 0xb2905f, winter: 0xd3dce6 };   // winter: trodden, packed-snow walkways for (const [k, m] of Object.entries(W.ribbons)) m.material.color.set(k === 'bike' || k === 'bike2' ? (frozen ? 0xdfe9ef : 0x8a6a47) : PC[season]);
   };
   W.update = (dt, time) => { W.flowTex.offset.y = -time * 0.5; if (!W.frozen) { const a = W.lake.geometry.attributes.position, b = W.lakeBase; for (let i = 0; i < a.count; i++) a.setY(i, Math.sin(time * 1.4 + b[i * 3] * 0.18) * 0.07 + Math.cos(time * 1.1 + b[i * 3 + 2] * 0.21) * 0.06); a.needsUpdate = true; } };
   return W;

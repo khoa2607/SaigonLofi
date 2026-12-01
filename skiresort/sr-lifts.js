@@ -14,7 +14,11 @@ function makeLine(T, id, name, type, A, B, o) {
   const gy = (x, z) => T.Hs(x, z), endUp = o.endLift;
   const ntow = Math.max(1, Math.round(len / o.spacing) - 1), pts = [];   // [s, y]
   pts.push({ s: 0, y: gy(A[0], A[1]) + o.stationY });
-  for (let i = 1; i <= ntow; i++) { const s = len * i / (ntow + 1); pts.push({ s, y: gy(A[0] + ux * s, A[1] + uz * s) + o.towerH, tower: true }); }
+  // towers never stand on a piste: each slides along the line (within half the spacing) to the nearest spot clear of every piste core
+  const onPiste = (x, z) => { if (!T.M) return false; for (const [ox, oz] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) { const i = Math.round((x + ox - T.X0) / T.STEP), j = Math.round((z + oz - T.Z0) / T.STEP); if (i >= 0 && j >= 0 && i < T.NX && j < T.NZ && T.M.run[T.idx(i, j)] > 0) return true; } return false; };
+  for (let i = 1; i <= ntow; i++) { let s = len * i / (ntow + 1); const lim = (len / (ntow + 1)) * 0.5;
+    for (let d = 0; d <= lim; d += 1.5) { if (!onPiste(A[0] + ux * (s + d), A[1] + uz * (s + d))) { s += d; break; } if (!onPiste(A[0] + ux * (s - d), A[1] + uz * (s - d))) { s -= d; break; } }
+    pts.push({ s, y: gy(A[0] + ux * s, A[1] + uz * s) + o.towerH, tower: true }); }
   pts.push({ s: len, y: gy(B[0], B[1]) + o.stationY });
   // raise towers until every span clears the ground
   for (let it = 0; it < 8; it++) { let ch = false; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; for (let k = 1; k < 12; k++) { const t = k / 12, s = lerp(a.s, b.s, t), y = lerp(a.y, b.y, t) - sag(b.s - a.s, t), need = gy(A[0] + ux * s, A[1] + uz * s) + o.clear; if (y < need) { const d = need - y + 0.2; if (a.tower) { a.y += d * 0.6; ch = true; } if (b.tower) { b.y += d * 0.6; ch = true; } } } } if (!ch) break; }

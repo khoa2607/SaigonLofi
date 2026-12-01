@@ -70,7 +70,8 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
   // ---- season, time, weather API
   E.hourFor = (mode, season) => mode === 'dusk' ? SUN[season][1] - 1.0 : PRESET[mode];
   E.setSeason = (s, immediate) => { if (!SEASONS.includes(s)) return; E.season = s; E.seasonT = 0; E.snowAdd = s === 'winter' ? 0 : Math.min(E.snowAdd, 0.1); E.limitY = SNOWLIMIT[s]; E.applySeason(); setFlutter(s); if (E.timeMode !== 'auto') E.setTime(E.timeMode); };
-  E.applySeason = () => { const s = E.season; E.recolorNow(); W.applySeason(s, s === 'winter' ? 1 : clamp(E.snowAdd, 0.12, 1)); const wm = B.mesh.snow; if (wm) wm.visible = s === 'winter'; if (E.onSeason) E.onSeason(s); };
+  E.applySeason = () => { const s = E.season; if (T.mat) T.mat.userData.U.uPiste.value = s === 'winter' ? 1 : s === 'spring' ? 0.6 : 0;   // groomed look only while the pistes are groomed
+    E.recolorNow(); W.applySeason(s, s === 'winter' ? 1 : clamp(E.snowAdd, 0.12, 1)); const wm = B.mesh.snow; if (wm) wm.visible = s === 'winter'; if (E.onSeason) E.onSeason(s); };
   E.recolorNow = () => { recolor(T, E.season, E.snowAdd * 40, T.geo.attributes.color.array); T.geo.attributes.color.needsUpdate = true; if (W.recolorBackdrop) W.recolorBackdrop(E.season, E.snowAdd * 40); E._rcSnow = E.snowAdd; };
   E.setTime = (mode) => { E.timeMode = mode; if (mode === 'auto') { E.hourTarget = null; return; } let h = E.hourFor(mode, E.season), d = ((h - E.hour + 36) % 24) - 12; E.hourTarget = h; E.hourStep = d; };
   E.setWeather = (mode) => { E.wxMode = mode; if (mode === 'auto') { E.autoT = 0; return; } const w = WX[mode]; if (w) { E.tgt = { ...w, mist: 0 }; E.auto = mode; } };

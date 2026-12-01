@@ -18,8 +18,16 @@ const VIEWS = {
   snow: { yaw: 0.35, pitch: 0.32, dist: 70, tx: -40, tz: -70 },            // close-up of snow on open slopes
   edge: { yaw: 2.4, pitch: 0.3, dist: 420, tx: 0, tz: 0 },                 // looking back across the world towards a former edge wall
   side: { yaw: -1.57, pitch: 0.22, dist: 520, tx: 0, tz: -40 },            // side elevation: profile of the massif and the boundary
+  network: { yaw: 0.0, pitch: 1.2, dist: 420, tx: -10, tz: -40 },          // the whole piste network from high above
+  upperNet: { yaw: 0.1, pitch: 0.62, dist: 230, tx: -10, tz: -84 },        // upper mountain pistes
+  lowerNet: { yaw: 0.35, pitch: 0.5, dist: 190, tx: -20, tz: -6 },         // mid and lower mountain pistes down to the base
+  eagleRuns: { yaw: -0.7, pitch: 0.45, dist: 150, tx: -76, tz: -78 },       // west sector: Eagle Ridge (red) and Eagle Traverse (blue)
+  park: { yaw: 0.9, pitch: 0.5, dist: 95, tx: 20, tz: -18 },               // the terrain park
+  parkClose: { yaw: 0.55, pitch: 0.28, dist: 34, tx: 18, tz: -30 },        // park features close up
+  piste: { yaw: 0.3, pitch: 0.3, dist: 34, tx: -14, tz: -22 },             // groomed snow, corduroy, tracks, edges, poles (Pine Valley)
+  sign: { yaw: 0.5, pitch: 0.22, dist: 24, tx: -26, tz: -48 },             // junction signpost at the mid station
 };
-const views = opt('views', Object.keys(VIEWS).join(',')).split(',');
+const BASIC = ['overview', 'high', 'peaks', 'ridgeW', 'ridgeE', 'snow', 'edge', 'side'], views = opt('views', BASIC.join(',')).split(',');
 
 await withChrome(W, H, async ({ base, send, ev, on }) => {
   const errs = []; on(d => { if (d.method === 'Runtime.exceptionThrown') errs.push(JSON.stringify(d.params.exceptionDetails).slice(0, 600)); else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errs.push(d.params.args.map(a => a.value || a.description).join(' ').slice(0, 600)); }); await send('Runtime.enable');

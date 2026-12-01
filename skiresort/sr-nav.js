@@ -5,7 +5,7 @@ import { Path, clamp } from './sr-util.js';
 
 export function buildNav(T, paths, B, LI) {
   const N = { nodes: [], adj: [], poi: {} }, add = (x, z) => { N.nodes.push([x, z]); N.adj.push([]); return N.nodes.length - 1; }, link = (a, b) => { if (a === b) return; const d = Math.hypot(N.nodes[a][0] - N.nodes[b][0], N.nodes[a][1] - N.nodes[b][1]); if (!N.adj[a].some(e => e[0] === b)) { N.adj[a].push([b, d]); N.adj[b].push([a, d]); } };
-  const names = ['main', 'gondolaWalk', 'east', 'west', 'lakeTrail', 'bridge', 'hike', 'viewW', 'forest', 'summitWalk'];
+  const names = ['main', 'gondolaWalk', 'east', 'west', 'lakeTrail', 'bridge', 'hike', 'viewW', 'forest', 'summitWalk', 'meadowWalk', 'parkWalk'];
   for (const k of names) { const p = paths[k]; let prev = -1; for (let d = 0; d <= p.len + 0.01; d += 9) { const q = p.at(Math.min(d, p.len)), i = add(q.x, q.z); if (prev >= 0) link(prev, i); prev = i; } const q = p.at(p.len), i = add(q.x, q.z); if (prev >= 0) link(prev, i); }
   for (let i = 0; i < N.nodes.length; i++) for (let j = i + 1; j < N.nodes.length; j++) if (Math.hypot(N.nodes[i][0] - N.nodes[j][0], N.nodes[i][1] - N.nodes[j][1]) < 8.5) link(i, j);
   const nearest = (x, z, ex) => { let b = -1, bd = 1e9; for (let i = 0; i < N.nodes.length; i++) { const d = Math.hypot(N.nodes[i][0] - x, N.nodes[i][1] - z); if (d < bd) { bd = d; b = i; } } return b; };

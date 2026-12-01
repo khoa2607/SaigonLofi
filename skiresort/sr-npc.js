@@ -20,8 +20,18 @@ const ACT = {
 export const actText = (k) => { const e = ACT[k] || ACT.walk; return e[LANG.cur === 'en' ? 1 : 0]; };
 export const lblText = (k) => { const e = LBL[k] || LBL.tourist; return e[LANG.cur === 'en' ? 1 : 0]; };
 
+// ski circuits: the lifts to ride, then a named descent from the piste graph (T.pistes.routes[route].segs); alt = the lowest altitude that must
+// be snowy for the circuit to run outside winter
 const CIRC = {
-  meadow: { grade: 'green', lifts: ['meadowChair'], runs: ['meadow'], alt: 22, pick: 'beg' }, park: { grade: 'park', lifts: ['parkChair'], runs: ['park'], alt: 54, pick: 'park' }, eagle: { grade: 'red', lifts: ['gA', 'eagleChair'], runs: ['eagle'], alt: 70, pick: 'adv' }, summit: { grade: 'black', lifts: ['gA', 'gB'], runs: ['summit', 'pine'], alt: 105, pick: 'adv' }, pine: { grade: 'blue', lifts: ['gA'], runs: ['pine'], alt: 30, pick: 'mid' } };
+  meadow: { grade: 'green', lifts: ['meadowChair'], route: 'meadow', alt: 18, pick: 'beg' },
+  forest: { grade: 'green', lifts: ['gA'], route: 'forest', alt: 12, pick: 'beg' },
+  pine: { grade: 'blue', lifts: ['gA'], route: 'pine', alt: 30, pick: 'mid' },
+  eagleWest: { grade: 'blue', lifts: ['gA', 'eagleChair'], route: 'eagleWest', alt: 12, pick: 'mid' },
+  park: { grade: 'park', lifts: ['parkChair'], route: 'park', alt: 30, pick: 'park' },
+  eagle: { grade: 'red', lifts: ['gA', 'eagleChair'], route: 'eagle', alt: 70, pick: 'adv' },
+  panorama: { grade: 'red', lifts: ['gA', 'gB'], route: 'panorama', alt: 15, pick: 'mid' },
+  couloir: { grade: 'black', lifts: ['gA', 'gB'], route: 'couloir', alt: 32, pick: 'adv' },
+  summit: { grade: 'black', lifts: ['gA', 'gB'], route: 'summit', alt: 105, pick: 'adv' } };
 const RUN_SPEED = { green: 4.8, blue: 7.6, red: 9.6, black: 12, park: 6.8, tube: 6.2 };
 
 export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
@@ -85,7 +95,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (kind === 'snow' && !snowOK.length) kind = 'hike';
     if (kind === 'snow') {
       ag.gear = gearSki ? 'ski' : 'board'; ag.label = gearSki ? 'skier' : 'board'; const names = snowOK; let w = names.map(n => { const C = CIRC[n]; const f = C.pick === 'beg' ? (1 - ag.skill) * 1.4 : C.pick === 'park' ? (ag.pref > 0.25 && ag.pref < 0.4 || !gearSki ? 1.2 : 0.3) : C.pick === 'adv' ? ag.skill * 1.2 : 0.7; return 0.1 + f; }); let r = rnd() * w.reduce((a, b) => a + b, 0), pick = names[0]; for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { pick = names[i]; break; } }
-      const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const runsNow = winter ? C.runs : (pick === 'summit' ? ['summit'] : C.runs); for (let rep = 0; rep < 2; rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: gearSki ? 'ski' : 'board', dst: T.runs[rid].name }); } if (pick === 'eagle' || pick === 'summit') break; }
+      const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const route = T.pistes.routes[C.route].segs, runsNow = winter ? route : (pick === 'summit' ? ['summit'] : route); for (let rep = 0; rep < 2; rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: gearSki ? 'ski' : 'board', dst: T.runs[rid].name }); } if (C.lifts.length > 1) break; }
       if (rnd() < 0.22) { const cf = cafes[(rnd() * 2) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(50, 120), act: 'cafe', dst: cf.name }); }
     } else if (kind === 'night') { ag.gear = 'none'; ag.label = 'tourist'; S.push(...planCasualNight(ag, c)); }
     else if (kind === 'tube') { ag.gear = 'tube'; ag.label = 'tuber'; for (let rep = 0; rep < 3; rep++) S.push({ t: 'carpet', act: 'carpet', dst: 'Tubing Lane' }, { t: 'tube', run: 'tube', act: 'tube', dst: 'Tubing Lane' }); }
@@ -170,8 +180,8 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     const target = g * (0.6 + 0.5 * ag.skill) * (ag.child ? 0.7 : 1) * (c.storm > 0.7 ? 0.8 : 1) * (1 - smooth(0.92, 1, near) * 0.9) * (snowAt(ag.x, ag.z, c) ? 1 : 0.35);
     ag.vel += (target - ag.vel) * (1 - Math.exp(-dt * 0.7)); ag.sd += ag.vel * dt; if (!tube && c.season !== 'winter' && ag.sd > 14 && !snowAt(ag.x, ag.z, c)) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; ag.steps.unshift(walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 14 }, { act: 'walk', dst: 'Mid Station' })); finish(ag); return; } if (ag.sd >= len - 3) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; finish(ag); return; }
     const q = r.path.at(ag.sd), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; const wob = tube ? 0.18 : (ag.gear === 'board' ? 0.34 : 0.27); ag.latPh += dt * ag.vel * (tube ? 0.12 : 0.17);
-    const tl = Math.sin(ag.latPh) * r.w * wob + (ag.id % 5 - 2) * r.w * 0.05; const px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-dt * 2.4));
-    ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; place(ag); heading(ag, ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz, dt, 6); const turn = Math.cos(ag.latPh) * 0.17 * ag.vel * 0.1; ag.roll += (turn * 2.2 - ag.roll) * (1 - Math.exp(-dt * 5)); ag.spd = ag.vel;
+    const inPark = !tube && r.grade === 'park' && T.park && T.park.active, tl = inPark ? T.park.lanes[ag.id % 2 ? 'jump' : 'jib'] + Math.sin(ag.latPh) * 0.25 : Math.sin(ag.latPh) * r.w * wob + (ag.id % 5 - 2) * r.w * 0.05; const px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-dt * 2.4));
+    ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; place(ag); if (inPark) ag.y = T.park.groundY(ag.x, ag.z); heading(ag, ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz, dt, 6); const turn = Math.cos(ag.latPh) * 0.17 * ag.vel * 0.1; ag.roll += (turn * 2.2 - ag.roll) * (1 - Math.exp(-dt * 5)); ag.spd = ag.vel;
     if (!tube && ag.vel > 8 && rnd() < dt * 0.0016 * (1.4 - ag.skill)) { ag.mode = 'fall'; ag.fall = 2.6; ag.pose = 'fall'; ag.actKey = 'fall'; }
     if (tube) ag.spin = (ag.spin || 0) + dt * 0.5 * Math.sin(ag.latPh * 0.7);
   }

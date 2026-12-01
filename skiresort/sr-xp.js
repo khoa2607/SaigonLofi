@@ -63,7 +63,7 @@ export function buildXP(C) {
   function slideStart(ag, kind) {
     const wasRun = (ag.mode === 'ski' || ag.mode === 'fall' || ag.mode === 'tube') && ag.step && ag.step.run; const r = runOf(ag); SL.run = r;
     NP.releaseFromLift(ag); ag.ctrl = true; ag.hid = false; ag.steps = []; ag.step = null; ag.gear = kind; ag.mode = 'ctrl'; ag.vel = 0;
-    const near = r.path.nearest(ag.x, ag.z); let s = wasRun && near.d < r.w ? near.s : 3; const q = r.path.at(clamp(s, 2, r.path.len - 20)), l = Math.hypot(q.dx, q.dz) || 1;
+    const near = r.path.nearest(ag.x, ag.z); let s = wasRun && near.d < r.w ? near.s : 14; /* a fresh start begins below the station pad, on the slope */ const q = r.path.at(clamp(s, 2, r.path.len - 20)), l = Math.hypot(q.dx, q.dz) || 1;
     SL.x = q.x; SL.z = q.z; SL.h = Math.atan2(q.dx / l, q.dz / l); SL.vx = Math.sin(SL.h) * 3; SL.vz = Math.cos(SL.h) * 3; SL.y = Hs(SL.x, SL.z); SL.vy = 0; SL.air = false; SL.dist = 0; SL.falls = 0; SL.safe = { x: SL.x, z: SL.z, h: SL.h }; SL.kind = kind; SL.t = 0; SL.max = 0; SL.st = 0; SL.lastGV = 0;
     ag.x = SL.x; ag.z = SL.z; ag.y = SL.y; ag.yaw = SL.h; ag.pose = kind === 'ski' ? 'ski' : kind === 'board' ? 'board' : 'tube'; ag.povHide = true; ag.spd = 0; ag.sdir = 1; showVM(kind);
     X.look.yaw = 0; X.look.pitch = -0.08; cam.fov = 64;
@@ -85,7 +85,7 @@ export function buildXP(C) {
     // world limits, obstacles
     nx = clamp(nx, T.X0 + 8, T.X1 - 8); nz = clamp(nz, T.Z0 + 8, T.Z1 - 8);
     if (X.collide(nx, nz, 0.6, hit)) { const vn = SL.vx * hit.nx + SL.vz * hit.nz, spd = Math.hypot(SL.vx, SL.vz); nx = hit.x; nz = hit.z; if (spd > 4) { SL.falls++; X.shake = Math.min(1, spd / 12); toast(LANG.cur === 'en' ? 'Crash!' : 'Va chạm!'); } SL.vx = (SL.vx - 1.6 * vn * hit.nx) * 0.25; SL.vz = (SL.vz - 1.6 * vn * hit.nz) * 0.25; }
-    const gy = Hs(nx, nz);
+    const gy = T.park ? T.park.groundY(nx, nz) : Hs(nx, nz);          // snow, or the top of a park feature (kicker, roller, box, rail)
     if (gy < WATER_Y + 0.25 && !W.frozen) { toast(LANG.cur === 'en' ? 'Splash! Back to dry land.' : 'Ùm! Quay lại bờ.'); nx = SL.safe.x; nz = SL.safe.z; SL.h = SL.safe.h; SL.vx = SL.vz = 0; X.shake = 0.6; }
     SL.dist += Math.hypot(nx - SL.x, nz - SL.z); SL.x = nx; SL.z = nz;
     // vertical: follow the ground, take off when it falls away fast, hop on Space

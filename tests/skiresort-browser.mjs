@@ -37,7 +37,7 @@ try {
   if (!ready) throw new Error('did not boot');
   await B.ev('SR.G.asleep = true; ' + STEP);
   const w = await B.ev('({ nx: SR.T.NX, nz: SR.T.NZ, trees: SR.W.treeSpots.length, rocks: SR.W.rockSpots.length, buildings: SR.B.list.length, hotels: SR.B.list.filter(b => b.role === "hotel").length, cafes: SR.B.list.filter(b => b.seats).length, chalets: SR.B.list.filter(b => b.kind === "chalet").length, lifts: Object.keys(SR.LI.lifts), runs: Object.keys(SR.T.runs), cabins: SR.LI.lifts.gA.carriers.length + SR.LI.lifts.gB.carriers.length, hmin: Math.min(...SR.T.H), hmax: Math.max(...SR.T.H), agents: SR.NP.agents.length })');
-  check('world content', w.trees > 2000 && w.rocks > 300 && w.buildings >= 35 && w.hotels === 2 && w.cafes >= 3 && w.lifts.length === 5 && w.runs.length === 6 && w.hmax - w.hmin > 120 && w.agents >= 240, w);
+  check('world content', w.trees > 2000 && w.rocks > 300 && w.buildings >= 35 && w.hotels === 2 && w.cafes >= 3 && w.lifts.length === 5 && w.runs.length >= 12 && w.hmax - w.hmin > 120 && w.agents >= 240, w);
 
   // one terrain truth: the mesh, NPCs, buildings, the backdrop seam and the camera all agree with Hs / Hview
   const tq = await B.ev(`(() => { const T = SR.T, p = T.geo.attributes.position.array; let meshErr = 0;
@@ -51,6 +51,29 @@ try {
     o.t = save.t; o.c = save.c; o.update(0.016);
     return { meshErr, inErr, seam: +seam.toFixed(2), seamMesh: +seamMesh.toFixed(2), npcErr: +npcErr.toFixed(3), npcN, sunk, camBelow }; })()`);
   check('terrain: one ground truth (mesh = grid, Hview = Hs inside, continuous backdrop seam, NPCs/buildings/camera on the ground)', tq.meshErr < 1e-4 && tq.inErr < 1e-6 && tq.seam < 1 && tq.seamMesh < 6 && tq.npcErr < 0.05 && tq.npcN > 10 && tq.sunk === 0 && tq.camBelow === 0, tq);
+
+  // the piste network: a connected route graph with grade-appropriate gradients, lift access, towers clear of pistes
+  const net = await B.ev(`(() => { const P = SR.T.pistes, segs = P.list, N = P.nodes, H = SR.T.Hs, bad = [];
+    for (const s of segs) { if (s.grade === 'tube') continue; if (!N[s.from] || !N[s.to]) bad.push('nodes:' + s.id);
+      const a = s.path.at(0), b = s.path.at(s.path.len); if (Math.hypot(a.x - N[s.from].x, a.z - N[s.from].z) > 3 || Math.hypot(b.x - N[s.to].x, b.z - N[s.to].z) > 3) bad.push('ends:' + s.id);
+      for (let i = 1; i < s.prof.length; i++) if (s.prof[i] > s.prof[i - 1] + 1e-6) { bad.push('rises:' + s.id); break; } }
+    // routes chain end-to-start (a short walk between segments is allowed, e.g. Mid Station -> Eagle Chair)
+    for (const [id, r] of Object.entries(P.routes)) for (let i = 1; i < r.segs.length; i++) { const A = P.segments[r.segs[i - 1]], B = P.segments[r.segs[i]], e = N[A.to], f = N[B.from]; if (Math.hypot(e.x - f.x, e.z - f.z) > 25) bad.push('route:' + id); }
+    // every lift top has a piste leaving it; every node is reachable from the gondola base by lifts + pistes; routes end at a lift bottom
+    const tops = P.lifts.map(l => l.to); for (const t of tops) if (!(P.out[t] || []).length) bad.push('top:' + t);
+    const seen = new Set(['base']), q = ['base']; while (q.length) { const n = q.shift(); const nx = [...(P.out[n] || []).map(id => P.segments[id].to), ...P.lifts.filter(l => l.from === n).map(l => l.to)];
+      for (const w of P.walks) { if (w.from === n) nx.push(w.to); if (w.to === n) nx.push(w.from); } for (const m of nx) if (!seen.has(m)) { seen.add(m); q.push(m); } }
+    for (const s of segs) if (s.from && !seen.has(s.from)) bad.push('unreachable:' + s.id);
+    const bottoms = new Set(P.lifts.map(l => l.from)); for (const [id, r] of Object.entries(P.routes)) if (!bottoms.has(P.segments[r.segs[r.segs.length - 1]].to)) bad.push('end:' + id);
+    // towers
+    let towersOnPiste = 0; for (const L of Object.values(SR.LI.lifts)) for (const p of L.pts) if (p.tower) { const x = L.A[0] + L.ux * p.s, z = L.A[1] + L.uz * p.s, i = Math.round((x - SR.T.X0) / SR.T.STEP), j = Math.round((z - SR.T.Z0) / SR.T.STEP); if (SR.T.M.run[SR.T.idx(i, j)] > 0) towersOnPiste++; }
+    const stats = {}; for (const s of segs) stats[s.id] = { g: s.grade, w: s.w, len: Math.round(s.len), drop: Math.round(s.drop), avg: Math.round(s.avg * 100), max15: Math.round(s.max * 100) };
+    const byGrade = {}; for (const s of segs) (byGrade[s.grade] = byGrade[s.grade] || []).push(s.avg);
+    return { bad, towersOnPiste, nodes: Object.keys(N).length, segs: segs.length, routes: Object.keys(P.routes).length, reach: seen.size, byGrade: Object.fromEntries(Object.entries(byGrade).map(([g, v]) => [g, Math.round(Math.max(...v) * 100)])), stats }; })()`);
+  console.log('     pistes', JSON.stringify(net.stats));
+  check('piste network: segments meet their nodes, never rise, routes chain, every lift top served, all reachable from the base, routes end at lifts', !net.bad.length && net.segs >= 12 && net.routes >= 8, { bad: net.bad, nodes: net.nodes, segs: net.segs, routes: net.routes, reach: net.reach });
+  check('piste gradients by grade (steepest average): green <= 20%, blue <= 30%, red <= 45%, park <= 23%', net.byGrade.green <= 20 && net.byGrade.blue <= 30 && net.byGrade.red <= 45 && net.byGrade.park <= 23, net.byGrade);
+  check('no lift tower stands on a piste', net.towersOnPiste === 0, net.towersOnPiste);
   // meshes/geometry are built once: season, time and weather changes never add geometry
   const cycle = async () => { for (const s of ['spring', 'summer', 'fall', 'winter']) for (const k of ['clear', 'rain', 'snow', 'fog']) { await B.ev(`document.querySelector('[data-season="${s}"]').click(); document.querySelector('[data-wx="${k}"]').click(); __step(400, 0.05); SR.renderer.render(SR.scene, SR.cam)`); } };
   await cycle(); await B.ev('document.querySelector(\'[data-wx="clear"]\').click(); document.querySelector(\'[data-season="winter"]\').click(); __step(300,0.05); SR.renderer.render(SR.scene, SR.cam)'); const geo0 = await B.ev('SR.renderer.info.memory.geometries');
@@ -125,6 +148,16 @@ try {
   // skiing collisions: ski straight into a tree
   const col = await B.ev(`(() => { const a = SR.NP.agents.find(a => !a.hid && a.gear === "ski") || SR.NP.agents.find(a => !a.hid); SR.XP.begin(a, "ski"); const S = SR.XP.SL, tr = SR.W.treeSpots[10]; S.x = tr.x - 3; S.z = tr.z; S.h = Math.PI / 2; S.vx = 12; S.vz = 0; S.y = SR.T.Hs(S.x, S.z); let minSp = 99, hit = false; for (let i = 0; i < 80; i++) { SR.OC.update(0.02); const sp = Math.hypot(S.vx, S.vz); if (S.falls > 0) hit = true; minSp = Math.min(minSp, sp); } SR.XP.end(); return { hit, minSp }; })()`);
   check('ski: trees stop you (collision, camera shake)', col.hit && col.minSp < 6, col);
+
+  // the terrain park is ridable: the medium kicker launches a rider into the air, the rail carries a rider along its top
+  const park = await B.ev(`(() => { const P = SR.T.park, kinds = P.features.map(f => f.kind + (f.size ? ':' + f.size : '')), a = SR.NP.agents.find(a => !a.hid) ;
+    SR.XP.begin(a, "board"); const S = SR.XP.SL, k = P.features.find(f => f.kind === 'kicker' && f.size === 'medium');
+    S.x = k.x - k.fx * 8; S.z = k.z - k.fz * 8; S.h = k.yaw; S.vx = k.fx * 11; S.vz = k.fz * 11; S.y = SR.T.Hs(S.x, S.z); S.air = false; S.vy = 0; S.lastGV = 0;
+    let air = 0, maxH = 0; for (let i = 0; i < 90; i++) { SR.OC.update(0.02); if (S.air) air += 0.02; maxH = Math.max(maxH, S.y - SR.T.Hs(S.x, S.z)); }
+    const r = P.features.find(f => f.kind === 'rail'); S.x = r.x + r.fx * 0.5; S.z = r.z + r.fz * 0.5; S.h = r.yaw; S.vx = r.fx * 6; S.vz = r.fz * 6; S.y = P.groundY(S.x, S.z); S.air = false; S.vy = 0; S.lastGV = 0;
+    let onRail = 0; for (let i = 0; i < 30; i++) { SR.OC.update(0.02); const top = P.surfaceY(S.x, S.z); if (isFinite(top) && Math.abs(S.y - top) < 0.15) onRail++; }
+    SR.XP.end(); return { active: P.active, kinds, air: +air.toFixed(2), maxH: +maxH.toFixed(2), onRail }; })()`);
+  check('terrain park: kickers (small + medium), roller, rails and boxes; the kicker gives real airtime and the rail can be ridden', park.active && park.kinds.includes('kicker:small') && park.kinds.includes('kicker:medium') && park.kinds.includes('rail') && park.kinds.includes('box') && park.air > 0.3 && park.maxH > 0.8 && park.onRail > 5, park);
   // sleeping/exit semantics + escape stack
   const esc = await B.ev(`(() => { const a = SR.NP.agents.find(a => !a.hid); SR.XP.begin(a, "pov"); const k = (c) => dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" })); k(); return { cur: !!SR.XP.cur, dock: !document.getElementById("dock").hidden }; })()`);
   check('Esc leaves an experience first (not the world)', esc.cur === false, esc);

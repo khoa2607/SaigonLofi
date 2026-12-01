@@ -3,6 +3,7 @@
 // Shading: snow and grass use smooth shared normals; steep exposed rock keeps flat facets (per-triangle blend). Seasons only recolour vertices (no rebuild).
 import * as THREE from 'three';
 import { fbm, ridged, smooth, smax, clamp, lerp, hash2, vnoise, spline, Path } from './sr-util.js';
+import { buildPistes, buildPark } from './sr-pistes.js';
 
 export const X0 = -240, Z0 = -260, STEP = 3, NX = 161, NZ = 161, X1 = X0 + (NX - 1) * STEP, Z1 = Z0 + (NZ - 1) * STEP;
 export const WATER_Y = 2.6;
@@ -39,6 +40,8 @@ export const LAYOUT = {
     viewW: [[-40, 40], [-70, 20], [-100, -6], [-112, -22]],
     forest: [[-62, 106], [-92, 112], [-120, 96], [-136, 70], [-120, 40]],
     summitWalk: [[6, -150], [12, -156], [14, -160]],
+    meadowWalk: [[-40, 40], [-50, 46], [-58, 52], [-64, 56]],            // gondola base -> Meadow Chair (beginner slope)
+    parkWalk: [[0, 60], [14, 52], [24, 46], [30, 30], [34, 18]],         // plaza -> ski school -> Park Chair
   },
   bike: [[-24, -46], [6, -36], [32, -22], [24, 0], [10, 20], [26, 46], [14, 66]],
   bike2: [[-24, -46], [-40, -60], [-24, -80], [12, -66], [30, -42]],
@@ -88,7 +91,8 @@ function ridgeSum(x, z, S, m) {
     const w = lerp(a[3], b[3], t), d = Math.hypot(x - px, z - pz);
     if (d > w * 5) continue;
     const hc = lerp(a[2], b[2], t), e = lerp(a[4], b[4], t);
-    m = smax(m, hc * Math.exp(-Math.pow(d / w, e)), 8);
+    const v = hc * Math.exp(-Math.pow(d / w, e)); if (v < 0.5) continue;
+    m = smax(m, v, 8 * smooth(0.5, 20, v));       // blend radius shrinks with the contribution: tails add nothing, so no step where they are cut off
   }
   return m;
 }
@@ -144,7 +148,7 @@ export function padList() {
   P.push({ x: L.carpet.bottom[0], z: L.carpet.bottom[1], r: 8 }, { x: L.carpet.top[0], z: L.carpet.top[1], r: 6 }, { x: L.camp.x, z: L.camp.z, r: 9 });
   for (const p of L.picnic) P.push({ x: p.x, z: p.z, r: 6 }); for (const v of L.viewpoints) P.push({ x: v.x, z: v.z, r: 5 }); return P;
 }
-export function buildTerrain() {
+export function buildTerrain(opts = {}) {
   const n = NX * NZ, H = new Float32Array(n), M = { tube: new Float32Array(n), run: new Float32Array(n), path: new Float32Array(n), water: new Float32Array(n), village: new Float32Array(n), river: new Float32Array(n) };
   const idx = (i, j) => j * NX + i;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) H[idx(i, j)] = baseHeight(X0 + i * STEP, Z0 + j * STEP);
@@ -161,24 +165,15 @@ export function buildTerrain() {
     const lw = 1 - smooth(Lk.r * 0.65, Lk.r * 1.25, d); if (lw > 0) { const bed = WATER_Y - 3.2 + (1 - smooth(0, Lk.r, d)) * -3; H[k] = lerp(H[k], Math.min(H[k], WATER_Y + 4 - smooth(0, Lk.r, d) * 3), lw * 0.4); H[k] = lerp(H[k], bed, smooth(0.0, 0.7, lw) * (1 - smooth(Lk.r * 0.3, Lk.r * 1.0, d))); if (d < Lk.r) M.water[k] = 1; }
     const q = rp.nearest(x, z); if (q.d < 14) { const rw = 1 - smooth(3.5, 12, q.d); const lvl = Math.max(WATER_Y + 0.3, hAt0(rp.at(q.s).x, rp.at(q.s).z) - 1.6); H[k] = lerp(H[k], Math.min(H[k], lvl - 1.4), rw * 0.9); if (q.d < 5.2) M.river[k] = 1; }
   }
-  // ski runs: a draped centre line with a smoothed profile, carved flat across with soft banks
-  const runs = {};
-  for (const [id, r] of Object.entries(LAYOUT.runs)) {
-    const pl = spline(r.pts, 10), path = new Path(pl), hs = pl.map(p => hAt0(p[0], p[1]));
-    const sm = hs.map((_, i) => { let s = 0, c = 0; for (let k = -6; k <= 6; k++) { const q = hs[clamp(i + k, 0, hs.length - 1)]; s += q; c++; } return s / c; });
-    runs[id] = { id, ...r, path, prof: sm };
-    const wd = r.w * 0.5;
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-      const x = X0 + i * STEP, z = Z0 + j * STEP; let bx0 = 1e9; for (const p of r.pts) bx0 = Math.min(bx0, Math.abs(p[0] - x) + Math.abs(p[1] - z));
-      if (bx0 > 140) continue; const q = path.nearest(x, z); if (q.d > wd + 9) continue;
-      const si = clamp(Math.round(q.s / (path.len / (pl.length - 1))), 0, pl.length - 1), tgt = sm[si] - 0.2, w = 1 - smooth(wd * 0.8, wd + 8, q.d), k = idx(i, j);
-      H[k] = lerp(H[k], tgt + (q.d > wd ? (q.d - wd) * 0.25 : 0), w); if (q.d < wd + 0.5) { M.run[k] = Math.max(M.run[k], 1); if (r.grade === 'tube') M.tube[k] = 1; }
-    }
-  }
-
-  // building and station pads: flatten a soft disc to the local height so stations, camps and viewpoints sit on level ground
+  // building and station pads (first: pistes start and end at their stations' real height): flatten a soft disc to the local height
   const PADS = padList();
   for (const p of PADS) { const cy = hAt0(p.x, p.z) + (p.dy || 0), r = p.r; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * STEP, z = Z0 + j * STEP, d = Math.hypot(x - p.x, z - p.z); if (d > r * 1.9) continue; const w = 1 - smooth(r * 0.75, r * 1.9, d); H[idx(i, j)] = lerp(H[idx(i, j)], cy, w); if (d < r * 0.9) M.path[idx(i, j)] = 1; } }
+
+  // the piste network (sr-pistes.js): routed over this terrain, carved in, recorded as a route graph; segments double as T.runs
+  const liftLines = [[LAYOUT.gondola.bottom, LAYOUT.gondola.mid], [LAYOUT.gondola.mid, LAYOUT.gondola.top], ...Object.values(LAYOUT.chairs).map(c => [c.bottom, c.top]), [LAYOUT.carpet.bottom, LAYOUT.carpet.top]].map(([a, b]) => ({ a, b }));
+  const H0 = H.slice();                                                       // the ground before the pistes: graded banks are coloured like it
+  const pistes = opts.noRuns ? null : buildPistes({ H, M, NX, NZ, X0, Z0, STEP, idx, lifts: liftLines, pads: padList() });
+  const runs = pistes ? pistes.segments : {};
   // the grid is final: sampling helpers
   const Hs = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return lerp(lerp(H[idx(i, j)], H[idx(i + 1, j)], u), lerp(H[idx(i, j + 1)], H[idx(i + 1, j + 1)], u), v); };
   const normalAt = (x, z, out) => { const e = 1.5, dx = Hs(x + e, z) - Hs(x - e, z), dz = Hs(x, z + e) - Hs(x, z - e); const l = Math.hypot(dx, 2 * e, dz); out = out || { x: 0, y: 0, z: 0 }; out.x = -dx / l; out.y = 2 * e / l; out.z = -dz / l; return out; };
@@ -198,12 +193,16 @@ export function buildTerrain() {
     VN[k * 3] = -dx / l; VN[k * 3 + 1] = 2 * STEP / l; VN[k * 3 + 2] = -dz / l; vt.slope[k] = 1 - VN[k * 3 + 1];
     let s = 0; for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, 2], [-2, 2], [2, -2]]) s += Hg(i + a, j + b);
     vt.conc[k] = s / 8 - H[k];                                     // > 0 in hollows and gullies, < 0 on ridges and knolls
+    const cv = M.carve ? M.carve[k] : 0;
+    if (cv > 0) { const H0g = (a, b) => H0[idx(clamp(a, 0, NX - 1), clamp(b, 0, NZ - 1))], ax = H0g(i + 1, j) - H0g(i - 1, j), az = H0g(i, j + 1) - H0g(i, j - 1);
+      let s0 = 0; for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, 2], [-2, 2], [2, -2]]) s0 += H0g(i + a, j + b);
+      vt.slope[k] = lerp(vt.slope[k], 1 - 2 * STEP / Math.hypot(ax, 2 * STEP, az), cv); vt.conc[k] = lerp(vt.conc[k], s0 / 8 - H0[k], cv); }
     const x = X0 + i * STEP, z = Z0 + j * STEP; vt.nn[k] = fbm(x / 14, z / 14, 31, 2); vt.nn2[k] = fbm(x / 6 + 5, z / 6, 33, 2); vt.hv[k] = hash2(i, j, 77);
   }
 
   // ---- the mesh: non-indexed triangles (so rock can keep its facets) whose normals and colours blend between the smooth
   // per-vertex values and the flat per-face values by a per-triangle "facet" weight: ~0 on snow, grass and pistes, ~1 on steep rock.
-  const ntri = (NX - 1) * (NZ - 1) * 2, pos = new Float32Array(ntri * 9), col = new Float32Array(ntri * 9), nor = new Float32Array(ntri * 9), fno = new Float32Array(ntri * 9), fac = new Float32Array(ntri * 3);
+  const ntri = (NX - 1) * (NZ - 1) * 2, pos = new Float32Array(ntri * 9), col = new Float32Array(ntri * 9), nor = new Float32Array(ntri * 9), fno = new Float32Array(ntri * 9), fac = new Float32Array(ntri * 3), pst = new Float32Array(ntri * 12), PS = pistes && pistes.pst;
   const tc = { vi: new Uint32Array(ntri * 3), fv: new Uint32Array(ntri * 3), facet: new Float32Array(ntri), noise: new Float32Array(ntri) };
   // the big facet a point belongs to: 2 x 2 cell blocks split along a diagonal that alternates per block
   const bigFacet = (cx, cz) => {
@@ -223,18 +222,20 @@ export function buildTerrain() {
       const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cz = (P[0][2] + P[1][2] + P[2][2]) / 3, BF = bigFacet(cx, cz), Q = [vp(BF[0]), vp(BF[1]), vp(BF[2])];
       const ex = Q[1][0] - Q[0][0], ey = Q[1][1] - Q[0][1], ez = Q[1][2] - Q[0][2], fx = Q[2][0] - Q[0][0], fy = Q[2][1] - Q[0][1], fz = Q[2][2] - Q[0][2];
       let nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-      const noise = hash2(BF[0], BF[3], 3); tc.fv[t * 3] = BF[0]; tc.fv[t * 3 + 1] = BF[1]; tc.fv[t * 3 + 2] = BF[2]; let groomed = 0; for (const k of tri) groomed = Math.max(groomed, M.run[k], M.village[k] > 0.5 ? 1 : 0, M.path[k]);
+      const noise = hash2(BF[0], BF[3], 3); tc.fv[t * 3] = BF[0]; tc.fv[t * 3 + 1] = BF[1]; tc.fv[t * 3 + 2] = BF[2]; let groomed = 0; for (const k of tri) groomed = Math.max(groomed, M.run[k], M.village[k] > 0.5 ? 1 : 0, M.path[k], M.carve ? M.carve[k] : 0);
       const f = clamp(smooth(0.4, 0.62, 1 - ny + (noise - 0.5) * 0.08) * (1 - groomed), 0, 1);
       tc.facet[t] = f; tc.noise[t] = noise;
       for (let v = 0; v < 3; v++) {
         const k = tri[v], o = t * 9 + v * 3; tc.vi[t * 3 + v] = k; pos[o] = P[v][0]; pos[o + 1] = P[v][1]; pos[o + 2] = P[v][2];
-        nor[o] = VN[k * 3]; nor[o + 1] = VN[k * 3 + 1]; nor[o + 2] = VN[k * 3 + 2]; fno[o] = nx; fno[o + 1] = ny; fno[o + 2] = nz; fac[t * 3 + v] = f;
+        nor[o] = VN[k * 3]; nor[o + 1] = VN[k * 3 + 1]; nor[o + 2] = VN[k * 3 + 2]; fno[o] = nx; fno[o + 1] = ny; fno[o + 2] = nz; fac[t * 3 + v] = f; if (PS) { const q4 = (t * 3 + v) * 4; pst[q4] = PS.mask[k]; pst[q4 + 1] = PS.s[k]; pst[q4 + 2] = PS.l[k]; pst[q4 + 3] = PS.grade[k]; }
       }
       t++;
     }
   }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('fnormal', new THREE.BufferAttribute(fno, 3)); geo.setAttribute('facet', new THREE.BufferAttribute(fac, 1)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere(); geo.computeBoundingBox();
-  return { H, M, Hs, Hview, normalAt, idx, geo, tc, vt, ntri, vcol: new Float32Array(n * 3), runs, riverPath: rp, X0, Z0, X1, Z1, STEP, NX, NZ };
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('fnormal', new THREE.BufferAttribute(fno, 3)); geo.setAttribute('facet', new THREE.BufferAttribute(fac, 1)); geo.setAttribute('pst', new THREE.BufferAttribute(pst, 4)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere(); geo.computeBoundingBox();
+  const T = { H, M, Hs, Hview, normalAt, idx, geo, tc, vt, ntri, vcol: new Float32Array(n * 3), runs, pistes, riverPath: rp, X0, Z0, X1, Z1, STEP, NX, NZ };
+  T.park = buildPark(T);
+  return T;
 }
 
 // the backdrop beyond the grid: the edge height carries outwards and fades into the analytic mountain within ~70 m,
@@ -285,7 +286,7 @@ export function groundColor(out, g, season, sl) {
   if (h > 96) cover = Math.max(cover, 0.95 - steepShed * 0.8);
   if (cover > 0) { tmp3.copy(PAL.snow).lerp(PAL.snowShade, clamp(0.25 + (g.nn2 - 0.5) * 0.5 + clamp(conc, 0, 3) * 0.1, 0, 1)); out.lerp(tmp3, clamp(cover, 0, 1)); }
   // groomed runs and shorelines
-  if (g.run > 0.34) { if (season === 'winter' || h > sl + 4 || (season === 'spring' && g.tube > 0.3)) out.lerp(PAL.run.winter, 0.9); else out.lerp(PAL.run.other[g.hv > 0.5 ? 0 : 1], 0.8); }
+  if (g.run > 0.34) { if (season === 'winter' || h > sl + 4 || (season === 'spring' && g.tube > 0.3)) out.lerp(PAL.snow, 0.9); else out.lerp(PAL.run.other[g.hv > 0.5 ? 0 : 1], 0.16 * (1 - rockAmt)); }
   const shore = season === 'winter' ? PAL.snowShade : PAL.sand;
   if (g.water > 0.34 || g.river > 0.34) { if (h < WATER_Y + 0.5) { out.copy(shore); if (season !== 'winter') out.lerp(PAL.mud, 0.25 + g.hv * 0.3); } }
   if (h < WATER_Y + 1.1 && h > WATER_Y - 6 && (g.water > 0 || g.river > 0)) out.lerp(shore, 0.6);
@@ -294,7 +295,7 @@ export function groundColor(out, g, season, sl) {
   return out;
 }
 
-const G = { h: 0, slope: 0, conc: 0, nn: 0, nn2: 0, hv: 0, run: 0, tube: 0, water: 0, river: 0, village: 0, forest: 0 }, tmp = new THREE.Color(), tri = new THREE.Color();
+const G = { h: 0, slope: 0, conc: 0, nn: 0, nn2: 0, hv: 0, run: 0, tube: 0, water: 0, river: 0, village: 0, forest: 0, carve: 0 }, tmp = new THREE.Color(), tri = new THREE.Color();
 export function recolor(T, season, snowAdd, out) {
   const sl = snowLineFor(season, snowAdd), vt = T.vt, M = T.M, VC = T.vcol, n = T.NX * T.NZ;
   for (let k = 0; k < n; k++) {
@@ -322,17 +323,39 @@ export function waterY() { return WATER_Y; }
 //  * cool shadows: the ambient (sky) light reaching shaded snow is tinted blue, as on real snow; sunlit snow stays warm white
 //  * sparkle: sparse glints on sunlit snow near the camera that twinkle as the view moves (never at night, in overcast or far away)
 export function terrainMaterial(opts = {}) {
-  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 } };
+  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 }, uPiste: { value: 1 } };   // uPiste: how groomed the pistes look (season)
   const { facets, ...mo } = opts, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\n#ifdef SR_FACETS\nattribute vec3 fnormal; attribute float facet;\n#endif')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\n#ifdef SR_FACETS\nattribute vec3 fnormal; attribute float facet; attribute vec4 pst; varying vec4 vPst;\n#endif')
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 #ifdef SR_FACETS
   { float sw = smoothstep(0.42, 0.7, min(color.r, min(color.g, color.b))); objectNormal = normalize(mix(objectNormal, fnormal, facet * (1.0 - 0.9 * sw))); }
 #endif`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark;\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef SR_FACETS\nvPst = pst;\n#endif');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark; uniform float uPiste;\n#ifdef SR_FACETS\nvarying vec4 vPst;\n#endif\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float srPiste = 0.0; vec3 srTint = vec3(1.0);
+#ifdef SR_FACETS
+  if (vPst.x > 0.01 && uPiste > 0.0) {
+    float sn = smoothstep(0.42, 0.7, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
+    float dd = length(cameraPosition - vWP);
+    float wob = sin(vWP.x * 0.37 + sin(vWP.z * 0.23) * 2.0) * 0.5 + sin(vWP.z * 0.53 + vWP.x * 0.11) * 0.5;
+    float m = smoothstep(0.3, 0.8, vPst.x + wob * 0.16) * sn * uPiste;                       // soft, slightly ragged powder edge
+    float berm = smoothstep(0.02, 0.22, vPst.x + wob * 0.16) * (1.0 - smoothstep(0.22, 0.42, vPst.x + wob * 0.16)) * sn;   // shade of the berm just outside
+    float cord = 0.5 + 0.5 * cos(vPst.z * 10.47);                                   // corduroy ridges (0.6 m) along the direction of travel
+    float tr = 0.0;
+    for (int k = 0; k < 4; k++) { float fk = float(k); float c = (fk - 1.5) * 2.4 + sin(vPst.y / (8.0 + fk * 3.0) + fk * 1.7) * (1.1 + fk * 0.35); float d = abs(abs(vPst.z - c) - 0.11); tr += 1.0 - smoothstep(0.025, 0.06, d); }
+    float fc = 1.0 - smoothstep(14.0, 60.0, dd), ft = 1.0 - smoothstep(8.0, 40.0, dd);
+    float band = (1.0 - abs(m - 0.5) * 2.0) * sn;                                    // the powder berm along the edge, a touch brighter
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.9, 0.918, 0.95) * (1.0 + 0.035 * (cord - 0.5) * fc) * (1.0 - 0.06 * min(tr, 1.0) * ft), m) * (1.0 + 0.05 * band) * (1.0 - 0.06 * berm);
+    srPiste = m;
+    // grade tint, faint close up and clearer from the overview (green / blue / red / black / park), so the network reads from above
+    float gc = floor(vPst.w + 0.5), far = smoothstep(60.0, 260.0, dd);
+    vec3 gt = gc < 0.5 ? vec3(1.0) : gc < 1.5 ? vec3(0.86, 1.0, 0.88) : gc < 2.5 ? vec3(0.84, 0.92, 1.08) : gc < 3.5 ? vec3(1.08, 0.86, 0.86) : gc < 4.5 ? vec3(0.78, 0.79, 0.84) : gc < 5.5 ? vec3(1.08, 0.94, 0.8) : vec3(1.04, 1.0, 0.86);
+    srTint = mix(vec3(1.0), gt, 0.2 + 0.45 * far);
+  }
+#endif`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   { float snowW = smoothstep(0.55, 0.82, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
     reflectedLight.indirectDiffuse *= mix(vec3(1.0), uCool, snowW);
@@ -340,8 +363,11 @@ export function terrainMaterial(opts = {}) {
     vec3 cell = floor(vWP * 3.0); vec3 vd = normalize(cameraPosition - vWP);
     float tw = srH(cell + floor(vd * 9.0));
     float dist = length(cameraPosition - vWP);
-    float sp = step(0.992, tw) * snowW * smoothstep(0.35, 0.9, direct) * (1.0 - smoothstep(25.0, 95.0, dist)) * uSpark;
-    reflectedLight.directDiffuse += vec3(sp * 0.55); }`);
+    float sp = step(0.992, tw) * (1.0 - srPiste * 0.85) * snowW * smoothstep(0.35, 0.9, direct) * (1.0 - smoothstep(25.0, 95.0, dist)) * uSpark;
+    reflectedLight.directDiffuse += vec3(sp * 0.55); }`)
+      // soft highlight shoulder: sunlit snow eases towards white instead of clipping, so groomed pistes and snow relief stay readable
+      .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
+        'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;\n  outgoingLight = mix(outgoingLight, 0.8 + 0.2 * (1.0 - exp(-(outgoingLight - 0.8) / 0.2)), step(0.8, outgoingLight));\n  outgoingLight *= mix(vec3(1.0), vec3(0.91, 0.925, 0.955) * srTint, srPiste);   // groomed tone on the final colour: readable even in bright sun');
   };
   if (facets !== false) m.defines = { SR_FACETS: '' };
   m.userData.U = U; m.customProgramCacheKey = () => 'sr-terrain' + (facets !== false ? 'F' : '');
