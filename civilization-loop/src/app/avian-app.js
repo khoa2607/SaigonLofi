@@ -53,19 +53,19 @@ function modal(html, buttons) {
     for (const [label, val, cls] of buttons) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = () => { m.classList.add('hidden'); res(val); }; row.appendChild(b); }
     m.classList.remove('hidden'); row.lastChild?.focus(); });
 }
-async function newWorld() {
-  const seedIn = parseInt($('seed').value, 10), seed = Number.isFinite(seedIn) ? seedIn : (Math.random() * 1e6) | 0, next = app.speciesFor(seed);
-  const cur = mode === 'living' ? `<p>Your current world — the ${esc(S.civ.name)} (${esc(S.P.species.name)}), ${esc(plateauOf().label)}, ${Math.floor(S.civ.t / 12).toLocaleString('en-US')} years old — will be replaced. The last save stays in the browser as a backup until the next autosave.</p>` : '<p>Your saved world is not open right now; starting a new world will replace it.</p>';
-  const ok = await modal(`<h3>Start a new world?</h3>${cur}<p class="dim">New world seed: <b>${seed}</b></p>`, [['Cancel', false], ['Start a new world', true, 'warn']]);
-  if (!ok) return;
-  if (next.id !== 'avian') { await app.switchTo(seed); return; }   // the seed selects another species: that experience starts in a fresh page load
+// New World (owner decision 2026-11-30): the civilization is chosen on the shared screen (src/app/newworld.js); when the Crested Teal is chosen it is created here.
+function worldNotice() {
+  return mode === 'living' ? `<p>Your current world — the ${esc(S.civ.name)} (${esc(S.P.species.name)}), ${esc(plateauOf().label)}, ${Math.floor(S.civ.t / 12).toLocaleString('en-US')} years old — will be replaced. The last save stays in the browser as a backup until the next autosave.</p>` : '<p>Your saved world is not open right now; starting a new world will replace it.</p>';
+}
+async function createWorld(seed) {
   speed = 1; begin(createCivWorld(seed, 'arboreal'), null); app.seed = seed; app.species = 'avian'; await app.record('avian', seed); await save('new world'); toast(`A flock of ${S.P.species.name} settles in the woodland.`, 'A new world begins');
 }
+async function newWorld() { const { newWorldFlow } = await import('./newworld.js'); return newWorldFlow(); }
 
 // ---- boot: a URL preview, a world requested by the shell, or the saved world
 async function boot() {
   try { store = openCivStore(await app.db(), CODEC); } catch (e) { store = null; setSaveState('error', `IndexedDB unavailable: ${e.message}`); }
-  window.CL = { species: 'avian', get S() { return S; }, R: null, step: n => stepCivWorld(S, n), setSpeed, get speed() { return speed; }, hash: () => civHash(S), get mode() { return mode; }, save, get saveState() { return saveState; }, get store() { return store; }, newWorldConfirm: newWorld, frame: () => R.home(), overview: () => R.overview(), rate: () => SPEEDS[speed] || 0 };
+  window.CL = { species: 'avian', createWorld, worldNotice, get S() { return S; }, R: null, step: n => stepCivWorld(S, n), setSpeed, get speed() { return speed; }, hash: () => civHash(S), get mode() { return mode; }, save, get saveState() { return saveState; }, get store() { return store; }, newWorldConfirm: newWorld, frame: () => R.home(), overview: () => R.overview(), rate: () => SPEEDS[speed] || 0 };
   const seedQ = q.has('seed') ? (+q.get('seed') | 0) : null;
   if (app.preview) { begin(createCivWorld(seedQ ?? 7, 'arboreal'), null); mode = 'preview'; const warp = +(q.get('warp') || 0); if (warp) stepCivWorld(S, 12 * warp); chronSeen = S.civ.chronicle.length; R.home(); }
   else if (app.fresh) { begin(createCivWorld(app.seed ?? ((Math.random() * 1e6) | 0), 'arboreal'), null); await app.clearFresh(); await save('new world'); toast(`A flock of ${S.P.species.name} settles in the woodland.`, 'A new world begins'); }

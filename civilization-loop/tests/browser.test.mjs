@@ -191,7 +191,7 @@ try {
   const dlg = await p.evaluate(() => ({ open: !document.getElementById('modal').classList.contains('hidden'), text: document.getElementById('modal').textContent }));
   await p.click('#modal .btns button:first-child'); await p.waitForTimeout(300); const cancelled = await snap();
   check('new world: asks for confirmation; Cancel keeps the current civilization', dlg.open && /Start a new world\?/.test(dlg.text) && cancelled.hash === keep.hash, { dlg: dlg.text.slice(0, 120) });
-  await p.click('#bNew'); await p.waitForTimeout(300); await p.click('#modal .btns button.warn'); await p.waitForTimeout(1500);
+  await p.click('#bNew'); await p.waitForTimeout(300); await p.click('#modal [data-civ="human"]'); await p.click('#modal .btns button.warn'); await p.waitForTimeout(1500);   // New World asks for the civilization first (owner decision 2026-11-30)
   const fresh = await snap(); const backup = await p.evaluate(async () => { const r = await CL.store.get('backup'); return r && r.check; });
   check('new world: confirming starts a new world and keeps the previous one as the backup', fresh.hash !== keep.hash && fresh.t < 12 && backup === keep.hash, { fresh: fresh.t, backup, keep: keep.hash });
   // a damaged save is kept aside (never deleted) and the previous good save is restored, with a notice

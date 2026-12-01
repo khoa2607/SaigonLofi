@@ -13,7 +13,7 @@ A standalone, browser-based, isometric pixel-art **civilization simulation that 
 - Before any commit, `git status` must show changes only under `civilization-loop/`. If the working directory is ambiguous, stop and ask.
 
 ## 3. Hard product constraints
-- Observer only. Exactly one civilization species per world, chosen from the seed, never re-rolled. No wildlife, no ecosystem (the `src/evo/` harness is historical, not product). Previous civilizations are inert history. One application, one interface (`index.html` → `src/app/shell.js`); no species menu, second page, framework or build step.
+- Observer only. Exactly one civilization species per world, chosen by the user on the New World screen (SC-17a; civilizations listed in `src/species/registry.js`) or from the seed on a first visit, never re-rolled. No wildlife, no ecosystem (the `src/evo/` harness is historical, not product). Previous civilizations are inert history. One application, one interface (`index.html` → `src/app/shell.js`); no second page, framework or build step (the only species choice is the New World screen).
 - Progression is earned (advances, plateaus, axes), never forced; worlds may stagnate or collapse. Species-specific mechanics live in `src/species/` profiles, never in `src/core/`.
 - Legacy Human M1–M4 engine (`src/sim.js`, `src/main.js`, `src/store.js`) stays runnable; legacy saves are never converted or overwritten; edit legacy files only for owner-approved fixes.
 

@@ -110,6 +110,21 @@
   #ytbox { position: fixed; left: 12px; bottom: 66px; z-index: 5; background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 3px 0 var(--ink); padding: 5px; }
   #ytbox .bar2 { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--soft); padding: 0 2px 4px; }
   #ytplayer, #ytbox iframe { display: block; width: 200px; height: 200px; border: 0; background: #1c1a18; }
+  /* New World: the civilization selection screen (src/app/newworld.js) */
+  #modal .box.nw { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }   /* viewport units: inside the #modal grid a percentage would resolve against the box's own track */
+  .civgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin: 10px 0 8px; }
+  .civcard { min-width: 0; width: 100%; white-space: normal; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 8px 8px 10px; background: var(--paper-hi); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 -3px 0 #e2d6b8, 0 3px 0 var(--ink); cursor: pointer; font: inherit; }
+  .civcard:hover:not([disabled]) { background: #fffaf0; } .civcard:active:not([disabled]) { transform: translateY(2px); box-shadow: inset 0 -3px 0 #e2d6b8, 0 1px 0 var(--ink); }
+  .civcard[aria-pressed="true"] { border-color: var(--civ); box-shadow: 0 0 0 3px var(--civ), 0 3px 0 var(--ink); background: #fffaf0; }
+  .civcard[disabled] { cursor: not-allowed; opacity: .55; filter: grayscale(.8); }
+  .civart { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 120 / 72; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 3px; background: #10141c; }
+  .civhead { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; } .civtitle { font-size: 18px; font-weight: 800; } .civhead small { color: var(--soft); font-size: 12px; }
+  .civstatus { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 10px; border: 2px solid var(--ink); }
+  .civstatus.s-available { background: #cfe8c4; } .civstatus.s-locked { background: #e6dcc8; } .civstatus.s-coming-soon { background: #e0d8f0; }
+  .civblurb { font-size: 13px; line-height: 1.35; } .civstages { display: flex; flex-wrap: wrap; gap: 4px; } .civstages i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--soft); background: rgba(31, 36, 48, .07); border-radius: 3px; padding: 0 5px; }
+  .nwseed { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--soft); } .nwseed input { width: 120px; height: 32px; padding: 0 8px; font: inherit; font-weight: 700; color: var(--ink); background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; -webkit-user-select: text; user-select: text; }
+  #modal button:disabled { opacity: .5; cursor: not-allowed; }
+  @media (max-width: 560px) { .civgrid { grid-template-columns: minmax(0, 1fr); gap: 9px; } .civtitle { font-size: 16px; } #modal .box.nw { padding: 10px 11px; } }
   @media (max-width: 760px) { #log { width: calc(100% - 24px); } #dev { display: none; } #inspect { width: calc(100% - 24px); bottom: 66px; } #menu { left: 12px; right: 12px; flex-wrap: wrap; } }
   @media (max-width: 520px) { #hud { min-width: 0; max-width: calc(100% - 24px); padding: 6px 9px 8px; } #hud .row, #civ, #age, #sub { white-space: normal; } .chips { flex-wrap: wrap; column-gap: 9px; row-gap: 0; } #wy, #era { font-size: 14.5px; } #bar { width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; gap: 5px 4px; padding: 5px; } #bar button { min-width: 32px; padding: 0 7px; height: 32px; } #bar .sep { display: none; } #menu, #timeline { bottom: 104px; } }
   @media (prefers-reduced-motion: reduce) { #load, #toast, .bar i { transition: none; } #load .dots i { animation: none; } }

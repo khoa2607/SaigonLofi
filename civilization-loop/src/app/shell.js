@@ -4,8 +4,9 @@
 //   2. a URL preview (?seed=, ?new, ?warp, ?era): the seed decides the species, nothing is saved;
 //   3. the world already saved in this browser: its species is remembered (pointer 'app', or an existing Human save, or an existing Crested Teal save) and is NEVER re-rolled;
 //   4. otherwise a new world: a random seed, the species chosen deterministically from the seed (src/species/playable.js).
-// There is no species menu. Exactly one civilization species lives in a world. The experiences: Human (legacy engine, src/main.js) and Crested Teal (shared core, src/app/avian-app.js).
+// The only species choice in the interface is the New World screen (SC-17a, src/app/newworld.js), which records the chosen species through switchTo. Exactly one civilization species lives in a world. The experiences: Human (legacy engine, src/main.js) and Crested Teal (shared core, src/app/avian-app.js).
 import { PLAYABLE, isPlayable, speciesForSeed, randomSeed } from '../species/playable.js';
+import { civilizationById } from '../species/registry.js';
 import { openAppDb, readPointer, writePointer, legacyWorldExists, hasKey } from './app-store.js';
 
 const q = new URLSearchParams(location.search);
@@ -30,7 +31,8 @@ window.CL_APP = {
   async record(species, seed) { if (d.forced || d.preview) return; try { await writePointer(await this.db(), { species, seed, fresh: false }); } catch (e) { console.warn('could not record the world species', e); } },
   async clearFresh() { this.fresh = false; await this.record(this.species, this.seed); },
   // start a new world of whatever species its seed selects: the page is reloaded so that exactly one experience runs
-  async switchTo(seed) { const sp = speciesForSeed(seed).id; await writePointer(await this.db(), { species: sp, seed, fresh: true }); location.href = location.pathname; },
+  // start a new world of the given species (New World: the user's explicit choice; without one, the species its seed selects); the page reloads so that exactly one
+  // experience runs. Inside the Lofi Worlds gallery frame the reload keeps ?embed=1, so the world keeps driving the gallery's shared music.
+  async switchTo(seed, species) { const sp = species && isPlayable(species) ? species : speciesForSeed(seed).id; await writePointer(await this.db(), { species: sp, seed, fresh: true }); location.href = location.pathname + (q.get('embed') === '1' ? '?embed=1' : ''); },
 };
-if (d.species === 'human') { await import('../main.js'); if (window.CL) window.CL.species = 'human'; }
-else await import('./avian-app.js');
+await civilizationById(d.species).load(); if (window.CL && !window.CL.species) window.CL.species = d.species;   // the experience of this world's civilization (registry)

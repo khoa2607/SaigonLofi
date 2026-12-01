@@ -63,15 +63,16 @@ function modal(html, buttons) {
     m.classList.remove('hidden'); row.lastChild?.focus();
   });
 }
-async function newWorld() {
-  const s = summary(S), seedIn = parseInt($('seed').value, 10), seed = Number.isFinite(seedIn) ? seedIn : (Math.random() * 1e6) | 0;
-  const cur = mode === 'living' ? `<p>Your current world — the ${s.civName} (civilization ${ROMAN[s.civ] || s.civ}), ${S.civ.status === 'gap' ? 'an abandoned valley' : `${ERAS[s.era].name}, ${s.civAge.toLocaleString('en-US')} years old`} — will be replaced. The last save stays in the browser as a backup until the next autosave.</p>` : '<p>Your saved world is not open right now; starting a new world will replace it.</p>';
-  const ok = await modal(`<h3>Start a new world?</h3>${cur}<p class="dim">New world seed: <b>${seed}</b></p>`, [['Cancel', false], ['Start a new world', true, 'warn']]);
-  if (!ok) return;
-  if (window.CL_APP && window.CL_APP.speciesFor(seed).id !== 'human') { await window.CL_APP.switchTo(seed); return; }   // the seed selects another civilization species: that experience starts in a fresh page load
+// New World (owner decision 2026-11-30): the civilization is chosen on the shared screen (src/app/newworld.js); when Human is chosen it is created here.
+function worldNotice() {
+  const s = summary(S);
+  return mode === 'living' ? `<p>Your current world — the ${s.civName} (civilization ${ROMAN[s.civ] || s.civ}), ${S.civ.status === 'gap' ? 'an abandoned valley' : `${ERAS[s.era].name}, ${s.civAge.toLocaleString('en-US')} years old`} — will be replaced. The last save stays in the browser as a backup until the next autosave.</p>` : '<p>Your saved world is not open right now; starting a new world will replace it.</p>';
+}
+async function createWorld(seed) {
   speed = 1; startLiving(createSim(seed), null); if (window.CL_APP) { window.CL_APP.species = 'human'; window.CL_APP.seed = seed; window.CL_APP.record('human', seed); } R.sel = null; $('inspect').classList.add('hidden');
   await save('new world'); toast(`The ${S.civ.name} shelter in a cave above the river.`, 'A new world begins');
 }
+async function newWorld() { const { newWorldFlow } = await import('./app/newworld.js'); return newWorldFlow(); }
 
 // ---- boot: a requested stage, a URL preview, or the saved world (or a new one when there is none)
 const reqSeed = q.get('seed') !== null ? +q.get('seed') : null, reqEra = q.get('era') !== null ? clampI(+q.get('era') - 1, 0, 6) : null;
@@ -230,6 +231,6 @@ function loop(now) {
   if (mode === 'living' && now - lastSave > AUTOSAVE_MS && (dirty || now - lastSave > AUTOSAVE_MS * 4)) { lastSave = now; save('autosave'); }
   requestAnimationFrame(loop);
 }
-window.CL = { get S() { return S; }, R, step, summary, setSpeed, get speed() { return speed; }, runYears: y => runYears(S, y), serialize, deserialize, validate, showcase, N, frame, overview,
+window.CL = { createWorld, worldNotice, get S() { return S; }, R, step, summary, setSpeed, get speed() { return speed; }, runYears: y => runYears(S, y), serialize, deserialize, validate, showcase, N, frame, overview,
   get mode() { return mode; }, save, diag, hash: () => stateHash(S), get saveState() { return saveState; }, get store() { return store; }, newWorldConfirm: newWorld, backToSaved, celebrate: k => R.celebrate(S, k) };
 boot();

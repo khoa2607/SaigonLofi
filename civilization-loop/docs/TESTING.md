@@ -19,6 +19,7 @@ Counts are PASS lines (including the summary line) observed at the last recorded
 | `node tests/a1.test.mjs` | Avian A1 | 10 |
 | `node tests/a2.test.mjs` | Avian A2 Crown Metropolis: hubs, districts, bridges, landmarks, determinism, saves, core stays species-free | 34 |
 | `node tests/a3.test.mjs` | Avian A3 (neon tier plateaus asserted by id): lumen economy and its gating, new plateaus and their variation between seeds, mesh spans, monuments, determinism, saves (incl. pre-A3), core stays free of A3 names | 31 |
+| `node tests/registry.test.mjs` | Civilization registry (SC-17a): Human and Avian entries, first-visit pool unchanged (2000 seeds), rules for new entries (no fake playable civilizations), locked / coming soon | 14 |
 | `node tests/a7.test.mjs` | Avian spaceflight inside the aurora metropolis: research/material/energy gating, fleet, determinism, saves, core free of space names | 17 |
 
 ## Browser suites
@@ -31,6 +32,7 @@ Counts are PASS lines (including the summary line) observed at the last recorded
 | `node tests/a7-browser.test.mjs [--shots]` | Spaceflight in the browser: yard/pad/ark exist, camera function unchanged, progressive ark sprite, plasma-flame light seen over 75 s, no launch light with empty stores; shots `docs/screenshots/avian-advanced/spaceflight-*` |
 | `node tests/a8-browser.test.mjs [--shots]` | A8 living city at the unchanged camera: transit system present (lines, trains, carriages, pods, cargo, shuttles, glyph boards), motion between frames, night darker yet full of light, no traffic before the neon grid, 1280x720, fps; shots `docs/screenshots/a8/`. Note: brightness is measured on `freeze` stills (the dev flag also stops the render clock), motion on live paused pages |
 | `node tests/lofi-hub-browser.test.mjs [--shots]` | The Lofi Worlds gallery (repository root): four live worlds, card size, card animation, reduced motion, navigation incl. Human/Avian, the Lofi Worlds button, Escape and the loading card in both experiences, no errors (24 PASS lines); shots `docs/screenshots/lofi-hub/` |
+| `node tests/newworld-browser.test.mjs` | New World civilization choice (SC-17a), checked on the created and saved world: the old cause (menu seed reused), the screen, Back/Escape/outside create nothing, Human and Avian created as chosen, seven repeated New Worlds never overridden by the seed, saved Human and Avian worlds reload as themselves, in-place creation keeps the backup, locked/coming-soon entries greyed, phone layout, `?embed=1` kept, browser Back. Writes no files |
 | `node tests/app-browser.test.mjs [--shots]` | The unified application (seven Avian stages); shots to `docs/screenshots/c1c/` |
 
 ## Human legacy regression
