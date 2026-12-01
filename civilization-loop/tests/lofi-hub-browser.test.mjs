@@ -30,6 +30,14 @@ for (const [w, h] of [[1600, 900], [1280, 720], [390, 844]]) {
   await pg.goto(base); await pg.waitForTimeout(2000); await pg.click('.mcard[data-world="civloop"]'); await pg.waitForURL(/civilization-loop\/index\.html/, { timeout: 8000 }); await pg.waitForTimeout(3500);
   const sp = await pg.evaluate(() => (window.CL_APP && window.CL_APP.species) || (window.CL && window.CL.species) || '?'); check('clicking Civilization Loop opens its application', /civilization-loop\/index\.html/.test(pg.url()) && sp !== '?', { url: pg.url().replace(base, ''), species: sp });
   for (const s of ['human', 'avian']) { await pg.goto(base + `civilization-loop/index.html?species=${s}&seed=3&speed=0`); await pg.waitForTimeout(3500); const got = await pg.evaluate(() => (window.CL_APP && window.CL_APP.species) || (window.CL && window.CL.species)); check(`Civilization Loop still provides the ${s} civilization`, got === s, got); }
+  // the Lofi Worlds chrome (same in both experiences): the loading card is gone once the world draws, the "Lofi Worlds" button and Escape lead back to the gallery
+  for (const s of ['human', 'avian']) {
+    await pg.goto(base + `civilization-loop/index.html?species=${s}&seed=3&speed=0`); await pg.waitForTimeout(3500);
+    const ui = await pg.evaluate(() => { const b = document.getElementById('toMenu'), r = b.getBoundingClientRect(), l = document.getElementById('load'); return { button: !!b && r.width > 40 && r.top < 60 && r.left < 60, font: getComputedStyle(b).fontFamily, loadGone: l.classList.contains('hidden') }; });
+    check(`${s}: the Lofi Worlds button is top left, in the shared type, and the loading card has gone`, ui.button && /Baloo 2/.test(ui.font) && ui.loadGone, ui);
+    if (s === 'human') { await pg.click('#toMenu'); await pg.waitForURL(u => !/civilization-loop/.test(String(u)), { timeout: 8000 }).catch(() => { }); check('the Lofi Worlds button returns to the gallery', !/civilization-loop/.test(pg.url()) && await pg.$('.mcard[data-world="civloop"]') !== null, pg.url().replace(base, '')); }
+    else { await pg.keyboard.press('Escape'); await pg.waitForURL(u => !/civilization-loop/.test(String(u)), { timeout: 8000 }).catch(() => { }); check('Escape (nothing open) returns to the gallery', !/civilization-loop/.test(pg.url()), pg.url().replace(base, '')); }
+  }
   check('no page errors while opening Civilization Loop', errs.length === 0, errs); await pg.close(); }
 for (const [id, re] of [['holdfast', /holdfast/], ['tayduky', /tayduky\/index\.html/]]) { const pg = await b.newPage({ viewport: { width: 1600, height: 900 } }); await pg.goto(base); await pg.waitForTimeout(2000); await pg.click(`.mcard[data-world="${id}"]`); await pg.waitForTimeout(2500);
   const ok = id === 'holdfast' ? await pg.evaluate(() => !!document.querySelector('iframe[src*="holdfast"]')) : re.test(pg.url()); check(`the ${id} card opens its world`, ok, pg.url().replace(base, '')); await pg.close(); }

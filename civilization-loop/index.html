@@ -4,74 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Civilization Loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink: #f3ead6; --dim: #b8ad96; --plate: rgba(22, 20, 28, .62); --line: rgba(243, 234, 214, .14); --accent: #f0c46a; --ok: #8fd06a; --bad: #e8845a; }
+  /* Lofi Worlds look (shared with Saigon, Holdfast and Tay Du Ky): Baloo 2, cream plates with an ink outline and a chunky pixel shadow, pressed states and the
+     "Lofi Worlds" button top left. Civilization Loop keeps its own palette (slate ink, teal and gold), its own controls and its dark developer panels. */
+  :root { --ink: #1f2430; --cream: #f1ead8; --paper: #e4d9bf; --paper-hi: #fbf3e0; --soft: #6c6656; --accent: #a8661a; --gold: #e8b04a; --jade: #2f7f78; --clay: #b9583a;
+    --ok: #3f8a4a; --bad: #b4462a; --line: rgba(31, 36, 48, .18); --shadow: var(--ink); --font: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --dim: var(--soft); --plate: var(--cream); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #10141c; color: var(--ink); font: 12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #10141c; color: var(--ink); font: 500 13px/1.3 var(--font); overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   #world { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: grab; touch-action: none; }
   #world.drag { cursor: grabbing; }
-  .plate { position: fixed; background: var(--plate); border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(4px); padding: 7px 10px; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .plate { position: fixed; background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 2px 0 var(--paper-hi), 0 3px 0 var(--shadow); padding: 7px 10px; }
   .hidden { display: none !important; }
+  /* the way back to the gallery (the same control as in the other worlds) */
+  #toMenu { position: fixed; left: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px 0 8px; background: var(--cream); color: var(--ink); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); font-weight: 800; font-size: 13px; }
+  #toMenu i { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: inset -3px -3px 0 var(--accent); }
+  #toMenu:hover { background: var(--paper-hi); } #toMenu:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
   /* era plate: the only always-visible information */
-  #hud { left: 12px; top: 12px; min-width: 210px; padding: 8px 11px 9px; }
-  #wy { font-size: 15px; color: var(--ink); letter-spacing: .02em; white-space: nowrap; }
-  #civ { color: var(--dim); font-size: 11px; white-space: nowrap; margin-top: 1px; }
-  #diag { right: 12px; bottom: 56px; width: 330px; font-size: 10.5px; line-height: 1.45; white-space: pre-wrap; color: #cfe6ff; }
+  #hud { left: 12px; top: 58px; min-width: 210px; padding: 7px 11px 9px; font-variant-numeric: tabular-nums; }
+  #wy { font-size: 16px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
+  #civ { color: var(--soft); font-size: 12px; white-space: nowrap; }
+  #diag { right: 12px; bottom: 60px; width: 330px; font: 10.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; background: rgba(16, 20, 28, .86); color: #cfe6ff; border-color: #0b0e14; }
   .erarow { display: flex; align-items: baseline; gap: 6px; margin-top: 1px; }
-  .erarow .lbl { color: var(--dim); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-  #era { font-size: 15px; letter-spacing: .02em; color: var(--accent); white-space: nowrap; }
-  #age { font-size: 12px; color: var(--ink); white-space: nowrap; margin-top: 1px; }
-  #sub { color: var(--dim); font-size: 11px; margin-top: 1px; white-space: nowrap; }
-  #saveSt { font-size: 10px; margin-top: 5px; color: var(--ok); } #saveSt.dim { color: var(--dim); } #saveSt.bad { color: var(--bad); }
-  #modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 8, 14, .35); z-index: 10; }
+  .erarow .lbl { color: var(--soft); font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  #era { font-size: 16px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+  #age { font-size: 12.5px; white-space: nowrap; }
+  #sub { color: var(--soft); font-size: 12px; white-space: nowrap; }
+  #saveSt { font-size: 11px; margin-top: 4px; color: var(--ok); font-weight: 600; } #saveSt.dim { color: var(--soft); } #saveSt.bad { color: var(--bad); }
+  #modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 8, 14, .38); z-index: 10; }
   #modal .box { position: relative; max-width: 440px; padding: 14px 16px; }
-  #modal h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); font-weight: 600; } #modal p { margin: 6px 0; } #modal .dim { color: var(--dim); }
+  #modal h3 { margin: 0 0 8px; font-size: 16px; color: var(--accent); font-weight: 800; } #modal p { margin: 6px 0; } #modal .dim { color: var(--soft); }
   #modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-  #modal button { background: rgba(255,255,255,.08); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; height: 30px; padding: 0 12px; font: inherit; cursor: pointer; }
-  #modal button.warn { background: var(--accent); color: #2a1e12; border-color: transparent; }
-  #hud .row { display: flex; gap: 12px; align-items: baseline; margin-top: 5px; white-space: nowrap; }
-  #pop { font-size: 14px; color: var(--ink); }
-  .chips { display: flex; gap: 8px; margin-top: 5px; color: var(--dim); font-size: 11px; }
-  .chips b { color: var(--ink); font-weight: 600; }
-  .bar { height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  #modal button { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; box-shadow: inset 0 -3px 0 #cdbf9c, 0 2px 0 var(--ink); min-height: 34px; padding: 0 12px; font-weight: 700; }
+  #modal button.warn { background: var(--gold); }
+  #hud .row { display: flex; gap: 12px; align-items: baseline; margin-top: 4px; white-space: nowrap; }
+  #pop { font-size: 15px; font-weight: 800; }
+  .chips { display: flex; gap: 9px; margin-top: 3px; color: var(--soft); font-size: 12px; }
+  .chips b { color: var(--ink); font-weight: 800; }
+  .bar { height: 4px; background: rgba(31, 36, 48, .14); border-radius: 2px; overflow: hidden; margin-top: 6px; }
   .bar i { display: block; height: 100%; width: 50%; background: var(--ok); transition: width .5s, background .5s; }
-  #eraTrack { display: flex; gap: 3px; margin-top: 6px; }
-  #eraTrack span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); }
-  #eraTrack span.on { background: var(--accent); } #eraTrack span.now { background: #fff; }
-  /* controls */
-  #bar { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; align-items: center; padding: 5px 6px; }
-  #bar button, #dev button, #menu button { background: rgba(255,255,255,.06); color: var(--ink); border: 1px solid transparent; border-radius: 6px; height: 28px; min-width: 32px; padding: 0 8px; font: inherit; cursor: pointer; display: grid; place-items: center; }
-  #bar button:hover, #dev button:hover { background: rgba(255,255,255,.16); }
-  #bar button.on, #dev button.on { background: var(--accent); color: #2a1e12; }
-  #bar .sep { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+  #eraTrack { display: flex; gap: 3px; margin-top: 5px; }
+  #eraTrack span { flex: 1; height: 4px; border-radius: 2px; background: rgba(31, 36, 48, .16); }
+  #eraTrack span.on { background: var(--gold); } #eraTrack span.now { background: var(--jade); }
+  /* controls: the same buttons and pressed states as the Lofi Worlds dock */
+  #bar { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 5px; align-items: center; padding: 6px 7px; max-width: calc(100% - 16px); }
+  #bar button, #dev button, #menu button { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; box-shadow: inset 0 -3px 0 #cdbf9c, 0 2px 0 var(--ink); height: 32px; min-width: 34px; padding: 0 9px; font-weight: 700; display: grid; place-items: center; white-space: nowrap; }
+  #bar button:hover, #dev button:hover, #menu button:hover { background: var(--paper-hi); }
+  #bar button.on, #dev button.on { background: var(--jade); color: var(--cream); box-shadow: inset 0 3px 0 #1d5753; transform: translateY(2px); }
+  #bar .sep { width: 2px; height: 20px; background: var(--line); margin: 0 2px; }
   .ic { display: flex; gap: 2px; } .ic i { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid currentColor; }
   .ic.pause i { width: 3px; height: 10px; border: 0; background: currentColor; }
   /* chronicle drawer (hidden by default) */
   #log { right: 12px; top: 12px; width: 300px; max-height: calc(100% - 120px); display: flex; flex-direction: column; }
-  #log h3 { margin: 0 0 6px; font-size: 10px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; display: flex; justify-content: space-between; }
+  #log h3 { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--soft); text-transform: uppercase; display: flex; justify-content: space-between; }
   #events { overflow-y: auto; margin: 0; padding: 0; list-style: none; }
   #events li { padding: 4px 0; border-top: 1px solid var(--line); }
-  #events li b { color: var(--accent); font-weight: 600; margin-right: 6px; }
-  #events li.bad, #events li.crisis { color: #f0b49a; } #events li.era { color: #fff; } #events li.era b { color: #9ad8ff; }
-  #events li.end, #events li.newcomers { color: #cdb6f0; }
-  /* timeline (optional) */
-  #timeline { left: 50%; bottom: 56px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); padding: 6px 8px; }
+  #events li b { color: var(--accent); font-weight: 800; margin-right: 6px; }
+  #events li.bad, #events li.crisis { color: var(--bad); } #events li.era { color: var(--ink); font-weight: 700; } #events li.era b { color: var(--jade); }
+  #events li.end, #events li.newcomers { color: #6a4c9a; }
+  /* timeline (optional; its chart is drawn for a dark background) */
+  #timeline { left: 50%; bottom: 62px; transform: translateX(-50%); width: min(760px, calc(100% - 24px)); padding: 6px 8px; background: rgba(16, 20, 28, .88); border-color: #0b0e14; }
   #tl { width: 100%; height: 54px; display: block; }
   #inspect { left: 12px; bottom: 12px; width: 300px; }
-  #inspect h4 { margin: 0 0 4px; font-size: 10px; color: var(--dim); letter-spacing: .14em; text-transform: uppercase; }
+  #inspect h4 { margin: 0 0 4px; font-size: 11px; font-weight: 800; color: var(--soft); letter-spacing: .14em; text-transform: uppercase; }
   #inspect p { margin: 2px 0; }
-  #menu { right: 12px; bottom: 56px; display: flex; gap: 6px; align-items: center; padding: 6px 8px; }
-  #menu input { width: 64px; background: rgba(0,0,0,.25); border: 1px solid var(--line); color: var(--ink); border-radius: 4px; height: 26px; padding: 0 6px; font: inherit; }
+  #menu { right: 12px; bottom: 62px; display: flex; gap: 6px; align-items: center; padding: 6px 8px; }
+  #menu input { width: 70px; background: var(--paper-hi); border: 2px solid var(--ink); color: var(--ink); border-radius: 4px; height: 32px; padding: 0 6px; font: inherit; font-weight: 700; }
   #dev { right: 12px; top: 12px; display: flex; gap: 3px; align-items: center; padding: 5px 6px; }
-  #dev span { color: var(--dim); font-size: 10px; letter-spacing: .1em; margin-right: 4px; }
+  #dev span { color: var(--soft); font-size: 10.5px; font-weight: 800; letter-spacing: .1em; margin-right: 4px; }
   body.log #dev { top: auto; bottom: 100px; }
-  #toast { left: 50%; top: 18px; transform: translateX(-50%); opacity: 0; transition: opacity .6s; pointer-events: none; text-align: center; max-width: 560px; }
-  #toast.show { opacity: 1; } #toast b { color: var(--accent); display: block; font-size: 15px; margin-bottom: 2px; }
-  @media (max-width: 760px) { #log { width: calc(100% - 24px); } #dev { display: none; } }
+  #toast { left: 50%; top: 14px; transform: translateX(-50%); opacity: 0; transition: opacity .6s; pointer-events: none; text-align: center; max-width: min(560px, calc(100% - 24px)); background: var(--ink); color: var(--cream); border-color: var(--ink); box-shadow: 0 3px 0 rgba(0, 0, 0, .35); font-weight: 600; }
+  #toast.show { opacity: 1; } #toast b { color: var(--gold); display: block; font-size: 16px; font-weight: 800; margin-bottom: 1px; }
+  /* loading and error card, shown until the world has drawn */
+  #load { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #10141c; transition: opacity .45s; }
+  #load.gone { opacity: 0; pointer-events: none; }
+  #load .card { position: static; text-align: center; padding: 18px 22px 16px; max-width: min(420px, calc(100% - 32px)); }
+  #load b { display: block; font-family: 'Pixelify Sans', monospace; font-size: 30px; letter-spacing: 3px; color: var(--accent); text-shadow: 0 3px 0 #e2c98f; }
+  #load p { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
+  #load .dots i { display: inline-block; width: 7px; height: 7px; margin: 10px 3px 0; border-radius: 50%; background: var(--jade); animation: ld 1.1s ease-in-out infinite; }
+  #load .dots i:nth-child(2) { animation-delay: .15s; } #load .dots i:nth-child(3) { animation-delay: .3s; }
+  #load.err b { color: var(--bad); } #load.err .dots { display: none; }
+  #load button { margin-top: 12px; min-height: 34px; padding: 0 14px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 0 2px 0 var(--ink); font-weight: 700; }
+  @keyframes ld { 50% { transform: translateY(-5px); opacity: .5; } }
+  @media (max-width: 760px) { #log { width: calc(100% - 24px); } #dev { display: none; } #inspect { width: calc(100% - 24px); bottom: 66px; } #menu { left: 12px; right: 12px; flex-wrap: wrap; } }
+  @media (max-width: 520px) { #hud { min-width: 0; max-width: calc(100% - 24px); padding: 6px 9px 8px; } #hud .row, #civ, #age, #sub { white-space: normal; } .chips { flex-wrap: wrap; column-gap: 9px; row-gap: 0; } #wy, #era { font-size: 14.5px; } #bar { width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; gap: 5px 4px; padding: 5px; } #bar button { min-width: 32px; padding: 0 7px; height: 32px; } #bar .sep { display: none; } #menu, #timeline { bottom: 104px; } }
+  @media (prefers-reduced-motion: reduce) { #load, #toast, .bar i { transition: none; } #load .dots i { animation: none; } }
 </style>
 </head>
 <body>
+<div id="load" role="status" aria-live="polite"><div class="plate card"><b>Civilization Loop</b><p id="loadMsg">Preparing the valley…</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <canvas id="world" aria-label="An isometric pixel-art valley where one civilization species develops, from its first shelters to its great settlements"></canvas>
+<button id="toMenu" title="Back to Lofi Worlds (Esc)" aria-label="Back to Lofi Worlds"><i></i><span>Lofi Worlds</span></button>
 <div id="hud" class="plate">
   <div id="wy" title="The world's one continuous calendar: it never resets when a civilization falls and another arrives">World Year 1</div>
   <div id="civ">Generation I · The people</div>
@@ -102,6 +129,7 @@
 <div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="plate box"><div class="body"></div><div class="btns"></div></div></div>
 <div id="diag" class="plate hidden"></div>
 <div id="toast" class="plate"></div>
+<script type="module" src="src/app/chrome.js"></script>
 <script type="module" src="src/app/shell.js"></script>
 </body>
 </html>
