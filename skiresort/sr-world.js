@@ -47,7 +47,7 @@ export function buildWorld(T, paths, scene) {
   // ---- trees
   const pineGeo = (tiers, r0, h0, th, seed) => { const parts = []; for (let i = 0; i < tiers; i++) { const f = i / (tiers - 1 || 1), r = r0 * (1 - f * 0.7), h = h0 * (1 - f * 0.25), y = th + i * (h0 * 0.62); const c = new THREE.ConeGeometry(r, h, 7, 1).translate(0, y + h / 2, 0); c.rotateY(hash2(i, seed, 4) * 6); const p = flat(c); paint(p, 0xffffff, 0.22, seed * 31 + i); parts.push(p); } return mergeGeometries(parts); };
   const blobGeo = (seed) => { const parts = []; for (const [x, y, z, r] of [[0, 3.7, 0, 2.3], [1.1, 3.0, 0.6, 1.6], [-1, 3.2, -0.7, 1.7], [0.2, 4.7, -0.4, 1.4]]) { const g = flat(new THREE.IcosahedronGeometry(r, 0)).translate(x, y, z); paint(g, 0xffffff, 0.3, seed + Math.round(x * 7)); parts.push(g); } return mergeGeometries(parts); };
-  const trunk = (h, r) => paint(flat(new THREE.CylinderGeometry(r * 0.7, r, h, 5).translate(0, h / 2, 0)), 0x6b4a32, 0.2, 3);
+  const trunk = (h, r) => paint(flat(new THREE.CylinderGeometry(r * 0.7, r, h, 5).translate(0, h / 2, 0)), 0x4d3a2c, 0.2, 3);
   const VARS = [
     { id: 'pineA', fol: pineGeo(4, 2.3, 3.6, 1.4, 1), tr: trunk(2.2, 0.38), kind: 'pine' }, { id: 'pineB', fol: pineGeo(5, 2.0, 3.4, 1.2, 2), tr: trunk(2.0, 0.34), kind: 'pine' }, { id: 'pineC', fol: pineGeo(3, 2.9, 4.2, 1.6, 3), tr: trunk(2.4, 0.42), kind: 'pine' },
     { id: 'larch', fol: blobGeo(5), tr: trunk(3.4, 0.36), kind: 'leaf' }];
@@ -103,13 +103,13 @@ export function buildWorld(T, paths, scene) {
   W.lakeSheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), W.lakeMat);
 
   // ---- season state ------------------------------------------------------
-  const FOL = { pine: { spring: 0x3f7b46, summer: 0x2c6a3b, fall: 0x35633a, winter: 0x3a6a4a }, leaf: { spring: 0x9bd05c, summer: 0x5c9a3a, fall: 0xe28a2a, winter: 0x7a6a55 } };
+  const FOL = { pine: { spring: 0x3f7b46, summer: 0x2c6a3b, fall: 0x35633a, winter: 0x3a6a4a }, leaf: { spring: 0x9bd05c, summer: 0x5c9a3a, fall: 0xe28a2a, winter: 0x6e6258 } };
   const tmp = new THREE.Color(), snow = col(0xf4f9fc), mm = new THREE.Matrix4();
   W.applySeason = (season, snowCover) => {      // snowCover 0..1 = how much of the pine/rock snow is present (winter 1; light spring/summer dustings at height)
     W.season = season;
     for (const tg of W.trees) { const leaf = tg.v.kind === 'leaf'; tg.list.forEach((t, i) => { const base = FOL[tg.v.kind][season]; tmp.set(base); if (leaf && season === 'fall') tmp.setHSL(0.07 + t.j * 0.07, 0.72, 0.5 + (t.j - 0.5) * 0.12); else if (leaf && season === 'spring') tmp.offsetHSL((t.j - 0.5) * 0.05, 0, (t.j - 0.5) * 0.1); else tmp.offsetHSL((t.j - 0.5) * 0.03, 0, (t.j - 0.5) * 0.06);
       const hi = smooth(26, 60, t.y), sn = clamp((season === 'winter' ? 0.45 + hi * 0.4 : hi * snowCover * 0.7), 0, 1) * (leaf ? 0.1 : 1); if (sn > 0) tmp.lerp(snow, sn); tg.fol.setColorAt(i, tmp);
-      if (leaf) { const sc = season === 'winter' ? 0.0001 : season === 'spring' ? 0.7 : 1; mm.copy(t.im).scale(new THREE.Vector3(1, 1, 1)); const e = mm.elements; if (sc !== 1) { for (let k = 0; k < 3; k++) { e[k] *= sc; e[4 + k] *= sc; e[8 + k] *= sc; } } tg.fol.setMatrixAt(i, mm); } });
+      if (leaf) { const sc = season === 'winter' ? 0.34 : season === 'spring' ? 0.7 : 1; mm.copy(t.im).scale(new THREE.Vector3(1, 1, 1)); const e = mm.elements; if (sc !== 1) { for (let k = 0; k < 3; k++) { e[k] *= sc; e[4 + k] *= sc; e[8 + k] *= sc; } } tg.fol.setMatrixAt(i, mm); } });
       tg.fol.instanceColor.needsUpdate = true; tg.fol.instanceMatrix.needsUpdate = true; }
     W.rockSpots.forEach((r, i) => { tmp.setHSL(0.07 + r.c * 0.05, 0.08 + r.c * 0.08, 0.42 + r.c * 0.16); const sn = season === 'winter' ? 0.62 : clamp(snowCover * smooth(40, 90, r.y), 0, 0.7); if (sn > 0) tmp.lerp(snow, sn); W.rocks.setColorAt(i, tmp); }); W.rocks.instanceColor.needsUpdate = true;
     const FL = { spring: [0xf2c6dc, 0xf6e27a, 0xffffff, 0xc9a6ee], summer: [0xf5d24a, 0xea5a6a, 0xffffff, 0x8f7be8, 0xff9b3d], fall: [0xd9a441, 0xc9703a], winter: [0xffffff] }[season];
