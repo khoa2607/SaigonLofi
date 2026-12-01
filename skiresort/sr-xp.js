@@ -15,7 +15,7 @@ export function buildXP(C) {
   // ---- collision grid: trees, rocks, buildings, lift towers
   const CELL = 12, grid = new Map(), key = (i, j) => i * 4096 + j;
   const addB = (x, z, r) => { const i = Math.floor((x - T.X0) / CELL), j = Math.floor((z - T.Z0) / CELL), k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push([x, z, r]); };
-  for (const b of W.blockers) addB(b.x, b.z, b.r); for (const b of B.list) { const r = Math.max(b.size.w, b.size.d) * 0.5; if (b.seats) continue; addB(b.x, b.z, r * 0.8); if (r > 7) { const c = Math.cos(b.face), s = Math.sin(b.face); for (const k of [-0.4, 0.4]) addB(b.x + c * b.size.w * k, b.z - s * b.size.w * k, r * 0.55); } }
+  for (const b of W.blockers) addB(b.x, b.z, b.r); for (const b of B.list) { const r = Math.max(b.size.w, b.size.d) * 0.5; if (b.seats || b.role === 'station') continue; addB(b.x, b.z, r * 0.8); if (r > 7) { const c = Math.cos(b.face), s = Math.sin(b.face); for (const k of [-0.4, 0.4]) addB(b.x + c * b.size.w * k, b.z - s * b.size.w * k, r * 0.55); } }
   for (const Lf of Object.values(LI.lifts)) for (const p of Lf.pts) if (p.tower) addB(Lf.A[0] + Lf.ux * p.s, Lf.A[1] + Lf.uz * p.s, 1.2);
   X.collide = (x, z, rad, out) => { const i = Math.floor((x - T.X0) / CELL), j = Math.floor((z - T.Z0) / CELL); let hit = false; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const arr = grid.get(key(i + a, j + b)); if (!arr) continue; for (const o of arr) { const dx = x - o[0], dz = z - o[1], r = o[2] + rad, d2 = dx * dx + dz * dz; if (d2 < r * r) { const d = Math.sqrt(d2) || 0.01; out.x = o[0] + dx / d * r; out.z = o[1] + dz / d * r; out.nx = dx / d; out.nz = dz / d; hit = true; } } } return hit; };
   const snowHere = (x, z) => E.season === 'winter' || Hs(x, z) > snowLineNow();
@@ -138,9 +138,10 @@ export function buildXP(C) {
   function gondolaUpdate(ag, dt) {
     dt = Math.min(dt, 0.05); const f = GR.fake, Lf = GR.lift; GR.t += dt;
     const lookDecay = performance.now() - (X.lastLook || 0) > 4000 ? 1 - Math.exp(-dt * 0.6) : 0; X.look.yaw -= X.look.yaw * lookDecay * 0.5; X.look.pitch -= X.look.pitch * lookDecay;
-    if (GR.stage === 'wait') { // wait for a cabin to arrive at the boarding zone of the chosen direction
-      const down = GR.dir === 'down'; for (const c of Lf.carriers) { const ok = down ? (c.u > Lf.len + 2 && c.u < Lf.len + Lf.boardLen + 3) : Lf.boardable(c); if (ok && c.occ.length < Lf.cap) { c.occ.push(f); f.ride = { lift: Lf, c, dir: GR.dir }; f.mode = 'ride'; f.hid = true; GR.c = c; GR.stage = 'ride'; GR.t = 0; break; } }
-      const st = GR.dir === 'down' ? Lf.B : Lf.A; GR.pos.x += (st[0] - GR.pos.x) * dt * 0.8; GR.pos.z += (st[1] - GR.pos.z) * dt * 0.8; GR.pos.y += (Hs(GR.pos.x, GR.pos.z) + 1.7 - GR.pos.y) * dt * 3;
+    if (GR.stage === 'wait') { // join the front of the real queue; the lift manager boards us on the next free seat
+      const down = GR.dir === 'down', q = NP.queues[Lf.id][down ? 'top' : 'bottom'], an = NP.helpers.stations[Lf.id][down ? 'topQ' : 'bottomQ'];
+      if (!f.ride) { f.x = an.x; f.z = an.z; f.y = Hs(an.x, an.z); if (q[0] !== f) { const i = q.indexOf(f); if (i >= 0) q.splice(i, 1); q.unshift(f); } } else { GR.c = f.ride.c; GR.stage = 'ride'; GR.t = 0; }
+      const st = down ? Lf.B : Lf.A; GR.pos.x += (st[0] - GR.pos.x) * dt * 0.8; GR.pos.z += (st[1] - GR.pos.z) * dt * 0.8; GR.pos.y += (Hs(GR.pos.x, GR.pos.z) + 1.7 - GR.pos.y) * dt * 3;
       setCam(GR.pos.x, GR.pos.y, GR.pos.z, GR.yaw + X.look.yaw, X.look.pitch); hud(t('sr.xp.gondola'), `${Lf.name}`, t('sr.help.gond')); return; }
     if (GR.stage === 'ride') { const c = GR.c; if (!f.ride) { // arrived: the lift manager released us
         GR.c = null; if (GR.dir === 'up' && Lf === LI.lifts.gA) { GR.lift = LI.lifts.gB; GR.stage = 'wait'; GR.t = 0; GR.pos = { x: Lf.B[0], y: Hs(Lf.B[0], Lf.B[1]) + 1.7, z: Lf.B[1] }; toast(t('sr.gond.mid')); return; } if (GR.dir === 'down' && Lf === LI.lifts.gB) { GR.lift = LI.lifts.gA; GR.stage = 'wait'; GR.t = 0; GR.pos = { x: Lf.A[0], y: Hs(Lf.A[0], Lf.A[1]) + 1.7, z: Lf.A[1] }; toast(t('sr.gond.mid')); return; }
@@ -167,7 +168,7 @@ export function buildXP(C) {
     board: { ctrl: true, enter: ag => slideStart(ag, 'board'), update: slideUpdate, exit: ag => { showVM(null); ag.povHide = false; } },
     tube: { ctrl: true, enter: ag => slideStart(ag, 'tube'), update: slideUpdate, exit: ag => { showVM(null); ag.povHide = false; } },
     walk: { ctrl: true, enter: walkEnter, update: walkUpdate, exit: ag => { ag.povHide = false; ag.pose = 'walk'; } },
-    gondola: { ctrl: false, enter: gondolaEnter, update: gondolaUpdate, exit: ag => { const f = GR.fake; if (f && f.ride) { const i = f.ride.c.occ.indexOf(f); if (i >= 0) f.ride.c.occ.splice(i, 1); f.ride = null; } GR.c = null; ag.povHide = false; } },
+    gondola: { ctrl: false, enter: gondolaEnter, update: gondolaUpdate, exit: ag => { const f = GR.fake; if (f) NP.releaseFromLift(f); GR.c = null; ag.povHide = false; } },
     cafe: { ctrl: true, enter: cafeEnter, update: cafeUpdate, exit: ag => { if (CF.light) CF.light.visible = false, CF.light.intensity = 0; if (CF.b && CF.b.used) CF.b.used[CF.si] = null; ag.seatB = null; ag.pose = 'stand'; if (CF.b) { ag.x = CF.b.door.x; ag.z = CF.b.door.z; ag.y = Hs(ag.x, ag.z); } C.onCafe && C.onCafe(false); } },
   };
   X.MODES = MODES; X.GR = GR; X.SL = SL; X.hasLight = () => !!(CF.light && CF.light.visible);
