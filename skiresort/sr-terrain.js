@@ -19,14 +19,14 @@ export const LAYOUT = {
     pine: { name: 'Pine Valley', grade: 'blue', w: 12, pts: [[-24, -48], [-8, -26], [-26, -2], [-18, 22], [-32, 40]] },
     meadow: { name: 'Sunny Meadow', grade: 'green', w: 14, pts: [[-84, 4], [-70, 20], [-82, 38], [-66, 56]] },
     park: { name: 'Snow Park', grade: 'park', w: 13, pts: [[36, -92], [48, -66], [34, -42], [46, -14], [36, 14]] },
-    tube: { name: 'Tubing Lane', grade: 'tube', w: 9, pts: [[66, -44], [70, -22], [62, 0], [66, 24]] },
+    tube: { name: 'Tubing Lane', grade: 'tube', w: 9, pts: [[66, -18], [70, -4], [63, 10], [66, 26]] },
   },
   chairs: {
     eagle: { name: 'Eagle Chair', bottom: [-46, -50], top: [-94, -114] },
     meadow: { name: 'Meadow Chair', bottom: [-64, 58], top: [-86, 2] },
     park: { name: 'Park Chair', bottom: [34, 16], top: [38, -94] },
   },
-  carpet: { bottom: [64, 26], top: [67, -42] },
+  carpet: { bottom: [64, 30], top: [67, -16] },
   paths: {
     main: [[0, 150], [0, 118], [2, 96], [0, 76]],
     gondolaWalk: [[0, 76], [-14, 64], [-30, 50], [-40, 40]],
@@ -48,11 +48,11 @@ export const LAYOUT = {
 };
 
 function baseHeight(x, z) {
-  const t = smooth(120, -280, z);
-  let h = 4 + 16 * t * t;
+  const t = smooth(110, -150, z);
+  let h = 4 + 46 * Math.pow(t, 1.2);
   const P = [[0, -178, 132, 70, 58], [-122, -148, 94, 64, 56], [118, -152, 100, 62, 58], [-196, -66, 64, 46, 54], [198, -54, 70, 50, 56], [-62, -238, 112, 62, 42], [64, -240, 106, 64, 42], [-30, -108, 58, 44, 34], [34, -96, 50, 40, 32]];
   let m = 0;
-  for (const [px, pz, ph, sx, sz] of P) { const dx = (x - px) / sx, dz = (z - pz) / sz; m = smax(m, ph * Math.exp(-(dx * dx + dz * dz)), 14); }
+  for (const [px, pz, ph, sx, sz] of P) { const dx = (x - px) / sx, dz = (z - pz) / sz; m = smax(m, ph * 0.82 * Math.exp(-(dx * dx + dz * dz)), 14); }
   const mask = smooth(70, -60, z);
   const rid = ridged(x / 52 + 3, z / 52, 5, 4), f = fbm(x / 20, z / 20, 9, 3), f2 = fbm(x / 9 + 40, z / 9, 13, 2);
   h += m + (rid - 0.45) * 30 * smooth(8, 70, m) + (f - 0.5) * 7 * (0.3 + mask) + (f2 - 0.5) * 2.6;
@@ -62,6 +62,12 @@ function baseHeight(x, z) {
   return h;
 }
 
+export function padList() {
+  const L = LAYOUT, g = L.gondola, P = [{ x: g.bottom[0], z: g.bottom[1], r: 11 }, { x: g.mid[0], z: g.mid[1], r: 11 }, { x: g.top[0], z: g.top[1], r: 12, dy: -1 }];
+  for (const c of Object.values(L.chairs)) P.push({ x: c.bottom[0], z: c.bottom[1], r: 7 }, { x: c.top[0], z: c.top[1], r: 7 });
+  P.push({ x: L.carpet.bottom[0], z: L.carpet.bottom[1], r: 8 }, { x: L.carpet.top[0], z: L.carpet.top[1], r: 6 }, { x: L.camp.x, z: L.camp.z, r: 9 });
+  for (const p of L.picnic) P.push({ x: p.x, z: p.z, r: 6 }); for (const v of L.viewpoints) P.push({ x: v.x, z: v.z, r: 5 }); return P;
+}
 export function buildTerrain() {
   const n = NX * NZ, H = new Float32Array(n), M = { run: new Float32Array(n), path: new Float32Array(n), water: new Float32Array(n), village: new Float32Array(n), river: new Float32Array(n) };
   const idx = (i, j) => j * NX + i;
@@ -92,6 +98,10 @@ export function buildTerrain() {
       H[k] = lerp(H[k], tgt + (q.d > wd ? (q.d - wd) * 0.25 : 0), w); if (q.d < wd + 0.5) M.run[k] = Math.max(M.run[k], 1);
     }
   }
+
+  // building and station pads: flatten a soft disc to the local height so stations, camps and viewpoints sit on level ground
+  const PADS = padList();
+  for (const p of PADS) { const cy = hAt0(p.x, p.z) + (p.dy || 0), r = p.r; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * STEP, z = Z0 + j * STEP, d = Math.hypot(x - p.x, z - p.z); if (d > r * 1.9) continue; const w = 1 - smooth(r * 0.75, r * 1.9, d); H[idx(i, j)] = lerp(H[idx(i, j)], cy, w); if (d < r * 0.9) M.path[idx(i, j)] = 1; } }
   // the grid is final: sampling helpers
   const Hs = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return lerp(lerp(H[idx(i, j)], H[idx(i + 1, j)], u), lerp(H[idx(i, j + 1)], H[idx(i + 1, j + 1)], u), v); };
   const normalAt = (x, z, out) => { const e = 1.5, dx = Hs(x + e, z) - Hs(x - e, z), dz = Hs(x, z + e) - Hs(x, z - e); const l = Math.hypot(dx, 2 * e, dz); out = out || { x: 0, y: 0, z: 0 }; out.x = -dx / l; out.y = 2 * e / l; out.z = -dz / l; return out; };
