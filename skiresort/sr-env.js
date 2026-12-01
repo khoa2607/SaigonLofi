@@ -101,6 +101,7 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
     tmpA.copy(GRAY.top).multiplyScalar(0.1 + 0.9 * (0.3 + 0.7 * dayT + twT * 0.6)); tmpB.copy(GRAY.hor).multiplyScalar(0.1 + 0.9 * (0.3 + 0.7 * dayT + twT * 0.5)); topC.lerp(tmpA, gray * 0.85); horC.lerp(tmpB, gray * 0.85);
     U.top.value.copy(topC); U.hor.value.copy(horC); U.bot.value.copy(horC).multiplyScalar(0.9); U.sunDir.value.copy(E.sunVec); U.moonDir.value.copy(E.moonVec); U.night.value = E.night; U.time.value = time; U.gray.value = gray; U.sunCol.value.setRGB(1, 0.78 + 0.2 * dayT, 0.5 + 0.45 * dayT).multiplyScalar(1 - E.night);
     // fog
+    if (W.sea) W.sea.material.color.copy(horC).lerp(tmpA.set(0xffffff), 0.12).multiplyScalar(0.96);
     const fogK = clamp(E.fog * 0.9 + E.precip * 0.35 + E.mist * 0.25, 0, 1); scene.fog.color.copy(horC).lerp(tmpB.set(0xdde4ea).multiplyScalar(0.15 + 0.85 * (dayT + twT * 0.5)), fogK * 0.6); scene.fog.near = lerp(260, 28, Math.pow(fogK, 0.8)); scene.fog.far = lerp(1300, 240, Math.pow(fogK, 0.75));
     // lights
     sc2.copy(C(0xfff1da)).lerp(C(0xff9a58), twT * 0.9); if (e < 0.0) sc2.set(0x7f9ad6); sun.color.copy(sc2);
@@ -113,8 +114,8 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
     // mist
     mistMat.opacity = E.mist * 0.55 * (0.3 + 0.7 * dayT + 0.3 * twT); mistMat.color.copy(horC).lerp(C(0xffffff), 0.5).multiplyScalar(0.55 + 0.45 * dayT); mists.forEach((m, i) => { m.visible = E.mist > 0.03; m.position.x += Math.sin(time * 0.05 + i) * 0.01; });
     // particles
-    rainU.time.value = snowU.time.value = leafU.time.value = time; for (const u of [rainU, snowU]) { u.limitY.value = E.limitY; u.wind.value = E.wind; u.intensity.value = E.precip; u.scale.value = renderer.domElement.height * 0.55; } rainU.color.value.copy(C(0xb8d4ea)).multiplyScalar(0.4 + 0.6 * (dayT + twT * 0.5));
-    rainM.visible = snowM.visible = E.precip > 0.02; leafU.lit.value = 0.2 + 0.8 * dayT; leafU.wind.value = E.wind; leafU.scale.value = renderer.domElement.height * 0.55; leafU.intensity.value = (E.season === 'fall' ? 0.75 : E.season === 'spring' ? 0.25 : 0) * (0.35 + E.wind * 0.65) * (1 - E.precip * 0.6); leafM.visible = leafU.intensity.value > 0.01;
+    rainU.time.value = snowU.time.value = leafU.time.value = time; const drift = E.season === 'winter' ? clamp((E.wind - 0.55) * 1.1, 0, 0.5) : 0; for (const u of [rainU, snowU]) { u.limitY.value = E.limitY; u.wind.value = E.wind; u.intensity.value = u === snowU ? Math.max(E.precip, drift) : E.precip; u.scale.value = renderer.domElement.height * 0.55; } rainU.color.value.copy(C(0xb8d4ea)).multiplyScalar(0.4 + 0.6 * (dayT + twT * 0.5));
+    rainM.visible = E.precip > 0.02; snowM.visible = E.precip > 0.02 || drift > 0.02; leafU.lit.value = 0.2 + 0.8 * dayT; leafU.wind.value = E.wind; leafU.scale.value = renderer.domElement.height * 0.55; leafU.intensity.value = (E.season === 'fall' ? 0.75 : E.season === 'spring' ? 0.25 : 0) * (0.35 + E.wind * 0.65) * (1 - E.precip * 0.6); leafM.visible = leafU.intensity.value > 0.01;
     // lit surfaces after dark: windows and lamps
     const warm = clamp(E.night + twT * 0.6 + gray * 0.25 * (1 - dayT * 0.5), 0, 1); if (B && B.mat) B.mat.win.color.copy(C(0x8fb2c8)).multiplyScalar(0.55 + 0.4 * dayT).lerp(C(0xffc470), warm); if (E.lampMat) E.lampMat.color.copy(C(0xcfd8de)).lerp(C(0xffd08a), warm); E.warm = warm;
   };

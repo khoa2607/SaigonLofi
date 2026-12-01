@@ -33,11 +33,11 @@ export function buildWorld(T, paths, scene) {
   { const pos = [], colr = [], depth = -46, cr = col(0x6a625e), cd = col(0x3a3a46); const edge = [];
     for (let i = 0; i < T.NX; i++) edge.push([X0 + i * T.STEP, Z0]); for (let j = 1; j < T.NZ; j++) edge.push([X1, Z0 + j * T.STEP]); for (let i = T.NX - 2; i >= 0; i--) edge.push([X0 + i * T.STEP, Z1]); for (let j = T.NZ - 2; j > 0; j--) edge.push([X0, Z0 + j * T.STEP]);
     for (let k = 0; k < edge.length; k++) { const a = edge[k], b = edge[(k + 1) % edge.length]; const ya = T.Hs(a[0], a[1]), yb = T.Hs(b[0], b[1]); const da = depth - hash2(k, 1, 9) * 14, db = depth - hash2(k + 1, 1, 9) * 14, mid = 0.45 + 0.1 * hash2(k, 2, 9);
-      const A = [a[0], ya, a[1]], B = [b[0], yb, b[1]], Am = [a[0] * 0.992 - 0, lerp(ya, da, mid), a[1] * 0.992], Bm = [b[0] * 0.992, lerp(yb, db, mid), b[1] * 0.992], Ad = [a[0], da, a[1]], Bd = [b[0], db, b[1]];
+      const A = [a[0], ya, a[1]], B = [b[0], yb, b[1]], Am = [a[0], lerp(ya, da, mid), a[1]], Bm = [b[0], lerp(yb, db, mid), b[1]], Ad = [a[0], da, a[1]], Bd = [b[0], db, b[1]];
       for (const tri of [[A, Am, B], [B, Am, Bm], [Am, Ad, Bm], [Bm, Ad, Bd]]) for (const p of tri) { pos.push(...p); const f = clamp((p[1] - depth) / 60, 0, 1), jj = 0.9 + hash2(k, 3, 3) * 0.2; colr.push(lerp(cd.r, cr.r, f) * jj, lerp(cd.g, cr.g, f) * jj, lerp(cd.b, cr.b, f) * jj); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat({ side: THREE.DoubleSide })); W.group.add(m); W.skirt = m;
-    const sea = new THREE.Mesh(new THREE.CircleGeometry(2600, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdfeaf2 })); sea.position.y = -52; W.group.add(sea); W.sea = sea; }
+    const sea = new THREE.Mesh(new THREE.CircleGeometry(2600, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdfeaf2, fog: true })); sea.position.y = -52; W.group.add(sea); W.sea = sea; }
 
   // ---- ribbons: footpaths and bike trails (season changes only their colour)
   W.ribbons = {};

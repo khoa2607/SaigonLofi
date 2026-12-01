@@ -46,6 +46,8 @@ export function buildProps(T, paths, scene, B) {
   const GRADE = { green: 0x3fa35a, blue: 0x2f7ec2, red: 0xd2483a, black: 0x2a2a30, park: 0xf0903a, tube: 0xf2cf40 };
   for (const r of Object.values(T.runs)) { const gc = GRADE[r.grade]; for (let d = 8; d < r.path.len - 4; d += 22) { const q = r.path.at(d), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l, off = r.w * 0.5 + 0.8; for (const s of [-1, 1]) { const x = q.x + nx * off * s, z = q.z + nz * off * s, y = Hs(x, z); S.all.box(0.12, 2.3, 0.12, 0x2f3a46, x, y, z); S.all.box(0.22, 0.5, 0.22, gc, x, y + 1.9, z); } }
     const q0 = r.path.at(3), x = q0.x, z = q0.z, y = Hs(x, z); S.all.box(0.18, 2.6, 0.18, 0x2f3a46, x - r.w * 0.5 - 1, y, z); S.all.box(0.18, 2.6, 0.18, 0x2f3a46, x + r.w * 0.5 + 1, y, z); S.all.box(r.w + 2.2, 1.0, 0.18, gc, x, y + 2.4, z); }
+  // floodlights for night skiing on the two beginner/park runs
+  for (const id of ['park', 'meadow']) { const r = T.runs[id]; for (let d = 14; d < r.path.len - 6; d += 26) { const q = r.path.at(d), l = Math.hypot(q.dx, q.dz) || 1, o = r.w * 0.5 + 2.2; lampAt(q.x + (-q.dz / l) * o, q.z + (q.dx / l) * o); } }
   // ---- snow-park features along Snow Park, shown in winter/spring
   { const rp = T.runs.park; for (const [d, kind] of [[26, 'jump'], [52, 'rail'], [78, 'jump'], [104, 'box'], [126, 'jump']]) { if (d > rp.path.len - 8) continue; const q = rp.path.at(d), l = Math.hypot(q.dx, q.dz) || 1, ry = Math.atan2(q.dx, q.dz), x = q.x + (kind === 'jump' ? -2 : 2) * -q.dz / l, z = q.z + (kind === 'jump' ? -2 : 2) * q.dx / l, y = Hs(x, z);
     if (kind === 'jump') S.wm.add(new THREE.BoxGeometry(4, 0.6, 5.2).rotateX(-0.32).translate(0, 0.7, 0), 0xf3f8fb, x, y - 0.1, z, ry);

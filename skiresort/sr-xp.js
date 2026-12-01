@@ -132,7 +132,7 @@ export function buildXP(C) {
   const fake = () => ({ id: -1, fake: true, hid: true, pose: 'stand', step: null, kid: null, mode: 'ride', ride: null, x: 0, y: 0, z: 0, actKey: 'gondola', scale: 1, povHide: true, ctrl: true, steps: [] });
   function gondolaEnter(ag, o) {
     const gA = LI.lifts.gA; GR.fake = fake(); GR.lift = gA; GR.dir = 'up'; GR.stage = 'wait'; GR.t = 0; GR.arrived = false; X.look.yaw = 0; X.look.pitch = 0; cam.fov = 70;
-    GR.pos = { x: B.extras.gondola_bottom.x, y: Hs(B.extras.gondola_bottom.x, B.extras.gondola_bottom.z) + 1.6, z: B.extras.gondola_bottom.z }; GR.yaw = Math.atan2(gA.ux, gA.uz); ui.toast && ui.toast(t('sr.gond.wait'), 2500);
+    { const an = NP.helpers.stations.gA.bottomQ; GR.pos = { x: an.x, y: Hs(an.x, an.z) + 1.7, z: an.z }; } GR.yaw = Math.atan2(gA.ux, gA.uz); ui.toast && ui.toast(t('sr.gond.wait'), 2500);
     return true;
   }
   function gondolaUpdate(ag, dt) {
@@ -141,11 +141,11 @@ export function buildXP(C) {
     if (GR.stage === 'wait') { // join the front of the real queue; the lift manager boards us on the next free seat
       const down = GR.dir === 'down', q = NP.queues[Lf.id][down ? 'top' : 'bottom'], an = NP.helpers.stations[Lf.id][down ? 'topQ' : 'bottomQ'];
       if (!f.ride) { f.x = an.x; f.z = an.z; f.y = Hs(an.x, an.z); if (q[0] !== f) { const i = q.indexOf(f); if (i >= 0) q.splice(i, 1); q.unshift(f); } } else { GR.c = f.ride.c; GR.stage = 'ride'; GR.t = 0; }
-      const st = down ? Lf.B : Lf.A; GR.pos.x += (st[0] - GR.pos.x) * dt * 0.8; GR.pos.z += (st[1] - GR.pos.z) * dt * 0.8; GR.pos.y += (Hs(GR.pos.x, GR.pos.z) + 1.7 - GR.pos.y) * dt * 3;
+      GR.pos.x += (an.x - GR.pos.x) * dt * 1.2; GR.pos.z += (an.z - GR.pos.z) * dt * 1.2; GR.pos.y += (Hs(GR.pos.x, GR.pos.z) + 1.7 - GR.pos.y) * dt * 3; GR.yaw += angDiff(GR.yaw, Math.atan2((down ? Lf.B[0] : Lf.A[0]) - GR.pos.x, (down ? Lf.B[1] : Lf.A[1]) - GR.pos.z)) * (1 - Math.exp(-dt * 1.5));
       setCam(GR.pos.x, GR.pos.y, GR.pos.z, GR.yaw + X.look.yaw, X.look.pitch); hud(t('sr.xp.gondola'), `${Lf.name}`, t('sr.help.gond')); return; }
     if (GR.stage === 'ride') { const c = GR.c; if (!f.ride) { // arrived: the lift manager released us
-        GR.c = null; if (GR.dir === 'up' && Lf === LI.lifts.gA) { GR.lift = LI.lifts.gB; GR.stage = 'wait'; GR.t = 0; GR.pos = { x: Lf.B[0], y: Hs(Lf.B[0], Lf.B[1]) + 1.7, z: Lf.B[1] }; toast(t('sr.gond.mid')); return; } if (GR.dir === 'down' && Lf === LI.lifts.gB) { GR.lift = LI.lifts.gA; GR.stage = 'wait'; GR.t = 0; GR.pos = { x: Lf.A[0], y: Hs(Lf.A[0], Lf.A[1]) + 1.7, z: Lf.A[1] }; toast(t('sr.gond.mid')); return; }
-        GR.stage = 'end'; GR.t = 0; GR.pos = { x: Lf.type ? (GR.dir === 'up' ? Lf.B[0] : Lf.A[0]) : 0, y: 0, z: (GR.dir === 'up' ? Lf.B[1] : Lf.A[1]) }; GR.pos.y = Hs(GR.pos.x, GR.pos.z) + 1.7; toast(GR.dir === 'up' ? t('sr.gond.top') : t('sr.gond.base'), 3500); return; }
+        GR.c = null; if (GR.dir === 'up' && Lf === LI.lifts.gA) { GR.lift = LI.lifts.gB; GR.stage = 'wait'; GR.t = 0; { const an = NP.helpers.stations.gB.bottomQ; GR.pos = { x: an.x, y: Hs(an.x, an.z) + 1.7, z: an.z }; } toast(t('sr.gond.mid')); return; } if (GR.dir === 'down' && Lf === LI.lifts.gB) { GR.lift = LI.lifts.gA; GR.stage = 'wait'; GR.t = 0; { const an = NP.helpers.stations.gA.topQ; GR.pos = { x: an.x, y: Hs(an.x, an.z) + 1.7, z: an.z }; } toast(t('sr.gond.mid')); return; }
+        GR.stage = 'end'; GR.t = 0; { const stn = NP.helpers.stations[Lf.id], an = GR.dir === 'up' ? stn.exit : stn.bottomExit; GR.pos = { x: an.x, y: Hs(an.x, an.z) + 1.7, z: an.z }; GR.yaw = Math.atan2((GR.dir === 'up' ? Lf.B[0] : Lf.A[0]) - an.x, (GR.dir === 'up' ? Lf.B[1] : Lf.A[1]) - an.z) + Math.PI * (GR.dir === 'up' ? 1 : 0); } toast(GR.dir === 'up' ? t('sr.gond.top') : t('sr.gond.base'), 3500); return; }
       const sw = Math.sin(GR.t * 0.9) * 0.012; f.x = c.x; f.y = c.y; f.z = c.z; setCam(c.x, c.y + 1.0, c.z, Math.atan2(c.hx, c.hz) * 0 + GR.yaw + X.look.yaw + (GR.dir === 'down' ? Math.PI : 0) * 0, X.look.pitch - 0.06, sw);
       GR.yaw += angDiff(GR.yaw, Math.atan2(GR.dir === 'up' ? Lf.ux : -Lf.ux, GR.dir === 'up' ? Lf.uz : -Lf.uz)) * (1 - Math.exp(-dt * 0.8));
       const prog = clamp(c.u > Lf.len ? (2 * Lf.len - c.u) / Lf.len : c.u / Lf.len, 0, 1); hud(`${t('sr.xp.gondola')} · ${Lf.name}`, `${LANG.cur === 'en' ? 'alt' : 'cao độ'} ${Math.round(c.y)} m · ${Math.round(prog * 100)}%`, t('sr.help.gond')); return; }

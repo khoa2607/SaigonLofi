@@ -69,7 +69,7 @@ export function padList() {
   for (const p of L.picnic) P.push({ x: p.x, z: p.z, r: 6 }); for (const v of L.viewpoints) P.push({ x: v.x, z: v.z, r: 5 }); return P;
 }
 export function buildTerrain() {
-  const n = NX * NZ, H = new Float32Array(n), M = { run: new Float32Array(n), path: new Float32Array(n), water: new Float32Array(n), village: new Float32Array(n), river: new Float32Array(n) };
+  const n = NX * NZ, H = new Float32Array(n), M = { tube: new Float32Array(n), run: new Float32Array(n), path: new Float32Array(n), water: new Float32Array(n), village: new Float32Array(n), river: new Float32Array(n) };
   const idx = (i, j) => j * NX + i;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) H[idx(i, j)] = baseHeight(X0 + i * STEP, Z0 + j * STEP);
   const hAt0 = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return lerp(lerp(H[idx(i, j)], H[idx(i + 1, j)], u), lerp(H[idx(i, j + 1)], H[idx(i + 1, j + 1)], u), v); };
@@ -95,7 +95,7 @@ export function buildTerrain() {
       const x = X0 + i * STEP, z = Z0 + j * STEP; let bx0 = 1e9; for (const p of r.pts) bx0 = Math.min(bx0, Math.abs(p[0] - x) + Math.abs(p[1] - z));
       if (bx0 > 140) continue; const q = path.nearest(x, z); if (q.d > wd + 9) continue;
       const si = clamp(Math.round(q.s / (path.len / (pl.length - 1))), 0, pl.length - 1), tgt = sm[si] - 0.2, w = 1 - smooth(wd * 0.8, wd + 8, q.d), k = idx(i, j);
-      H[k] = lerp(H[k], tgt + (q.d > wd ? (q.d - wd) * 0.25 : 0), w); if (q.d < wd + 0.5) M.run[k] = Math.max(M.run[k], 1);
+      H[k] = lerp(H[k], tgt + (q.d > wd ? (q.d - wd) * 0.25 : 0), w); if (q.d < wd + 0.5) { M.run[k] = Math.max(M.run[k], 1); if (r.grade === 'tube') M.tube[k] = 1; }
     }
   }
 
@@ -107,7 +107,7 @@ export function buildTerrain() {
   const normalAt = (x, z, out) => { const e = 1.5, dx = Hs(x + e, z) - Hs(x - e, z), dz = Hs(x, z + e) - Hs(x, z - e); const l = Math.hypot(dx, 2 * e, dz); out = out || { x: 0, y: 0, z: 0 }; out.x = -dx / l; out.y = 2 * e / l; out.z = -dz / l; return out; };
   // ---- the low-poly mesh (non-indexed, flat shaded): per-triangle data for the seasonal recolouring
   const tris = NX - 1, ntri = (NX - 1) * (NZ - 1) * 2, pos = new Float32Array(ntri * 9), col = new Float32Array(ntri * 9);
-  const tc = { x: new Float32Array(ntri), z: new Float32Array(ntri), h: new Float32Array(ntri), ny: new Float32Array(ntri), nz: new Float32Array(ntri), run: new Float32Array(ntri), water: new Float32Array(ntri), village: new Float32Array(ntri), river: new Float32Array(ntri), noise: new Float32Array(ntri), shore: new Float32Array(ntri) };
+  const tc = { x: new Float32Array(ntri), z: new Float32Array(ntri), h: new Float32Array(ntri), ny: new Float32Array(ntri), nz: new Float32Array(ntri), run: new Float32Array(ntri), water: new Float32Array(ntri), village: new Float32Array(ntri), river: new Float32Array(ntri), noise: new Float32Array(ntri), shore: new Float32Array(ntri), tube: new Float32Array(ntri) };
   let t = 0; const v = (i, j) => [X0 + i * STEP, H[idx(i, j)], Z0 + j * STEP];
   for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
     const flip = (i + j) & 1, a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), d = v(i + 1, j + 1), ids = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]];
@@ -117,8 +117,8 @@ export function buildTerrain() {
       const ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2], fx = r[0] - p[0], fy = r[1] - p[1], fz = r[2] - p[2];
       let nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
       tc.x[t] = (p[0] + q[0] + r[0]) / 3; tc.z[t] = (p[2] + q[2] + r[2]) / 3; tc.h[t] = (p[1] + q[1] + r[1]) / 3; tc.ny[t] = ny / l; tc.nz[t] = nz / l;
-      let run = 0, wat = 0, vil = 0, riv = 0; for (const k of ix) { const [ii, jj] = ids[k], kk = idx(ii, jj); run += M.run[kk]; wat += M.water[kk]; vil += M.village[kk]; riv += M.river[kk]; }
-      tc.run[t] = run / 3; tc.water[t] = wat / 3; tc.village[t] = vil / 3; tc.river[t] = riv / 3; tc.noise[t] = hash2(t, 7, 3); tc.shore[t] = 0;
+      let run = 0, wat = 0, vil = 0, riv = 0, tub = 0; for (const k of ix) { const [ii, jj] = ids[k], kk = idx(ii, jj); tub += M.tube[kk]; run += M.run[kk]; wat += M.water[kk]; vil += M.village[kk]; riv += M.river[kk]; }
+      tc.tube[t] = tub / 3; tc.run[t] = run / 3; tc.water[t] = wat / 3; tc.village[t] = vil / 3; tc.river[t] = riv / 3; tc.noise[t] = hash2(t, 7, 3); tc.shore[t] = 0;
       t++;
     }
   }
@@ -160,7 +160,7 @@ export function recolor(T, season, snowAdd, out) {
     if (h > 96) cover = Math.max(cover, 0.92 - smooth(0.5, 0.8, slope) * 0.5);
     if (cover > 0) { tmp2.copy(PAL.snow[(n * 3) | 0]); tmp.lerp(tmp2, clamp(cover, 0, 1)); }
     // groomed runs and shorelines
-    if (tc.run[t] > 0.34) { if (season === 'winter' || h > sl + 4) tmp.lerp(PAL.run.winter, 0.9); else tmp.lerp(PAL.run.other[n > 0.5 ? 0 : 1], 0.8); }
+    if (tc.run[t] > 0.34) { if (season === 'winter' || h > sl + 4 || (season === 'spring' && tc.tube[t] > 0.3)) { tmp.lerp(PAL.run.winter, 0.9); if (!(tc.tube[t] > 0.3)) tmp.multiplyScalar(0.965 + 0.05 * ((t >> 1) & 1)); } else tmp.lerp(PAL.run.other[n > 0.5 ? 0 : 1], 0.8); }
     if (tc.water[t] > 0.34 || tc.river[t] > 0.34) { if (h < WATER_Y + 0.5) tmp.copy(PAL.sand).lerp(PAL.mud, 0.25 + n * 0.3); }
     if (h < WATER_Y + 1.1 && h > WATER_Y - 6 && (tc.water[t] > 0 || tc.river[t] > 0)) tmp.lerp(PAL.sand, 0.6);
     // facet jitter keeps the low-poly look alive
