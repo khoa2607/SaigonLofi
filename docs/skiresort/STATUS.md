@@ -22,6 +22,15 @@ Tests: `node tests/skiresort-browser.mjs [--shots=DIR]` (Node 22 + Chrome/Chromi
 
 **UI / audio** — the shared Lofi Worlds look (VI/EN), season/time/weather/sound/zoom/hide/fullscreen/back controls, mobile layout with touch orbit/pinch and an on-screen pad for skiing/walking. Alpine ambience on the shared radio (wind, pines, snow wind, water, rain, lift hum/clanks, skis, café chatter, crowd, campfire, birds, owl, crickets, chapel bell, firework bangs). No second music player.
 
+
+## Tests run (final) and results
+| Suite | Result |
+|---|---|
+| `node tests/skiresort-browser.mjs` (new; 40+ checks: boot, world content, seasons, no-rebuild, time/weather, people mix, picking + card, all 7 experiences incl. camera restore, gondola chain, tree collision, Esc stack, audio wiring, JS cost, mobile 390×844 touch, gallery open/return/resume/Esc, other worlds still open) | **ALL PASS** (desktop, mobile and gallery runs had zero console/page errors) |
+| `node tests/lofi-audio-browser.mjs` (existing: one shared radio across gallery + framed worlds) | **PASS (42 checks)** on the branch |
+| `node tests/holdfast-browser.mjs` (existing) | main: **PASS**. Branch: 9/10 checks pass; **one expected difference**: it hard-codes "8 gallery cards" and the gallery now has 9 (the new Ski Resort card). The existing test was deliberately **not** edited; update that count when this branch is merged. Holdfast boot, frame, back-to-gallery and Saigon smoke all pass. |
+| Soak (ad-hoc, not committed): 4 seasons × 36 000 simulation steps (≈ 2 h of resort time at 0.2 s steps, auto weather cycling through all six states, auto time) | no page errors, 0 NaN positions, 0 agents stuck in a queue > 15 min or on a lift > 10 min, longest queue 8 people |
+
 ## Measurements (headless Chrome, software WebGL, 1366×800 — not a GPU)
 * Static scene: 76 draw calls, ≈ 0.51 M triangles, 82 geometries, 4 textures; JS simulation + animation ≈ **0.6 ms/frame** for 250 people (measured by the suite).
 * Season switch ≈ 12–32 ms; time/weather changes create no geometry (asserted).
