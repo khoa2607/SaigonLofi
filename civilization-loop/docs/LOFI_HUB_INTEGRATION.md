@@ -17,3 +17,12 @@
 - `node civilization-loop/tests/lofi-hub-browser.test.mjs [--shots]`: all PASS. Four live worlds once each at 1600x900, 1280x720 and 390x844; equal card size; each card animates in view (pixel changes over 1.5 s: Saigon 178, Holdfast 57, Tây Du Ký 444, Civilization Loop 222); Civilization Loop opens its application and still provides Human and Avian (`?species=human|avian`); Holdfast and Tây Du Ký open their worlds; reduced motion: no card changes; no console or page errors.
 - `node tests/tayduky-v3-card.mjs`: 17 PASS. `node tests/holdfast-transition.mjs`: 46 checks PASS. `node tests/holdfast-flow.mjs`: PASS.
 - Screenshots: `docs/screenshots/lofi-hub/` (gallery at three sizes, each card, three Holdfast frames).
+
+## Unified UI (A9, 2026-11-30)
+Reference: the shared Lofi Worlds UI (`css/lofi-ui.css`, Holdfast and Tây Du Ký themes). That sheet is not linked: its selectors (`#hud`, `.row`, `.bar`, `#dock`) collide with Civilization Loop's ids, and Civilization Loop stays self-contained. Its design language is applied in `civilization-loop/index.html` instead:
+- Baloo 2 type (Pixelify Sans for the loading title), cream plates with a 2 px ink outline, inset highlight and chunky 3 px shadow; paper buttons with an ink outline and pressed state (teal when active), the same focus ring style.
+- The **"Lofi Worlds" pill** (`#toMenu`) top left, like the other worlds; Escape also returns to the gallery when no panel is open (`src/app/chrome.js`). The world is saved before leaving (previews and developer views are never saved).
+- A **loading card** until the first frame (warped previews say "Running the years forward…") and an **error card** with a way back if the world cannot start.
+- Own identity kept: slate ink with teal and gold accents, the same HUD fields and control bar for Human and Avian, dark developer panels (diagnostics, timeline chart).
+- Responsive: under 520 px the control bar wraps into two centred rows and the HUD wraps its lines; under 760 px drawers take the full width. Reduced motion disables the loading and toast animations.
+- Checked in `tests/lofi-hub-browser.test.mjs` (button position and type, loading card gone, button and Escape lead back to the gallery, for Human and Avian) and by screenshots at 1600x900 and 390x844 (looked at, not committed).
