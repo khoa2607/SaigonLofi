@@ -1,7 +1,8 @@
 // Ski Resort: the alpine valley. A heightfield (shared by the mesh, the NPCs and the playable experiences) with carved ski runs, a river, a lake and the village plateau.
-// The mesh is flat-shaded low-poly; seasons only recolour its triangles (no rebuild).
+// Hs(x, z) / normalAt(x, z) are the single ground truth inside the world. Hview(x, z) extends it outwards for the non-playable backdrop (cameras only).
+// Shading: snow and grass use smooth shared normals; steep exposed rock keeps flat facets (per-triangle blend). Seasons only recolour vertices (no rebuild).
 import * as THREE from 'three';
-import { fbm, ridged, smooth, smax, clamp, lerp, hash2, vnoise, spline, Path, mulberry32 } from './sr-util.js';
+import { fbm, ridged, smooth, smax, clamp, lerp, hash2, vnoise, spline, Path } from './sr-util.js';
 
 export const X0 = -240, Z0 = -260, STEP = 3, NX = 161, NZ = 161, X1 = X0 + (NX - 1) * STEP, Z1 = Z0 + (NZ - 1) * STEP;
 export const WATER_Y = 2.6;
@@ -47,19 +48,94 @@ export const LAYOUT = {
   rink: { x: 34, z: 76, r: 13 },
 };
 
-function baseHeight(x, z) {
+// ---------------------------------------------------------------- mountain formations
+// Ridge lines, each vertex [x, z, crest height, half-width, sharpness]. A ridge's cross-section is h * exp(-(d / w) ^ sharpness):
+// sharpness ~1 gives a knife-edge crest with concave (glacier-carved) flanks, ~2 a rounded shoulder. Ridges meet through a smooth max,
+// and the gaps between spurs read as bowls. Every peak gets its own height, width and sharpness so no two summits look alike.
+const RIDGES = [
+  // the main crest, west to east: a rounded western dome, a notched twin summit, the sharp main horn, a broad eastern shoulder
+  [[-262, -150, 52, 46, 1.8], [-182, -178, 96, 48, 1.7], [-124, -154, 116, 36, 1.15], [-92, -180, 96, 40, 1.3], [-56, -196, 102, 34, 1.2],
+   [-2, -186, 118, 32, 0.95], [52, -206, 104, 44, 1.4], [116, -160, 122, 50, 2.0], [178, -132, 90, 44, 1.6], [262, -92, 60, 46, 1.8]],
+  // the summit spur carrying the gondola top station, falling south as a rounded shoulder
+  [[-2, -186, 118, 32, 0.95], [6, -150, 84, 30, 1.5], [-2, -118, 60, 30, 1.9], [-10, -96, 40, 28, 2.2]],
+  // western arête down towards the West Viewpoint
+  [[-124, -154, 116, 36, 1.15], [-150, -108, 90, 34, 1.3], [-196, -66, 68, 40, 1.8], [-250, -30, 52, 44, 2.0]],
+  // eastern arête
+  [[116, -160, 122, 50, 2.0], [152, -112, 94, 34, 1.4], [200, -62, 70, 40, 1.7], [252, -16, 54, 44, 2.0]],
+  // two minor spurs framing the central bowls (Eagle Ridge to the west, the Snow Park to the east)
+  [[-56, -196, 102, 34, 1.2], [-44, -150, 74, 28, 1.5], [-30, -108, 50, 28, 2.1]],
+  [[52, -206, 104, 44, 1.4], [62, -150, 78, 30, 1.5], [36, -100, 48, 30, 2.2]],
+];
+// distant backdrop peaks beyond the world edge: masked to zero inside the grid, so they only shape what Hview shows
+const FAR = [
+  // one broad arc of high peaks ~700-900 m out, west -> north -> east, well beyond the orbit camera; fog turns them into silhouettes
+  [[-760, 180, 170, 170, 1.8], [-800, -160, 240, 180, 1.6], [-760, -480, 290, 180, 1.5], [-640, -720, 320, 190, 1.4], [-360, -800, 370, 200, 1.25],
+   [-60, -820, 420, 210, 1.15], [250, -800, 380, 200, 1.25], [560, -720, 330, 190, 1.4], [760, -480, 290, 180, 1.5], [800, -140, 240, 180, 1.6], [760, 200, 170, 170, 1.8]],
+];
+const segs = L => { const S = []; for (const r of L) for (let i = 0; i < r.length - 1; i++) S.push([r[i], r[i + 1]]); return S; };
+const SEGS = segs(RIDGES), FAR_SEGS = segs(FAR);
+
+function ridgeHeight(x, z) {
+  let m = ridgeSum(x, z, SEGS, 0);
+  const out = Math.max(X0 - x, x - X1, Z0 - z, z - Z1);
+  if (out > 0) { const e = smooth(0, 90, out); m = smax(m, ridgeSum(x, z, FAR_SEGS, 0) * e, Math.max(1e-3, 12 * e)); }   // blend radius fades to 0 at the edge: no seam bump
+  return m;
+}
+function ridgeSum(x, z, S, m) {
+  for (const [a, b] of S) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+    const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1), px = a[0] + dx * t, pz = a[1] + dz * t;
+    const w = lerp(a[3], b[3], t), d = Math.hypot(x - px, z - pz);
+    if (d > w * 5) continue;
+    const hc = lerp(a[2], b[2], t), e = lerp(a[4], b[4], t);
+    m = smax(m, hc * Math.exp(-Math.pow(d / w, e)), 8);
+  }
+  return m;
+}
+
+// The analytic mountain: valley tilt + ridges + rock texture + cliff bands. Defined everywhere (the backdrop samples it outside the grid).
+function baseHeight(x, z, detail = 1) {
   const t = smooth(110, -150, z);
   let h = 4 + 46 * Math.pow(t, 1.2);
-  const P = [[0, -178, 132, 70, 58], [-122, -148, 94, 64, 56], [118, -152, 100, 62, 58], [-196, -66, 64, 46, 54], [198, -54, 70, 50, 56], [-62, -238, 112, 62, 42], [64, -240, 106, 64, 42], [-30, -108, 58, 44, 34], [34, -96, 50, 40, 32]];
-  let m = 0;
-  for (const [px, pz, ph, sx, sz] of P) { const dx = (x - px) / sx, dz = (z - pz) / sz; m = smax(m, ph * 0.82 * Math.exp(-(dx * dx + dz * dz)), 14); }
-  const mask = smooth(70, -60, z);
-  const rid = ridged(x / 52 + 3, z / 52, 5, 4), f = fbm(x / 20, z / 20, 9, 3), f2 = fbm(x / 9 + 40, z / 9, 13, 2);
-  h += m + (rid - 0.45) * 30 * smooth(8, 70, m) + (f - 0.5) * 7 * (0.3 + mask) + (f2 - 0.5) * 2.6;
-  // an enclosing rim so the world reads as a bowl, with the valley opening gently southwards
-  const rx = smooth(150, 236, Math.abs(x)), rz = smooth(150, 218, z);
-  h += (rx * 62 + rz * 34) * (0.7 + 0.5 * fbm(x / 30, z / 30, 21, 2));
+  // crest heights vary along each ridge (notches, gendarmes)
+  const m = ridgeHeight(x, z) * (0.86 + 0.28 * fbm(x / 34 + 11, z / 34, 23, 3));
+  const rock = smooth(10, 70, m);
+  const rid = ridged(x / 46 + 3, z / 46, 5, 4), f = fbm(x / 22, z / 22, 9, 3), f2 = fbm(x / 9 + 40, z / 9, 13, 2);
+  h += m + (rid - 0.45) * 24 * rock * (0.35 + 0.65 * detail) + (f - 0.5) * 4.5 * (0.4 + 0.6 * smooth(70, -60, z)) + (f2 - 0.5) * 1.6 * (0.3 + rock);
+  // the enclosing rim (lower than before: the backdrop now frames the bowl), the valley opening southwards
+  const rx = smooth(160, 240, Math.abs(x)), rz = smooth(160, 220, z);
+  h += (rx * 34 + rz * 14) * (0.7 + 0.5 * fbm(x / 30, z / 30, 21, 2));
+  // cliff bands: on rocky high ground the slope is pulled into ledges and short steep steps (terraces), broken up by noise
+  const band = smooth(48, 72, h) * smooth(0.42, 0.62, fbm(x / 38 + 7, z / 38, 61, 3)) * rock;
+  if (band > 0 && detail) {
+    const P = 9 + 4 * vnoise(x / 60, z / 60, 63), q = (h + (vnoise(x / 18, z / 18, 64) - 0.5) * 6) / P, fl = Math.floor(q);
+    h = lerp(h, (fl + smooth(0.5, 0.86, q - fl)) * P, band * 0.8);
+  }
   return h;
+}
+
+// Gully pass on the grid: water-flow accumulation (steepest descent) cuts branching gullies and couloirs into the upper slopes.
+// Channels are blurred into soft U shapes so they hold snow in winter and read as couloirs between rock ribs.
+function carveGullies(H) {
+  const n = NX * NZ, acc = new Float32Array(n).fill(1), order = new Uint32Array(n);
+  for (let k = 0; k < n; k++) order[k] = k;
+  order.sort((a, b) => H[b] - H[a]);
+  for (const k of order) {
+    const i = k % NX, j = (k / NX) | 0; let best = -1, drop = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= NX || jj >= NZ) continue;
+      const kk = jj * NX + ii, d = (H[k] - H[kk]) / (di && dj ? 1.414 : 1); if (d > drop) { drop = d; best = kk; }
+    }
+    if (best >= 0) acc[best] += acc[k];
+  }
+  let cut = new Float32Array(n);
+  for (let k = 0; k < n; k++) { const a = acc[k]; if (a < 6) continue; cut[k] = Math.min(7.5, 1.7 * Math.log(a / 5)) * smooth(36, 70, H[k]); }
+  for (let pass = 0; pass < 2; pass++) {
+    const o = new Float32Array(n);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let s = 0, w = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = clamp(i + di, 0, NX - 1), jj = clamp(j + dj, 0, NZ - 1), ww = di || dj ? (di && dj ? 0.5 : 1) : 2; s += cut[jj * NX + ii] * ww; w += ww; } o[j * NX + i] = Math.max(cut[j * NX + i] * 0.7, s / w); }
+    cut = o;
+  }
+  for (let k = 0; k < n; k++) H[k] -= cut[k];
 }
 
 export function padList() {
@@ -72,6 +148,7 @@ export function buildTerrain() {
   const n = NX * NZ, H = new Float32Array(n), M = { tube: new Float32Array(n), run: new Float32Array(n), path: new Float32Array(n), water: new Float32Array(n), village: new Float32Array(n), river: new Float32Array(n) };
   const idx = (i, j) => j * NX + i;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) H[idx(i, j)] = baseHeight(X0 + i * STEP, Z0 + j * STEP);
+  carveGullies(H);
   const hAt0 = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return lerp(lerp(H[idx(i, j)], H[idx(i + 1, j)], u), lerp(H[idx(i, j + 1)], H[idx(i + 1, j + 1)], u), v); };
   // village plateau
   const V = LAYOUT.village;
@@ -81,8 +158,8 @@ export function buildTerrain() {
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x = X0 + i * STEP, z = Z0 + j * STEP, k = idx(i, j);
     const d = Math.hypot((x - Lk.x) * 0.9, (z - Lk.z) * 1.1) + (vnoise(x / 8, z / 8, 4) - 0.5) * 7;
-    const lw = 1 - smooth(Lk.r * 0.65, Lk.r * 1.25, d); if (lw > 0) { const bed = WATER_Y - 3.2 + (1 - smooth(0, Lk.r, d)) * -3; H[k] = lerp(H[k], Math.min(H[k], WATER_Y + 4 - smooth(0, Lk.r, d) * 3) , lw * 0.4); H[k] = lerp(H[k], bed, smooth(0.0, 0.7, lw) * (1 - smooth(Lk.r * 0.3, Lk.r * 1.0, d)) ) ; if (d < Lk.r) M.water[k] = 1; }
-    const q = rp.nearest(x, z); if (q.d < 14) { const rw = 1 - smooth(3.5, 12, q.d); const lvl = Math.max(WATER_Y + 0.3, hAt0(rp.at(q.s).x, rp.at(q.s).z) - 1.6); H[k] = lerp(H[k], Math.min(H[k], lvl - 1.4) , rw * 0.9); if (q.d < 5.2) M.river[k] = 1; }
+    const lw = 1 - smooth(Lk.r * 0.65, Lk.r * 1.25, d); if (lw > 0) { const bed = WATER_Y - 3.2 + (1 - smooth(0, Lk.r, d)) * -3; H[k] = lerp(H[k], Math.min(H[k], WATER_Y + 4 - smooth(0, Lk.r, d) * 3), lw * 0.4); H[k] = lerp(H[k], bed, smooth(0.0, 0.7, lw) * (1 - smooth(Lk.r * 0.3, Lk.r * 1.0, d))); if (d < Lk.r) M.water[k] = 1; }
+    const q = rp.nearest(x, z); if (q.d < 14) { const rw = 1 - smooth(3.5, 12, q.d); const lvl = Math.max(WATER_Y + 0.3, hAt0(rp.at(q.s).x, rp.at(q.s).z) - 1.6); H[k] = lerp(H[k], Math.min(H[k], lvl - 1.4), rw * 0.9); if (q.d < 5.2) M.river[k] = 1; }
   }
   // ski runs: a draped centre line with a smoothed profile, carved flat across with soft banks
   const runs = {};
@@ -105,67 +182,168 @@ export function buildTerrain() {
   // the grid is final: sampling helpers
   const Hs = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return lerp(lerp(H[idx(i, j)], H[idx(i + 1, j)], u), lerp(H[idx(i, j + 1)], H[idx(i + 1, j + 1)], u), v); };
   const normalAt = (x, z, out) => { const e = 1.5, dx = Hs(x + e, z) - Hs(x - e, z), dz = Hs(x, z + e) - Hs(x, z - e); const l = Math.hypot(dx, 2 * e, dz); out = out || { x: 0, y: 0, z: 0 }; out.x = -dx / l; out.y = 2 * e / l; out.z = -dz / l; return out; };
-  // ---- the low-poly mesh (non-indexed, flat shaded): per-triangle data for the seasonal recolouring
-  const tris = NX - 1, ntri = (NX - 1) * (NZ - 1) * 2, pos = new Float32Array(ntri * 9), col = new Float32Array(ntri * 9);
-  const tc = { x: new Float32Array(ntri), z: new Float32Array(ntri), h: new Float32Array(ntri), ny: new Float32Array(ntri), nz: new Float32Array(ntri), run: new Float32Array(ntri), water: new Float32Array(ntri), village: new Float32Array(ntri), river: new Float32Array(ntri), noise: new Float32Array(ntri), shore: new Float32Array(ntri), tube: new Float32Array(ntri) };
-  let t = 0; const v = (i, j) => [X0 + i * STEP, H[idx(i, j)], Z0 + j * STEP];
+  // Hview: the visible ground everywhere (cameras). Inside the world it is exactly Hs; outside, the analytic mountain takes over,
+  // starting from the edge height (so the seam is continuous) and sinking into the sea of cloud far away.
+  const Hview = (x, z) => {
+    const cx = clamp(x, X0, X1), cz = clamp(z, Z0, Z1), d = Math.hypot(x - cx, z - cz);
+    if (d === 0) return Hs(x, z);
+    return backdropHeight(x, z, cx, cz, d, Hs(cx, cz));
+  };
+
+  // ---- per-vertex terrain data (smooth normal, slope, concavity, coherent noise): computed once, reused by every recolour
+  const VN = new Float32Array(n * 3), vt = { slope: new Float32Array(n), conc: new Float32Array(n), nn: new Float32Array(n), nn2: new Float32Array(n), hv: new Float32Array(n) };
+  const Hg = (i, j) => H[idx(clamp(i, 0, NX - 1), clamp(j, 0, NZ - 1))];
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const k = idx(i, j), dx = Hg(i + 1, j) - Hg(i - 1, j), dz = Hg(i, j + 1) - Hg(i, j - 1), l = Math.hypot(dx, 2 * STEP, dz);
+    VN[k * 3] = -dx / l; VN[k * 3 + 1] = 2 * STEP / l; VN[k * 3 + 2] = -dz / l; vt.slope[k] = 1 - VN[k * 3 + 1];
+    let s = 0; for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, 2], [-2, 2], [2, -2]]) s += Hg(i + a, j + b);
+    vt.conc[k] = s / 8 - H[k];                                     // > 0 in hollows and gullies, < 0 on ridges and knolls
+    const x = X0 + i * STEP, z = Z0 + j * STEP; vt.nn[k] = fbm(x / 14, z / 14, 31, 2); vt.nn2[k] = fbm(x / 6 + 5, z / 6, 33, 2); vt.hv[k] = hash2(i, j, 77);
+  }
+
+  // ---- the mesh: non-indexed triangles (so rock can keep its facets) whose normals and colours blend between the smooth
+  // per-vertex values and the flat per-face values by a per-triangle "facet" weight: ~0 on snow, grass and pistes, ~1 on steep rock.
+  const ntri = (NX - 1) * (NZ - 1) * 2, pos = new Float32Array(ntri * 9), col = new Float32Array(ntri * 9), nor = new Float32Array(ntri * 9), fno = new Float32Array(ntri * 9), fac = new Float32Array(ntri * 3);
+  const tc = { vi: new Uint32Array(ntri * 3), fv: new Uint32Array(ntri * 3), facet: new Float32Array(ntri), noise: new Float32Array(ntri) };
+  // the big facet a point belongs to: 2 x 2 cell blocks split along a diagonal that alternates per block
+  const bigFacet = (cx, cz) => {
+    const bi = Math.min(NX - 3, Math.floor((cx - X0) / (2 * STEP)) * 2), bj = Math.min(NZ - 3, Math.floor((cz - Z0) / (2 * STEP)) * 2);
+    const u = (cx - X0) / STEP - bi, v = (cz - Z0) / STEP - bj, alt = ((bi + bj) >> 1) & 1;
+    const c00 = idx(bi, bj), c20 = idx(bi + 2, bj), c02 = idx(bi, bj + 2), c22 = idx(bi + 2, bj + 2);
+    if (!alt) return u + v < 2 ? [c00, c02, c20, 0] : [c20, c02, c22, 1];
+    return u > v ? [c00, c22, c20, 2] : [c00, c02, c22, 3];
+  };
+  const vp = k => [X0 + (k % NX) * STEP, H[k], Z0 + ((k / NX) | 0) * STEP];
+  let t = 0;
   for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
-    const flip = (i + j) & 1, a = v(i, j), b = v(i + 1, j), c = v(i, j + 1), d = v(i + 1, j + 1), ids = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]];
-    const T = flip ? [[a, c, b, [0, 2, 1]], [b, c, d, [1, 2, 3]]] : [[a, c, d, [0, 2, 3]], [a, d, b, [0, 3, 1]]];
-    for (const [p, q, r, ix] of T) {
-      pos.set([...p, ...q, ...r], t * 9);
-      const ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2], fx = r[0] - p[0], fy = r[1] - p[1], fz = r[2] - p[2];
-      let nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; const l = Math.hypot(nx, ny, nz) || 1; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-      tc.x[t] = (p[0] + q[0] + r[0]) / 3; tc.z[t] = (p[2] + q[2] + r[2]) / 3; tc.h[t] = (p[1] + q[1] + r[1]) / 3; tc.ny[t] = ny / l; tc.nz[t] = nz / l;
-      let run = 0, wat = 0, vil = 0, riv = 0, tub = 0; for (const k of ix) { const [ii, jj] = ids[k], kk = idx(ii, jj); tub += M.tube[kk]; run += M.run[kk]; wat += M.water[kk]; vil += M.village[kk]; riv += M.river[kk]; }
-      tc.tube[t] = tub / 3; tc.run[t] = run / 3; tc.water[t] = wat / 3; tc.village[t] = vil / 3; tc.river[t] = riv / 3; tc.noise[t] = hash2(t, 7, 3); tc.shore[t] = 0;
+    const flip = (i + j) & 1, a = idx(i, j), b = idx(i + 1, j), c = idx(i, j + 1), d = idx(i + 1, j + 1);
+    const T = flip ? [[a, c, b], [b, c, d]] : [[a, c, d], [a, d, b]];
+    for (const tri of T) {
+      const P = tri.map(k => [X0 + (k % NX) * STEP, H[k], Z0 + ((k / NX) | 0) * STEP]);
+      const cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cz = (P[0][2] + P[1][2] + P[2][2]) / 3, BF = bigFacet(cx, cz), Q = [vp(BF[0]), vp(BF[1]), vp(BF[2])];
+      const ex = Q[1][0] - Q[0][0], ey = Q[1][1] - Q[0][1], ez = Q[1][2] - Q[0][2], fx = Q[2][0] - Q[0][0], fy = Q[2][1] - Q[0][1], fz = Q[2][2] - Q[0][2];
+      let nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const noise = hash2(BF[0], BF[3], 3); tc.fv[t * 3] = BF[0]; tc.fv[t * 3 + 1] = BF[1]; tc.fv[t * 3 + 2] = BF[2]; let groomed = 0; for (const k of tri) groomed = Math.max(groomed, M.run[k], M.village[k] > 0.5 ? 1 : 0, M.path[k]);
+      const f = clamp(smooth(0.4, 0.62, 1 - ny + (noise - 0.5) * 0.08) * (1 - groomed), 0, 1);
+      tc.facet[t] = f; tc.noise[t] = noise;
+      for (let v = 0; v < 3; v++) {
+        const k = tri[v], o = t * 9 + v * 3; tc.vi[t * 3 + v] = k; pos[o] = P[v][0]; pos[o + 1] = P[v][1]; pos[o + 2] = P[v][2];
+        nor[o] = VN[k * 3]; nor[o + 1] = VN[k * 3 + 1]; nor[o + 2] = VN[k * 3 + 2]; fno[o] = nx; fno[o + 1] = ny; fno[o + 2] = nz; fac[t * 3 + v] = f;
+      }
       t++;
     }
   }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
-  return { H, M, Hs, normalAt, idx, geo, tc, ntri, runs, riverPath: rp, X0, Z0, X1, Z1, STEP, NX, NZ };
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('fnormal', new THREE.BufferAttribute(fno, 3)); geo.setAttribute('facet', new THREE.BufferAttribute(fac, 1)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeBoundingSphere(); geo.computeBoundingBox();
+  return { H, M, Hs, Hview, normalAt, idx, geo, tc, vt, ntri, vcol: new Float32Array(n * 3), runs, riverPath: rp, X0, Z0, X1, Z1, STEP, NX, NZ };
 }
 
-// ---------------------------------------------------------------- seasonal colouring of the triangles
+// the backdrop beyond the grid: the edge height carries outwards and fades into the analytic mountain within ~70 m,
+// then everything sinks below the cloud sea far away (sooner to the south, where the valley opens)
+export function backdropHeight(x, z, cx, cz, d, edgeH) {
+  const b = baseHeight(x, z, 0), w = smooth(0, 70, d);
+  let h = lerp(edgeH + (b - baseHeight(cx, cz, 0)), b, w);
+  const south = smooth(-40, 160, z - Z1 + Math.abs(x) * 0.1), far = Math.max(Math.abs(x) - X1, Z0 - z, z - Z1);
+  h = lerp(h, -80, smooth(lerp(660, 120, south), lerp(716, 420, south), far));
+  return h;
+}
+
+// ---------------------------------------------------------------- seasonal colouring
 const C = h => new THREE.Color(h);
 const PAL = {
-  // [low meadow, high meadow, accent/patch]
+  // [low meadow, high meadow, accent/patch, spring mud]
   spring: [C(0x8cc157), C(0x93b255), C(0x6e8f3e), C(0xb9a46a)],
   summer: [C(0x62a043), C(0x7bad4a), C(0x4f8a38), C(0xa8a05c)],
   fall: [C(0xc8a444), C(0xb4852f), C(0x9c5e26), C(0xd2b45e)],
   winter: [C(0xdfe9ee), C(0xd2e0e8), C(0xc6d6e0), C(0xe9f1f4)],
-  rock: [C(0x8a8588), C(0x716c72), C(0x9a9490), C(0x5f5a62)],
-  rockWarm: [C(0x9a8872), C(0x7e6e60)],
-  snow: [C(0xf5f9fc), C(0xe6eef6), C(0xdae6f2)],
+  rock: [C(0x8a8588), C(0x716c72), C(0x7d7a80), C(0x5f5a62)],
+  rockWarm: [C(0x9a8872), C(0x7e6e60)], slate: C(0x58606e),
+  snow: C(0xf6f9fc), snowShade: C(0xe2ebf4),
   run: { winter: C(0xffffff), other: [C(0x9fd070), C(0x8bc060)] },
-  sand: C(0xd8c58f), mud: C(0x7a5c3c), dirt: C(0x8a6e4c), lawn: [C(0x78b24d), C(0x6aa044)],
+  sand: C(0xd8c58f), mud: C(0x7a5c3c), lawn: [C(0x78b24d), C(0x6aa044)],
+  forest: { spring: C(0x3f6e3c), summer: C(0x2f5f34), fall: C(0x4e5a2e), winter: C(0x5d7468) },
 };
 const SNOWLINE = { winter: -60, spring: 34, summer: 84, fall: 58 };
-const tmp = new THREE.Color(), tmp2 = new THREE.Color();
 export function snowLineFor(season, add) { return SNOWLINE[season] - (season === 'winter' ? 0 : add); }
+
+// One ground colour from local facts; shared by the terrain and the backdrop so both agree at the seam.
+// g: { h, slope, conc, nn, nn2, hv, run, tube, water, river, village, forest }
+const tmp2 = new THREE.Color(), tmp3 = new THREE.Color();
+export function groundColor(out, g, season, sl) {
+  const meadow = PAL[season], { h, slope, conc, nn } = g;
+  // vegetation: lawn in the valley, alpine pasture higher up, coherent darker patches
+  const alt = smooth(8, 56, h); out.copy(meadow[0]).lerp(meadow[1], clamp(alt * 0.8 + (nn - 0.5) * 0.7, 0, 1)).lerp(meadow[2], smooth(0.5, 0.85, nn) * 0.55);
+  if (season === 'spring') out.lerp(meadow[3], smooth(0.62, 0.9, g.nn2) * 0.7);
+  if (g.village > 0.4) out.lerp(PAL.lawn[g.hv > 0.5 ? 0 : 1], 0.55 * g.village).lerp(season === 'winter' ? PAL.snow : season === 'fall' ? meadow[0] : PAL.lawn[0], 0.35);
+  if (g.forest > 0) out.lerp(PAL.forest[season], g.forest);
+  // exposed rock: steep ground and the high crests; ribs (convex) more than hollows
+  const rockAmt = clamp(smooth(0.3, 0.52, slope + (nn - 0.5) * 0.16 - conc * 0.02) + smooth(80, 125, h) * 0.35, 0, 1);
+  if (rockAmt > 0) { tmp2.copy(PAL.rock[(g.hv * 4) | 0]).lerp(PAL.rockWarm[(nn * 2) | 0], 0.3 * nn); if (season === 'winter') tmp2.lerp(PAL.slate, 0.5).multiplyScalar(0.78); out.lerp(tmp2, rockAmt); }
+  // snow cover: above the seasonal snow line, broken up by coherent noise; hollows and gullies hold it longest, steep rock sheds it
+  const steepShed = smooth(0.4, 0.62, slope + (nn - 0.5) * 0.14 - conc * 0.03);
+  let cover = smooth(sl - 7, sl + 7, h + (nn - 0.5) * 18 + clamp(conc, -2, 4) * 3) * (1 - steepShed * 0.95);
+  if (season === 'winter') cover = Math.max(cover, 1 - smooth(0.5, 0.7, slope + (nn - 0.5) * 0.16 - conc * 0.03) * 0.92);
+  if (h > 96) cover = Math.max(cover, 0.95 - steepShed * 0.8);
+  if (cover > 0) { tmp3.copy(PAL.snow).lerp(PAL.snowShade, clamp(0.25 + (g.nn2 - 0.5) * 0.5 + clamp(conc, 0, 3) * 0.1, 0, 1)); out.lerp(tmp3, clamp(cover, 0, 1)); }
+  // groomed runs and shorelines
+  if (g.run > 0.34) { if (season === 'winter' || h > sl + 4 || (season === 'spring' && g.tube > 0.3)) out.lerp(PAL.run.winter, 0.9); else out.lerp(PAL.run.other[g.hv > 0.5 ? 0 : 1], 0.8); }
+  const shore = season === 'winter' ? PAL.snowShade : PAL.sand;
+  if (g.water > 0.34 || g.river > 0.34) { if (h < WATER_Y + 0.5) { out.copy(shore); if (season !== 'winter') out.lerp(PAL.mud, 0.25 + g.hv * 0.3); } }
+  if (h < WATER_Y + 1.1 && h > WATER_Y - 6 && (g.water > 0 || g.river > 0)) out.lerp(shore, 0.6);
+  // baked ambient occlusion: hollows a touch darker, crests a touch lighter
+  out.multiplyScalar(clamp(1 - conc * 0.03, 0.84, 1.04));
+  return out;
+}
+
+const G = { h: 0, slope: 0, conc: 0, nn: 0, nn2: 0, hv: 0, run: 0, tube: 0, water: 0, river: 0, village: 0, forest: 0 }, tmp = new THREE.Color(), tri = new THREE.Color();
 export function recolor(T, season, snowAdd, out) {
-  const tc = T.tc, col = out, sl = snowLineFor(season, snowAdd), meadow = PAL[season];
+  const sl = snowLineFor(season, snowAdd), vt = T.vt, M = T.M, VC = T.vcol, n = T.NX * T.NZ;
+  for (let k = 0; k < n; k++) {
+    G.h = T.H[k]; G.slope = vt.slope[k]; G.conc = vt.conc[k]; G.nn = vt.nn[k]; G.nn2 = vt.nn2[k]; G.hv = vt.hv[k];
+    G.run = M.run[k]; G.tube = M.tube[k]; G.water = M.water[k]; G.river = M.river[k]; G.village = M.village[k];
+    groundColor(tmp, G, season, sl); VC[k * 3] = tmp.r; VC[k * 3 + 1] = tmp.g; VC[k * 3 + 2] = tmp.b;
+  }
+  // faceted triangles take one flat colour (their average, with a little per-face jitter); smooth ones keep the vertex gradient
+  const tc = T.tc;
   for (let t = 0; t < T.ntri; t++) {
-    const h = tc.h[t], ny = tc.ny[t], nz = tc.nz[t], n = tc.noise[t], x = tc.x[t], z = tc.z[t];
-    const slope = 1 - ny, nn = fbm(x / 14, z / 14, 31, 2);
-    // ground: lawn in the valley, alpine pasture above, rock on steep or very high ground
-    const alt = smooth(8, 56, h); tmp.copy(meadow[0]).lerp(meadow[1], alt * 0.8 + (nn - 0.5) * 0.7).lerp(meadow[2], smooth(0.5, 0.85, nn) * 0.55);
-    if (season === 'spring') tmp.lerp(meadow[3], smooth(0.62, 0.9, fbm(x / 6 + 5, z / 6, 33, 2)) * 0.7);   // mud and brown patches where the snow left
-    if (tc.village[t] > 0.4) tmp.lerp(PAL.lawn[n > 0.5 ? 0 : 1], 0.55 * tc.village[t]).lerp(season === 'winter' ? PAL.snow[0] : season === 'fall' ? meadow[0] : PAL.lawn[0], 0.35);
-    const rockAmt = smooth(0.25, 0.5, slope + (nn - 0.5) * 0.2) + smooth(70, 118, h) * 0.4;
-    if (rockAmt > 0) { const rc = PAL.rock[(n * 4) | 0]; tmp2.copy(rc).lerp(PAL.rockWarm[(n * 2) | 0], 0.35 * nn); tmp.lerp(tmp2, clamp(rockAmt, 0, 1)); }
-    // snow: above the (seasonal) snow line, softly broken up; steep faces hold less
-    let cover = smooth(sl - 7, sl + 7, h + (nn - 0.5) * 18) * (1 - smooth(0.3, 0.62, slope) * (season === 'winter' ? 0.55 : 0.85));
-    if (season === 'winter') cover = Math.max(cover, 0.94 - smooth(0.4, 0.7, slope) * 0.5);
-    if (h > 96) cover = Math.max(cover, 0.92 - smooth(0.5, 0.8, slope) * 0.5);
-    if (cover > 0) { tmp2.copy(PAL.snow[(n * 3) | 0]); tmp.lerp(tmp2, clamp(cover, 0, 1)); }
-    // groomed runs and shorelines
-    if (tc.run[t] > 0.34) { if (season === 'winter' || h > sl + 4 || (season === 'spring' && tc.tube[t] > 0.3)) { tmp.lerp(PAL.run.winter, 0.9); if (!(tc.tube[t] > 0.3)) tmp.multiplyScalar(0.965 + 0.05 * ((t >> 1) & 1)); } else tmp.lerp(PAL.run.other[n > 0.5 ? 0 : 1], 0.8); }
-    if (tc.water[t] > 0.34 || tc.river[t] > 0.34) { if (h < WATER_Y + 0.5) tmp.copy(PAL.sand).lerp(PAL.mud, 0.25 + n * 0.3); }
-    if (h < WATER_Y + 1.1 && h > WATER_Y - 6 && (tc.water[t] > 0 || tc.river[t] > 0)) tmp.lerp(PAL.sand, 0.6);
-    // facet jitter keeps the low-poly look alive
-    const j = 0.94 + n * 0.12; const k = t * 9;
-    for (let c = 0; c < 3; c++) { col[k + c * 3] = tmp.r * j; col[k + c * 3 + 1] = tmp.g * j; col[k + c * 3 + 2] = tmp.b * j; }
+    const f = tc.facet[t], a = tc.vi[t * 3] * 3, b = tc.vi[t * 3 + 1] * 3, c = tc.vi[t * 3 + 2] * 3, o = t * 9, A = tc.fv[t * 3] * 3, B = tc.fv[t * 3 + 1] * 3, Cc = tc.fv[t * 3 + 2] * 3;
+    if (f < 0.02 || snowOf(VC, a) > 0.98) { for (const [v, s] of [[0, a], [1, b], [2, c]]) { out[o + v * 3] = VC[s]; out[o + v * 3 + 1] = VC[s + 1]; out[o + v * 3 + 2] = VC[s + 2]; } continue; }
+    const j = 1 + (tc.noise[t] - 0.5) * 0.12;
+    tri.setRGB((VC[A] + VC[B] + VC[Cc]) / 3 * j, (VC[A + 1] + VC[B + 1] + VC[Cc + 1]) / 3 * j, (VC[A + 2] + VC[B + 2] + VC[Cc + 2]) / 3 * j);
+    const fe = f * (1 - 0.9 * snowOf(VC, a));
+    for (const [v, s] of [[0, a], [1, b], [2, c]]) { out[o + v * 3] = lerp(VC[s], tri.r, fe); out[o + v * 3 + 1] = lerp(VC[s + 1], tri.g, fe); out[o + v * 3 + 2] = lerp(VC[s + 2], tri.b, fe); }
   }
 }
+// how snowy a (linear) vertex colour is; mirrors the snow weight in the terrain shader
+const snowOf = (VC, a) => smooth(0.42, 0.7, Math.min(VC[a], VC[a + 1], VC[a + 2]));
 export function waterY() { return WATER_Y; }
+
+// ---------------------------------------------------------------- terrain material
+// Lambert + two touches, both driven by the albedo so they only affect snow:
+//  * cool shadows: the ambient (sky) light reaching shaded snow is tinted blue, as on real snow; sunlit snow stays warm white
+//  * sparkle: sparse glints on sunlit snow near the camera that twinkle as the view moves (never at night, in overcast or far away)
+export function terrainMaterial(opts = {}) {
+  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 } };
+  const { facets, ...mo } = opts, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\n#ifdef SR_FACETS\nattribute vec3 fnormal; attribute float facet;\n#endif')
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+#ifdef SR_FACETS
+  { float sw = smoothstep(0.42, 0.7, min(color.r, min(color.g, color.b))); objectNormal = normalize(mix(objectNormal, fnormal, facet * (1.0 - 0.9 * sw))); }
+#endif`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark;\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  { float snowW = smoothstep(0.55, 0.82, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
+    reflectedLight.indirectDiffuse *= mix(vec3(1.0), uCool, snowW);
+    float direct = dot(reflectedLight.directDiffuse, vec3(0.333)) / max(0.05, dot(diffuseColor.rgb, vec3(0.333)));
+    vec3 cell = floor(vWP * 3.0); vec3 vd = normalize(cameraPosition - vWP);
+    float tw = srH(cell + floor(vd * 9.0));
+    float dist = length(cameraPosition - vWP);
+    float sp = step(0.992, tw) * snowW * smoothstep(0.35, 0.9, direct) * (1.0 - smoothstep(25.0, 95.0, dist)) * uSpark;
+    reflectedLight.directDiffuse += vec3(sp * 0.55); }`);
+  };
+  if (facets !== false) m.defines = { SR_FACETS: '' };
+  m.userData.U = U; m.customProgramCacheKey = () => 'sr-terrain' + (facets !== false ? 'F' : '');
+  return m;
+}

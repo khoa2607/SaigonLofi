@@ -1,7 +1,7 @@
 // Ski Resort: page controller. Builds the world in stages (with a loading card), wires the shared Lofi Worlds dock/UI, the observer camera,
 // NPC hover/click, the experiences, the audio and the gallery frame protocol. The world itself lives in the sr-*.js modules.
 import * as THREE from 'three';
-import { buildTerrain, snowLineFor, WATER_Y } from './sr-terrain.js';
+import { buildTerrain, snowLineFor, WATER_Y, terrainMaterial } from './sr-terrain.js';
 import { buildWorld, buildPaths } from './sr-world.js';
 import { buildBuildings } from './sr-buildings.js';
 import { buildLifts } from './sr-lifts.js';
@@ -51,7 +51,7 @@ async function boot() {
   const cfg = sizeCfg(); setLoad('sr.l.terrain', 0.05); await nextFrame();
   try { const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !cfg.mobile, powerPreference: 'high-performance' }); } catch (e) { fail(); return; }
   renderer.setPixelRatio(cfg.dpr); renderer.outputColorSpace = THREE.SRGBColorSpace; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, 1, 1.5, 2600);
-  T = buildTerrain(); const terr = new THREE.Mesh(T.geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); terr.receiveShadow = true; terr.castShadow = true; scene.add(terr); setLoad('sr.l.world', 0.22); await nextFrame();
+  T = buildTerrain(); const terr = new THREE.Mesh(T.geo, terrainMaterial()); T.mat = terr.material; terr.receiveShadow = true; terr.castShadow = true; scene.add(terr); setLoad('sr.l.world', 0.22); await nextFrame();
   paths = buildPaths(T); W = buildWorld(T, paths, scene); setLoad('sr.l.village', 0.5); await nextFrame();
   B = buildBuildings(T, scene); LI = buildLifts(T, scene); PR = buildProps(T, paths, scene, B); E = buildEnv(T, scene, renderer, W, B, { quality: cfg.shadow }); E.lampMat = PR.lampMat; E.onSeason = s => PR.applySeason(s); setLoad('sr.l.people', 0.75); await nextFrame();
   nav = buildNav(T, paths, B, LI); NP = buildNPC(T, paths, B, LI, nav, scene, getCtx, { count: cfg.npc });

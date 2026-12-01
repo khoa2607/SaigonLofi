@@ -1,14 +1,28 @@
-// Ski Resort: everything that grows out of the terrain: the rock skirt, draped trails, pines and larches, rocks, wildflowers, river and lake.
+// Ski Resort: everything that grows out of the terrain: the backdrop mountains beyond the edge, draped trails, pines and larches, rocks, wildflowers, river and lake.
 // All geometry is built once; seasons only change instance colours/scales and material colours.
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { mulberry32, clamp, lerp, smooth, hash2, fbm, spline, Path, TAU } from './sr-util.js';
-import { LAYOUT, WATER_Y, X0, X1, Z0, Z1 } from './sr-terrain.js';
+import { LAYOUT, WATER_Y, X0, X1, Z0, Z1, terrainMaterial, groundColor, snowLineFor } from './sr-terrain.js';
 
 const col = h => new THREE.Color(h);
 function paint(g, c, jit = 0, seed = 1) { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = col(c); for (let i = 0; i < n; i += 3) { const j = 1 + (hash2(i, seed, 5) - 0.5) * jit; for (let k = 0; k < 3 && i + k < n; k++) { a[(i + k) * 3] = cc.r * j; a[(i + k) * 3 + 1] = cc.g * j; a[(i + k) * 3 + 2] = cc.b * j; } } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 const flat = g => g.index ? g.toNonIndexed() : g;
 const mat = (o = {}) => new THREE.MeshLambertMaterial({ flatShading: true, vertexColors: true, ...o });
+// faceted rock whose upward-facing faces carry snow above a snow line (uLine, world height): snow caps instead of whitened boulders
+function snowCapMat() {
+  const U = { uLine: { value: -100 } }, m = mat();
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vec4 srW = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+srW = instanceMatrix * srW;
+#endif
+vWP = (modelMatrix * srW).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uLine;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ vec3 wn = normalize(vec3(transpose(viewMatrix) * vec4(normal, 0.0))); float cap = smoothstep(0.6, 0.8, wn.y) * smoothstep(uLine - 5.0, uLine + 5.0, vWP.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 0.99), cap); }'); };
+  m.userData.U = U; m.customProgramCacheKey = () => 'sr-snowcap'; return m;
+}
 
 // ------------------------------------------------------------ trails and paths (draped ribbons)
 export function buildPaths(T) {
@@ -29,14 +43,23 @@ export function buildWorld(T, paths, scene) {
   scene.add(W.group);
   const rnd = mulberry32(20261201);
 
-  // ---- rock skirt around the diorama edge + the sea of cloud below
-  { const pos = [], colr = [], depth = -46, cr = col(0x6a625e), cd = col(0x3a3a46); const edge = [];
-    for (let i = 0; i < T.NX; i++) edge.push([X0 + i * T.STEP, Z0]); for (let j = 1; j < T.NZ; j++) edge.push([X1, Z0 + j * T.STEP]); for (let i = T.NX - 2; i >= 0; i--) edge.push([X0 + i * T.STEP, Z1]); for (let j = T.NZ - 2; j > 0; j--) edge.push([X0, Z0 + j * T.STEP]);
-    for (let k = 0; k < edge.length; k++) { const a = edge[k], b = edge[(k + 1) % edge.length]; const ya = T.Hs(a[0], a[1]), yb = T.Hs(b[0], b[1]); const da = depth - hash2(k, 1, 9) * 14, db = depth - hash2(k + 1, 1, 9) * 14, mid = 0.45 + 0.1 * hash2(k, 2, 9);
-      const A = [a[0], ya, a[1]], B = [b[0], yb, b[1]], Am = [a[0], lerp(ya, da, mid), a[1]], Bm = [b[0], lerp(yb, db, mid), b[1]], Ad = [a[0], da, a[1]], Bd = [b[0], db, b[1]];
-      for (const tri of [[A, Am, B], [B, Am, Bm], [Am, Ad, Bm], [Bm, Ad, Bd]]) for (const p of tri) { pos.push(...p); const f = clamp((p[1] - depth) / 60, 0, 1), jj = 0.9 + hash2(k, 3, 3) * 0.2; colr.push(lerp(cd.r, cr.r, f) * jj, lerp(cd.g, cr.g, f) * jj, lerp(cd.b, cr.b, f) * jj); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat({ side: THREE.DoubleSide })); W.group.add(m); W.skirt = m;
+  // ---- the backdrop: the mountains carry on beyond the world edge (T.Hview) and sink into the sea of cloud far away.
+  // Not playable; it replaces the old vertical rock skirt so the bowl is framed by terrain instead of a wall. A 12 m grid aligned with the world
+  // grid; its quads overlap the world edge by one cell (sunk 3 m below it) so no crack can open along the seam.
+  { const S = 12, R = 60, NB = R * 2 + Math.round((X1 - X0) / S) + 1, ox = X0 - R * S, oz = Z0 - R * S, nv = NB * NB;
+    const pos = new Float32Array(nv * 3), inside = new Uint8Array(nv), idx = [];
+    for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const k = j * NB + i, x = ox + i * S, z = oz + j * S, inn = x > X0 && x < X1 && z > Z0 && z < Z1; inside[k] = inn; pos[k * 3] = x; pos[k * 3 + 1] = inn ? T.Hs(x, z) - 3 : T.Hview(x, z); pos[k * 3 + 2] = z; }
+    for (let j = 0; j < NB - 1; j++) for (let i = 0; i < NB - 1; i++) { const a = j * NB + i, b = a + 1, c = a + NB, d = c + 1; const x = ox + i * S, z = oz + j * S; if (x >= X0 + S && x + S <= X1 - S && z >= Z0 + S && z + S <= Z1 - S) continue; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setIndex(idx); g.computeVertexNormals();
+    const nrm = g.attributes.normal, info = [];
+    for (let k = 0; k < nv; k++) { const x = pos[k * 3], z = pos[k * 3 + 2], h = pos[k * 3 + 1], slope = 1 - nrm.getY(k);
+      const forest = smooth(0.44, 0.6, fbm(x / 90, z / 90, 71, 3)) * smooth(-6, 4, h) * smooth(80, 60, h) * (1 - smooth(0.32, 0.45, slope)) * 0.8;
+      info.push({ h, slope, conc: 0, nn: fbm(x / 14, z / 14, 31, 2), nn2: fbm(x / 6 + 5, z / 6, 33, 2), hv: hash2(k, 3, 79), run: 0, tube: 0, water: 0, river: 0, village: 0, forest }); }
+    const m = new THREE.Mesh(g, terrainMaterial({ facets: false })); m.receiveShadow = true; W.group.add(m); W.backdrop = m;
+    W.backdropH = (x, z) => { const fx = clamp((x - ox) / S, 0, NB - 1.001), fz = clamp((z - oz) / S, 0, NB - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, Y = k => pos[k * 3 + 1];
+      const a = Y(j * NB + i), b = Y(j * NB + i + 1), c = Y((j + 1) * NB + i), d = Y((j + 1) * NB + i + 1); return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
+    const tc = new THREE.Color();
+    W.recolorBackdrop = (season, snowAdd) => { const sl = snowLineFor(season, snowAdd), ca = g.attributes.color; for (let k = 0; k < nv; k++) { groundColor(tc, info[k], season, sl); ca.setXYZ(k, tc.r, tc.g, tc.b); } ca.needsUpdate = true; };
     const sea = new THREE.Mesh(new THREE.CircleGeometry(2600, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdfeaf2, fog: true })); sea.position.y = -52; W.group.add(sea); W.sea = sea; }
 
   // ---- ribbons: footpaths and bike trails (season changes only their colour)
@@ -75,11 +98,23 @@ export function buildWorld(T, paths, scene) {
   }
   for (const s of treeSpots) W.blockers.push({ x: s.x, z: s.z, r: 0.9 * s.s });
 
+  // ---- backdrop forest: the treeline carries on past the world edge (one instanced pine, no shadows, not collidable)
+  { const spots = [], r2 = mulberry32(777), BH = W.backdropH;
+    for (let n = 0; n < 60000 && spots.length < 3000; n++) {
+      const x = X0 - 300 + r2() * (X1 - X0 + 600), z = Z0 - 240 + r2() * (Z1 - Z0 + 520), out = Math.max(X0 - x, x - X1, Z0 - z, z - Z1); if (out < 3) continue;
+      const y = BH(x, z); if (y < 2 || y > 80) continue;
+      const gx = (BH(x + 3, z) - BH(x - 3, z)) / 6, gz = (BH(x, z + 3) - BH(x, z - 3)) / 6; if (Math.hypot(gx, gz) > 0.8) continue;
+      const dens = fbm(x / 70, z / 70, 41, 3); if (r2() > (0.15 + dens * 1.2) * (0.25 + smooth(80, 18, y)) * smooth(320, 140, out)) continue;
+      spots.push({ x, y, z, s: 0.8 + r2() * 0.7, r: r2() * TAU, j: r2() }); }
+    const geo = VARS[2].fol.clone().translate(0, -1.3, 0), fm = new THREE.InstancedMesh(geo, mat(), spots.length), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    spots.forEach((t, i) => { e.set(0, t.r, 0); q.setFromEuler(e); p.set(t.x, t.y - 0.4, t.z); sc.setScalar(t.s); mm.compose(p, q, sc); fm.setMatrixAt(i, mm); });
+    fm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(spots.length * 3), 3); fm.frustumCulled = false; W.group.add(fm); W.farTrees = { mesh: fm, spots }; }
+
   // ---- rocks and cliff boulders
   const rockGeo = k => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const h = hash2(Math.round(p.getX(i) * 50) + k * 9, Math.round(p.getY(i) * 50), Math.round(p.getZ(i) * 50) + k); const f = 0.72 + h * 0.5; p.setXYZ(i, p.getX(i) * f * 1.2, p.getY(i) * f * 0.8, p.getZ(i) * f); } const t = flat(g); t.computeVertexNormals(); return paint(t, 0xffffff, 0.3, k); };
   const rockSpots = [];
-  for (let n = 0; n < 9000 && rockSpots.length < 900; n++) { const x = X0 + 6 + rnd() * (X1 - X0 - 12), z = Z0 + 6 + rnd() * (Z1 - Z0 - 12), y = T.Hs(x, z), nm = T.normalAt(x, z); const steep = 1 - nm.y; if (rnd() > smooth(0.12, 0.42, steep) * 0.9 + smooth(60, 110, y) * 0.25) continue; if (y < WATER_Y - 0.5 || runD(x, z) < 2 || near(x, z) < 2.5) continue; if (Math.hypot(x - V.x, z - V.z) < 48) continue; rockSpots.push({ x, y, z, s: 0.8 + rnd() * rnd() * 4.5, r: rnd() * TAU, tilt: rnd() * 0.5, c: rnd() }); }
-  W.rocks = new THREE.InstancedMesh(rockGeo(1), mat(), rockSpots.length); W.rocks.frustumCulled = false; W.rocks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(rockSpots.length * 3), 3); W.rockSpots = rockSpots;
+  for (let n = 0; n < 9000 && rockSpots.length < 900; n++) { const x = X0 + 6 + rnd() * (X1 - X0 - 12), z = Z0 + 6 + rnd() * (Z1 - Z0 - 12), y = T.Hs(x, z), nm = T.normalAt(x, z); const steep = 1 - nm.y; if (rnd() > smooth(0.12, 0.2, steep) * (1 - smooth(0.3, 0.42, steep)) * 0.3 + smooth(0.42, 0.6, steep) * 0.05) continue; if (y < WATER_Y - 0.5 || runD(x, z) < 2 || near(x, z) < 2.5) continue; if (Math.hypot(x - V.x, z - V.z) < 48) continue; rockSpots.push({ x, y, z, s: (0.8 + rnd() * rnd() * 4.5) * (steep > 0.4 ? 0.6 : 1), r: rnd() * TAU, tilt: rnd() * 0.5, c: rnd() }); }
+  W.rockMat = snowCapMat(); W.rocks = new THREE.InstancedMesh(rockGeo(1), W.rockMat, rockSpots.length); W.rocks.frustumCulled = false; W.rocks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(rockSpots.length * 3), 3); W.rockSpots = rockSpots;
   { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(); rockSpots.forEach((r, i) => { e.set(r.tilt, r.r, r.tilt * 0.5); q.setFromEuler(e); p.set(r.x, r.y + r.s * 0.18, r.z); s.set(r.s, r.s * (0.8 + r.c * 0.5), r.s); m.compose(p, q, s); W.rocks.setMatrixAt(i, m); if (r.s > 2.2) W.blockers.push({ x: r.x, z: r.z, r: r.s * 0.9 }); }); } W.group.add(W.rocks);
 
   // ---- wildflowers (spring/summer), fallen leaf patches (autumn)
@@ -111,13 +146,14 @@ export function buildWorld(T, paths, scene) {
       const hi = smooth(26, 60, t.y), sn = clamp((season === 'winter' ? 0.45 + hi * 0.4 : hi * snowCover * 0.7), 0, 1) * (leaf ? 0.1 : 1); if (sn > 0) tmp.lerp(snow, sn); tg.fol.setColorAt(i, tmp);
       if (leaf) { const sc = season === 'winter' ? 0.34 : season === 'spring' ? 0.7 : 1; mm.copy(t.im).scale(new THREE.Vector3(1, 1, 1)); const e = mm.elements; if (sc !== 1) { for (let k = 0; k < 3; k++) { e[k] *= sc; e[4 + k] *= sc; e[8 + k] *= sc; } } tg.fol.setMatrixAt(i, mm); } });
       tg.fol.instanceColor.needsUpdate = true; tg.fol.instanceMatrix.needsUpdate = true; }
-    W.rockSpots.forEach((r, i) => { tmp.setHSL(0.07 + r.c * 0.05, 0.08 + r.c * 0.08, 0.42 + r.c * 0.16); const sn = season === 'winter' ? 0.62 : clamp(snowCover * smooth(40, 90, r.y), 0, 0.7); if (sn > 0) tmp.lerp(snow, sn); W.rocks.setColorAt(i, tmp); }); W.rocks.instanceColor.needsUpdate = true;
+    { const F = W.farTrees; F.spots.forEach((t, i) => { tmp.set(FOL.pine[season]).offsetHSL((t.j - 0.5) * 0.03, 0, (t.j - 0.5) * 0.06); const sn = clamp(season === 'winter' ? 0.45 + smooth(26, 60, t.y) * 0.4 : smooth(26, 60, t.y) * snowCover * 0.7, 0, 1); if (sn > 0) tmp.lerp(snow, sn); F.mesh.setColorAt(i, tmp); }); F.mesh.instanceColor.needsUpdate = true; }
+    W.rockSpots.forEach((r, i) => { tmp.setHSL(0.07 + r.c * 0.05, 0.06 + r.c * 0.07, (season === 'winter' ? 0.34 : 0.4) + r.c * 0.16); W.rocks.setColorAt(i, tmp); }); W.rocks.instanceColor.needsUpdate = true;
+    { const U = W.rockMat.userData.U; U.uLine.value = season === 'winter' ? -100 : ({ spring: 40, summer: 92, fall: 64 }[season] - (snowCover - 0.12) * 46); }
     const FL = { spring: [0xf2c6dc, 0xf6e27a, 0xffffff, 0xc9a6ee], summer: [0xf5d24a, 0xea5a6a, 0xffffff, 0x8f7be8, 0xff9b3d], fall: [0xd9a441, 0xc9703a], winter: [0xffffff] }[season];
     W.fSpots.forEach((f, i) => { tmp.set(FL[(f.c * FL.length) | 0]); W.flowers.setColorAt(i, tmp); mm.makeTranslation(f.x, f.y, f.z); const sc = season === 'winter' ? 0.0001 : season === 'fall' ? f.s * 0.5 : season === 'spring' ? f.s * 0.8 : f.s; mm.scale(new THREE.Vector3(sc, sc, sc)); W.flowers.setMatrixAt(i, mm); }); W.flowers.instanceColor.needsUpdate = true; W.flowers.instanceMatrix.needsUpdate = true;
     const frozen = season === 'winter'; W.lakeMat.color.set(frozen ? 0xcfe8f2 : season === 'spring' ? 0x5fb0cf : season === 'fall' ? 0x4a8cae : 0x3f9ec8); W.lakeMat.opacity = frozen ? 0.97 : 0.88; W.riverMat.color.set(frozen ? 0xcfe3ee : 0xffffff); W.riverMat.opacity = frozen ? 0.98 : 0.92; W.riverMat.map = frozen ? null : W.flowTex; W.riverMat.needsUpdate = true; W.frozen = frozen;
     W.setRiver(season === 'spring' ? 6.2 : season === 'summer' ? 3.6 : season === 'fall' ? 4.0 : 3.2);
     const PC = { spring: 0xb4a07a, summer: 0xbfa97c, fall: 0xb2905f, winter: 0xeef4f8 }; for (const [k, m] of Object.entries(W.ribbons)) m.material.color.set(k === 'bike' || k === 'bike2' ? (frozen ? 0xdfe9ef : 0x8a6a47) : PC[season]);
-    W.skirt.material.color.set(season === 'winter' ? 0xdfe6ee : 0xffffff);
   };
   W.update = (dt, time) => { W.flowTex.offset.y = -time * 0.5; if (!W.frozen) { const a = W.lake.geometry.attributes.position, b = W.lakeBase; for (let i = 0; i < a.count; i++) a.setY(i, Math.sin(time * 1.4 + b[i * 3] * 0.18) * 0.07 + Math.cos(time * 1.1 + b[i * 3 + 2] * 0.21) * 0.06); a.needsUpdate = true; } };
   return W;

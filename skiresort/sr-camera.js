@@ -48,5 +48,5 @@ export class OrbitCam {
     this.place();
   }
   place() { const c = this.c, T = this.T, cp = Math.cos(c.pitch); let x = c.tx + Math.sin(c.yaw) * cp * c.dist, z = c.tz + Math.cos(c.yaw) * cp * c.dist, y = c.ty + Math.sin(c.pitch) * c.dist;
-    const gy = T.Hs(clamp(x, T.X0, T.X1), clamp(z, T.Z0, T.Z1)) + 3.5; if (y < gy) y = gy; this.cam.position.set(x, y, z); this.cam.lookAt(c.tx, c.ty, c.tz); }
+    const gy = (T.Hview ? T.Hview(x, z) : T.Hs(clamp(x, T.X0, T.X1), clamp(z, T.Z0, T.Z1))) + 3.5; if (y < gy) y = gy; this.cam.position.set(x, y, z); this.cam.lookAt(c.tx, c.ty, c.tz); }
 }

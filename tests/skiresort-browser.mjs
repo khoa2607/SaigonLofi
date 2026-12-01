@@ -38,6 +38,19 @@ try {
   await B.ev('SR.G.asleep = true; ' + STEP);
   const w = await B.ev('({ nx: SR.T.NX, nz: SR.T.NZ, trees: SR.W.treeSpots.length, rocks: SR.W.rockSpots.length, buildings: SR.B.list.length, hotels: SR.B.list.filter(b => b.role === "hotel").length, cafes: SR.B.list.filter(b => b.seats).length, chalets: SR.B.list.filter(b => b.kind === "chalet").length, lifts: Object.keys(SR.LI.lifts), runs: Object.keys(SR.T.runs), cabins: SR.LI.lifts.gA.carriers.length + SR.LI.lifts.gB.carriers.length, hmin: Math.min(...SR.T.H), hmax: Math.max(...SR.T.H), agents: SR.NP.agents.length })');
   check('world content', w.trees > 2000 && w.rocks > 300 && w.buildings >= 35 && w.hotels === 2 && w.cafes >= 3 && w.lifts.length === 5 && w.runs.length === 6 && w.hmax - w.hmin > 120 && w.agents >= 240, w);
+
+  // one terrain truth: the mesh, NPCs, buildings, the backdrop seam and the camera all agree with Hs / Hview
+  const tq = await B.ev(`(() => { const T = SR.T, p = T.geo.attributes.position.array; let meshErr = 0;
+    for (let t = 0; t < T.ntri; t += 97) for (let v = 0; v < 3; v++) { const k = T.tc.vi[t * 3 + v]; meshErr = Math.max(meshErr, Math.abs(p[t * 9 + v * 3 + 1] - T.H[k])); }
+    let inErr = 0; for (let i = 0; i < 300; i++) { const x = T.X0 + ((i * 7919) % 1000) / 1000 * (T.X1 - T.X0), z = T.Z0 + ((i * 104729) % 1000) / 1000 * (T.Z1 - T.Z0); inErr = Math.max(inErr, Math.abs(T.Hview(x, z) - T.Hs(x, z))); }
+    let seam = 0, seamMesh = 0; for (let i = 0; i <= 160; i++) { const x = T.X0 + i * 3; for (const [ex, ez] of [[x, T.Z0], [x, T.Z1]]) { const o = ez === T.Z0 ? -0.5 : 0.5; seam = Math.max(seam, Math.abs(T.Hview(ex, ez + o) - T.Hs(ex, ez))); seamMesh = Math.max(seamMesh, Math.abs(SR.W.backdropH(ex, ez + o * 24) - T.Hview(ex, ez + o * 24))); } }
+    let npcErr = 0, npcN = 0; for (const a of SR.NP.agents) if (a.mode === 'walk' && !a.inBld) { npcErr = Math.max(npcErr, Math.abs(a.y - T.Hs(a.x, a.z))); npcN++; }
+    let sunk = 0; for (const b of SR.B.list) if (b.y < T.Hs(b.x, b.z) - 0.05) sunk++;
+    const o = SR.OC, save = o.snapshot(); let camBelow = 0;
+    for (let k = 0; k < 24; k++) { o.t = { ...o.t, yaw: k / 24 * Math.PI * 2, pitch: 0.06, dist: 700 }; o.c = { ...o.t }; o.fly = null; o.update(0.016); const c = SR.cam.position; if (c.y < T.Hview(c.x, c.z) + 3.4) camBelow++; }
+    o.t = save.t; o.c = save.c; o.update(0.016);
+    return { meshErr, inErr, seam: +seam.toFixed(2), seamMesh: +seamMesh.toFixed(2), npcErr: +npcErr.toFixed(3), npcN, sunk, camBelow }; })()`);
+  check('terrain: one ground truth (mesh = grid, Hview = Hs inside, continuous backdrop seam, NPCs/buildings/camera on the ground)', tq.meshErr < 1e-4 && tq.inErr < 1e-6 && tq.seam < 1 && tq.seamMesh < 6 && tq.npcErr < 0.05 && tq.npcN > 10 && tq.sunk === 0 && tq.camBelow === 0, tq);
   // meshes/geometry are built once: season, time and weather changes never add geometry
   const cycle = async () => { for (const s of ['spring', 'summer', 'fall', 'winter']) for (const k of ['clear', 'rain', 'snow', 'fog']) { await B.ev(`document.querySelector('[data-season="${s}"]').click(); document.querySelector('[data-wx="${k}"]').click(); __step(400, 0.05); SR.renderer.render(SR.scene, SR.cam)`); } };
   await cycle(); await B.ev('document.querySelector(\'[data-wx="clear"]\').click(); document.querySelector(\'[data-season="winter"]\').click(); __step(300,0.05); SR.renderer.render(SR.scene, SR.cam)'); const geo0 = await B.ev('SR.renderer.info.memory.geometries');
