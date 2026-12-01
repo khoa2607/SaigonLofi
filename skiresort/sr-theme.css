@@ -41,3 +41,12 @@ body.xp #dock { opacity: .85; }
 #fail { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #14202c; color: #eef3f6; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { #load { transition: none; } }
 @media (max-width: 640px) { #npcCard { top: auto; bottom: 120px; } #xpBar { top: 56px; } }
+#npcCard .xps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 7px; border-top: 2px dashed #9fb4c2; }
+#npcCard .xps button { font-size: 13px; padding: 3px 9px; } #npcCard .xps button.pov { background: #cfe9f6; }
+#npcWatch[aria-pressed="true"] { background: #9be3ff; }
+#xpPad { position: fixed; left: 12px; bottom: 24px; z-index: 22; display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(2, 54px); gap: 8px; touch-action: none; }
+#xpPad[hidden] { display: none; }
+#xpPad button { font-size: 20px; font-weight: 800; background: rgba(238,243,246,.82); border: 2px solid var(--ink); border-radius: 8px; color: var(--ink); touch-action: none; }
+#xpPad button:nth-child(2) { grid-column: 2; grid-row: 1; } #xpPad button:nth-child(1) { grid-column: 1; grid-row: 2; } #xpPad button:nth-child(3) { grid-column: 2; grid-row: 2; } #xpPad button:nth-child(4) { grid-column: 3; grid-row: 2; }
+#xpPad button.hop { position: fixed; right: 16px; bottom: 36px; width: 66px; height: 66px; border-radius: 50%; }
+body.xp #npcCard { display: none; }

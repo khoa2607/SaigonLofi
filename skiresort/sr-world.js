@@ -103,7 +103,7 @@ export function buildWorld(T, paths, scene) {
   W.lakeSheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), W.lakeMat);
 
   // ---- season state ------------------------------------------------------
-  const FOL = { pine: { spring: 0x3f7b46, summer: 0x2c6a3b, fall: 0x35633a, winter: 0x3a6a4a }, leaf: { spring: 0x9bd05c, summer: 0x5c9a3a, fall: 0xe28a2a, winter: 0x6e6258 } };
+  const FOL = { pine: { spring: 0x3f7b46, summer: 0x2c6a3b, fall: 0x35633a, winter: 0x3a6a4a }, leaf: { spring: 0x9bd05c, summer: 0x5c9a3a, fall: 0xe28a2a, winter: 0xdfe6ea } };
   const tmp = new THREE.Color(), snow = col(0xf4f9fc), mm = new THREE.Matrix4();
   W.applySeason = (season, snowCover) => {      // snowCover 0..1 = how much of the pine/rock snow is present (winter 1; light spring/summer dustings at height)
     W.season = season;
