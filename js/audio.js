@@ -1,6 +1,10 @@
 'use strict';
 // ===== Sài Gòn Lofi — generative lofi music + ambience (WebAudio, no samples) =====
-const AU = { ctx: null, playing: false, track: 0, vol: { music: 0.7, amb: 0.5, vinyl: 0.35, street: 0.4 }, streetOn: true, next: 0, bar: 0, timer: null, level: 0 };
+const AU = { ctx: null, playing: false, track: 0, list: 'lofi', lofiPos: null, sched: {}, mute: { music: false, amb: false }, vol: { music: 0.7, amb: 0.5, vinyl: 0.35, street: 0.4 }, streetOn: true, next: 0, bar: 0, timer: null, level: 0 };
+// three layers with their own volume and mute: music (the band or YouTube, plus the vinyl), ambience (AU.amb: the world's nature beds) and events (AU.str: the
+// world's street/settlement sounds, switched by streetOn). Playlists: 'lofi' (TRACKS, shared by every world) and 'chip' (the 8-bit Tây Du Ký suite, js/chip.js, offered only in Tây Du Ký).
+const curTracks = () => (AU.list === 'chip' && typeof CHIP !== 'undefined' ? CHIP.tracks : TRACKS);
+const musicLevel = () => (AU.mute.music ? 0 : AU.vol.music);
 const QUAL = { M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], m9: [0, 3, 7, 10, 14], M9: [0, 4, 7, 11, 14], 6: [0, 4, 7, 9] };
 const TRACKS = [
   { name: 'Cà phê sữa đá', bpm: 72, key: 53, min: 0, prog: [[53, 'M7'], [52, 'm7'], [50, 'm7'], [48, 'M7']] },
@@ -30,7 +34,7 @@ function audioInit() {
   const tr = c.createOscillator(), tg = c.createGain(); tr.type = 'square'; tr.frequency.value = 19; tg.gain.value = 0; tr.connect(tg); tr.start(); AU.cicTrem = tg;
   setVol(); AU.ambT = 1;
 }
-function setVol() { if (!AU.ctx) return; const t = AU.ctx.currentTime; AU.mus.gain.setTargetAtTime(AU.vol.music * 0.85, t, 0.05); AU.amb.gain.setTargetAtTime(AU.vol.amb * 0.9, t, 0.05); AU.vin.gain.setTargetAtTime(AU.playing ? AU.vol.vinyl * 0.5 : 0, t, 0.1); AU.str.gain.setTargetAtTime(AU.streetOn ? AU.vol.street * 1.1 : 0, t, 0.15); }
+function setVol() { if (typeof YTS !== 'undefined' && YTS.on && typeof ytVolume === 'function') ytVolume(musicLevel()); if (!AU.ctx) return; const t = AU.ctx.currentTime; AU.mus.gain.setTargetAtTime(musicLevel() * 0.85, t, 0.05); AU.amb.gain.setTargetAtTime(AU.mute.amb ? 0 : AU.vol.amb * 0.9, t, 0.05); AU.vin.gain.setTargetAtTime(AU.playing && !AU.mute.music ? AU.vol.vinyl * 0.5 : 0, t, 0.1); AU.str.gain.setTargetAtTime(AU.streetOn ? AU.vol.street * 1.1 : 0, t, 0.15); }
 function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function tone(type, f, t, a, peak, d, dest, det, bend) { const c = AU.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(bend ? f * bend : f, t); if (bend) o.frequency.exponentialRampToValueAtTime(f, t + 0.09); if (det) o.detune.value = det; env(g, t, a, peak, d); o.connect(g); g.connect(dest || AU.bus); o.start(t); o.stop(t + a + d + 0.05); return o; }
 function nz(t, d, peak, type, f, dest) { const c = AU.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = AU.white; fl.type = type; fl.frequency.value = f; env(g, t, 0.002, peak, d); s.connect(fl); fl.connect(g); g.connect(dest || AU.bus); s.start(t, Math.random()); s.stop(t + d + 0.05); }
@@ -52,10 +56,25 @@ function scheduleBar(t0) {
   if (mel && bar >= 2) { let deg = Math.floor(R() * 5), t = t0 + (R() < 0.5 ? 0 : beat * 0.5); while (t < t0 + beat * 3.8) { deg = clamp(deg + Math.floor(R() * 5) - 2, 0, 9); const n = pent[deg % 5] + (deg >= 5 ? 12 : 0); vPluck(n, t + (R() < 0.5 ? sw : 0), 0.7 + R() * 0.5); t += beat * sp(R, [0.5, 0.5, 1, 1, 1.5, 2]); } }
   AU.bar++; return beat * 4;
 }
-function schedule() { if (!AU.playing) return; const c = AU.ctx; if (typeof YTS !== 'undefined' && YTS.on) { AU.next = c.currentTime + 0.15; return; } while (AU.next < c.currentTime + 0.35) AU.next += scheduleBar(Math.max(AU.next, c.currentTime + 0.03)); }
+function schedule() { if (!AU.playing) return; const c = AU.ctx; if (typeof YTS !== 'undefined' && YTS.on) { AU.next = c.currentTime + 0.15; return; } const bar = AU.list === 'chip' && typeof chipBar === 'function' ? chipBar : scheduleBar; while (AU.next < c.currentTime + 0.35) { const L = AU.list; AU.next += bar(Math.max(AU.next, c.currentTime + 0.03)); AU.played = (AU.played || 0) + 1; AU.sched[L] = (AU.sched[L] || 0) + 1; } }   // played / sched: bars scheduled since the page loaded, in total and per playlist (never reset)
 function audioPlay() { audioInit(); const c = AU.ctx; if (c.state === 'suspended') c.resume(); AU.playing = true; AU.next = c.currentTime + 0.08; AU.bar = 0; clearInterval(AU.timer); AU.timer = setInterval(schedule, 90); schedule(); setVol(); }
 function audioPause() { AU.playing = false; clearInterval(AU.timer); setVol(); }
-function nextTrack(d) { AU.track = (AU.track + d + TRACKS.length) % TRACKS.length; AU.bar = 0; if (AU.ctx) AU.next = AU.ctx.currentTime + 0.25; }
+function nextTrack(d) { const n = curTracks().length; AU.track = (AU.track + d + n) % n; AU.bar = 0; if (typeof CHIP !== 'undefined') { CHIP.st = null; CHIP.want = null; } if (AU.ctx) AU.next = AU.ctx.currentTime + 0.25; }
+// switch playlist ('lofi' | 'chip'); the new list starts at its first track on the next bar (the music keeps playing, it is never paused by this)
+// The shared playlist is 'lofi' (every world). 'chip', the 8-bit Tây Du Ký suite, is Tây Du Ký's exclusive playlist: it temporarily replaces Lofi in the same
+// player (one stream: the new playlist starts when the bar already scheduled ends) and is never saved. Switching to it remembers Lofi's track and bar;
+// leaveExclusive() (called by the gallery whenever Tây Du Ký is left) returns to Lofi at that place.
+function setPlaylist(name, track) {
+  if (name !== 'lofi' && name !== 'chip') return; if (name === 'chip' && typeof CHIP === 'undefined') return; if (name === AU.list && track === undefined) return;
+  if (AU.list === 'lofi' && name === 'chip') AU.lofiPos = { track: AU.track, bar: AU.bar };
+  AU.list = name;
+  if (name === 'lofi' && track === undefined && AU.lofiPos) { AU.track = AU.lofiPos.track % TRACKS.length; AU.bar = AU.lofiPos.bar; AU.lofiPos = null; }
+  else { AU.track = (track | 0) % curTracks().length; AU.bar = 0; }
+  if (typeof CHIP !== 'undefined') { CHIP.st = null; CHIP.want = null; } if (AU.ctx) AU.next = Math.max(AU.next, AU.ctx.currentTime + 0.12);
+}
+function leaveExclusive() { if (AU.list === 'chip') setPlaylist('lofi'); }
+const lofiTrack = () => (AU.list === 'chip' && AU.lofiPos ? AU.lofiPos.track : AU.track);   // what is saved: always the shared playlist's track
+function setMute(layer, on) { if (layer in AU.mute) AU.mute[layer] = !!on; setVol(); }
 // ambience follows the scene; called every frame
 function ambTick(dt) {
   if (!AU.ctx || AU.ctx.state !== 'running') return; const c = AU.ctx, t = c.currentTime, day = G.hour > 5.5 && G.hour < 18.5, on = AU.playing ? 1 : 0;
@@ -79,6 +98,7 @@ function sfx(k) {
   else if (k === 'moto') { const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(62, t); o.frequency.linearRampToValueAtTime(128, t + 0.9); f.type = 'lowpass'; f.frequency.value = 600; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.15); g.gain.linearRampToValueAtTime(0.0001, t + 1.2); o.connect(f); f.connect(g); g.connect(d); o.start(t); o.stop(t + 1.3); }
   else if (k === 'kenh') { for (let i = 0; i < 3; i++) { tone('triangle', 1568, t + i * 0.19, 0.003, 0.03, 0.12, d); tone('triangle', 2093, t + i * 0.19 + 0.07, 0.003, 0.02, 0.1, d); } }
   else if (k === 'ev') { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.linearRampToValueAtTime(520, t + 1.1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.016, t + 0.4); g.gain.linearRampToValueAtTime(0.0001, t + 1.4); o.connect(g); g.connect(d); o.start(t); o.stop(t + 1.5); }
+  else if (k === 'cup') { for (let i = 0; i < 2; i++) { const f = 2900 + Math.random() * 900; tone('sine', f, t + i * 0.11, 0.001, 0.014, 0.18, d); tone('sine', f * 2.4, t + i * 0.11, 0.001, 0.004, 0.08, d); } }   // a cup set down on a café table
   else if (k === 'thunder') { nz(t, 1.6, 0.3, 'lowpass', 140, d); nz(t + 0.25, 1.1, 0.16, 'lowpass', 90, d); }
   else if (k === 'gust') { nz(t, 1.3, 0.05, 'bandpass', 500, d); }
   else if (k === 'plane') { nz(t, 3.5, 0.03, 'lowpass', 260, d); }
@@ -86,4 +106,4 @@ function sfx(k) {
 function vizLevel() { if (!AU.an || !AU.playing) return null; const a = new Uint8Array(AU.an.frequencyBinCount); AU.an.getByteFrequencyData(a); return a; }
 
 // era-flavoured street ambience: vendor bells and cyclo bells in the 90s, engines in the 2000s, near-silent EVs today
-function streetEvent() { const e = G.era, r = Math.random(); if (e <= 1 && r < 0.35) sfx('kenh'); else if (e === 0 && r < 0.55) sfx('bell'); else if (e === 3) sfx(r < 0.55 ? 'ev' : r < 0.8 ? 'door' : 'beep'); else sfx(r < 0.6 ? 'moto' : r < 0.85 ? 'beep' : 'door'); }
+function streetEvent() { const e = G.era, r = Math.random(); if (Math.random() < 0.14 && G.hour > 6 && G.hour < 22 && G.rain < 0.3) { sfx('cup'); return; } if (e <= 1 && r < 0.35) sfx('kenh'); else if (e === 0 && r < 0.55) sfx('bell'); else if (e === 3) sfx(r < 0.55 ? 'ev' : r < 0.8 ? 'door' : 'beep'); else sfx(r < 0.6 ? 'moto' : r < 0.85 ? 'beep' : 'door'); }

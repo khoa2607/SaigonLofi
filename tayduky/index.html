@@ -43,6 +43,9 @@
   <div id="panel" hidden>
     <div class="row wrap"><div class="lab">YouTube</div><input id="ytUrl" type="url" inputmode="url" placeholder="Dán link playlist YouTube…" aria-label="Đường dẫn playlist YouTube" data-i18n-attr="placeholder:yt.ph;aria-label:yt.aria"><button id="ytGo" data-i18n="yt.go">Phát</button></div>
     <div class="row"><div class="lab"></div><div id="ytMsg">Dán playlist rồi bấm Phát. Nhạc lofi của game vẫn giữ nguyên.</div></div>
+    <div class="row wrap"><div class="lab" data-i18n="pl.lab">Nhạc nền</div><div class="seg" role="group" aria-label="Nhạc nền" data-i18n-attr="aria-label:pl.group"><button data-pl="lofi" aria-pressed="true" data-i18n="pl.lofi">Lofi chung</button><button data-pl="chip" aria-pressed="false" data-i18n="pl.chip">8-bit Tây Du Ký · riêng</button></div></div>
+    <div class="row"><div class="lab"></div><div id="plNote" data-i18n="pl.note">Bản 8-bit chỉ có ở Tây Du Ký: tạm thay nhạc Lofi chung; rời Tây Du Ký, nhạc Lofi trở lại đúng chỗ đang nghe.</div></div>
+    <div class="row wrap"><div class="lab" data-i18n="mute.lab">Tắt tiếng</div><div class="seg" role="group" aria-label="Tắt tiếng" data-i18n-attr="aria-label:mute.group"><button id="muteMusic" aria-pressed="false" data-i18n="mute.music">Nhạc</button><button id="muteAmb" aria-pressed="false" data-i18n="mute.amb">Âm nền</button><button id="muteFx" aria-pressed="false" data-i18n="mute.fx">Tiếng động</button></div></div>
     <div class="row wrap"><div class="lab" data-i18n="vol.lab">Âm lượng</div>
       <label class="sl" for="vMusic"><span data-i18n="vol.music">Nhạc</span><input id="vMusic" type="range" min="0" max="100"></label>
       <label class="sl" for="vAmb"><span data-i18n="vol.amb">Âm nền</span><input id="vAmb" type="range" min="0" max="100"></label>
@@ -50,6 +53,7 @@
     <div class="row wrap" hidden><button id="streetOn" aria-pressed="true">Bật</button><input id="vStreet" type="range" min="0" max="100"></div>
     <div class="row wrap"><div class="lab" data-i18n="view.lab">Khung nhìn</div><div class="seg two">
       <button id="zout" data-i18n="zout">Thu nhỏ</button><button id="zin" data-i18n="zin">Phóng to</button><button id="full" data-i18n="full">Toàn màn hình</button><button id="hide" data-i18n="hide">Ẩn bảng</button></div></div>
+    <div class="row wrap"><div class="lab" data-i18n="td.chipf.lab">Nhạc 8-bit</div><label class="nm"><input id="chipFollow" type="checkbox" checked><span data-i18n="td.chipf">Đổi bản phối theo vùng đất</span></label></div>
     <div class="row wrap"><div class="lab" data-i18n="td.names.lab">Địa danh</div><label class="nm"><input id="names" type="checkbox" checked><span data-i18n="td.names">Hiện tên vùng khi đến nơi</span></label></div>
   </div>
 </div>
@@ -59,6 +63,7 @@
 <script src="../js/i18n.js"></script>
 <script src="../js/core.js"></script>
 <script src="../js/audio.js"></script>
+<script src="../js/chip.js"></script>
 <script src="../js/yt.js"></script>
 <script src="../js/dock.js"></script>
 <script src="tw-layout.js"></script>
@@ -133,5 +138,7 @@
 <script src="tw-render.js"></script>
 <script src="tw-main.js"></script>
 <script src="td-ui.js"></script>
+<script src="../js/ambient.js"></script>
+<script src="td-audio.js"></script>
 </body>
 </html>

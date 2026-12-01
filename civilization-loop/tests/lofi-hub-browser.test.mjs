@@ -27,8 +27,10 @@ for (const [w, h] of [[1600, 900], [1280, 720], [390, 844]]) {
 }
 // navigation: Civilization Loop opens its application; Human and Avian both remain reachable
 { const pg = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = []; pg.on('pageerror', e => errs.push(String(e).slice(0, 160)));
-  await pg.goto(base); await pg.waitForTimeout(2000); await pg.click('.mcard[data-world="civloop"]'); await pg.waitForURL(/civilization-loop\/index\.html/, { timeout: 8000 }); await pg.waitForTimeout(3500);
-  const sp = await pg.evaluate(() => (window.CL_APP && window.CL_APP.species) || (window.CL && window.CL.species) || '?'); check('clicking Civilization Loop opens its application', /civilization-loop\/index\.html/.test(pg.url()) && sp !== '?', { url: pg.url().replace(base, ''), species: sp });
+  await pg.goto(base); await pg.waitForTimeout(2000); await pg.click('.mcard[data-world="civloop"]'); await pg.waitForFunction(() => { const f = document.getElementById('clFrame'); return f && f.contentWindow.CL && f.contentWindow.CL_APP; }, null, { timeout: 30000 }).catch(() => { }); await pg.waitForTimeout(1500);
+  // the application opens in a gallery frame, so the gallery's radio keeps playing (the gallery page stays)
+  const sp = await pg.evaluate(() => { const f = document.getElementById('clFrame'), w = f && f.contentWindow; return w ? ((w.CL_APP && w.CL_APP.species) || (w.CL && w.CL.species) || '?') : '?'; }), src = await pg.evaluate(() => { const f = document.getElementById('clFrame'); return f ? f.src : ''; });
+  check('clicking Civilization Loop opens its application (in the gallery frame)', /civilization-loop\/index\.html/.test(src) && sp !== '?' && !/civilization-loop/.test(pg.url()), { url: pg.url().replace(base, ''), species: sp });
   for (const s of ['human', 'avian']) { await pg.goto(base + `civilization-loop/index.html?species=${s}&seed=3&speed=0`); await pg.waitForTimeout(3500); const got = await pg.evaluate(() => (window.CL_APP && window.CL_APP.species) || (window.CL && window.CL.species)); check(`Civilization Loop still provides the ${s} civilization`, got === s, got); }
   // the Lofi Worlds chrome (same in both experiences): the loading card is gone once the world draws, the "Lofi Worlds" button and Escape lead back to the gallery
   for (const s of ['human', 'avian']) {
@@ -40,7 +42,7 @@ for (const [w, h] of [[1600, 900], [1280, 720], [390, 844]]) {
   }
   check('no page errors while opening Civilization Loop', errs.length === 0, errs); await pg.close(); }
 for (const [id, re] of [['holdfast', /holdfast/], ['tayduky', /tayduky\/index\.html/]]) { const pg = await b.newPage({ viewport: { width: 1600, height: 900 } }); await pg.goto(base); await pg.waitForTimeout(2000); await pg.click(`.mcard[data-world="${id}"]`); await pg.waitForTimeout(2500);
-  const ok = id === 'holdfast' ? await pg.evaluate(() => !!document.querySelector('iframe[src*="holdfast"]')) : re.test(pg.url()); check(`the ${id} card opens its world`, ok, pg.url().replace(base, '')); await pg.close(); }
+  const src = await pg.evaluate(id => { const f = document.querySelector(`iframe[src*="${id}"]`); return f && getComputedStyle(f).display !== 'none' ? f.getAttribute('src') : ''; }, id); check(`the ${id} card opens its world (in a gallery frame)`, re.test(src) && !re.test(pg.url()), { src, page: pg.url().replace(base, '') }); await pg.close(); }
 // reduced motion: every card keeps its still frame
 { const ctx = await b.newContext({ viewport: { width: 1600, height: 900 }, reducedMotion: 'reduce' }), pg = await ctx.newPage(); await pg.goto(base); await pg.waitForTimeout(2000); const r = {}; for (const id of ['saigon', 'holdfast', 'tayduky', 'civloop']) r[id] = await diffPx(await pg.$(`.mcard[data-world="${id}"] canvas`), 1200); check('reduced motion: no card animates', Object.values(r).every(n => n === 0), r); await ctx.close(); }
 await b.close(); srv.close(); console.log(fails ? 'FAIL (' + fails + ')' : 'PASS'); process.exit(fails ? 1 : 0);

@@ -46,7 +46,8 @@ await withChrome(1920, 1080, async ({ base, send, ev, on }) => {
   }
   // 2. click opens Tây Du Ký (not Saigon / Holdfast)
   await ev(`document.querySelector('.mcard[data-world=tayduky]').click()`); await wait(2500);
-  const url = await ev('location.href'); ok(/tayduky\/index\.html/.test(url), 'click opens the Tây Du Ký world: ' + url);
+  // the world opens in a gallery frame (so the gallery's radio keeps playing across worlds), not in place of the gallery page
+  const url = await ev(`(() => { const f = document.getElementById('tdFrame'); return f && getComputedStyle(f).display !== 'none' ? f.src : 'no frame: ' + location.href; })()`); ok(/tayduky\/index\.html/.test(url), 'click opens the Tây Du Ký world (in the gallery frame): ' + url);
 });
 // 3. reduced motion: still frame
 await withChrome(1366, 768, async ({ base, send, ev }) => {

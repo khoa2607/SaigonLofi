@@ -138,6 +138,7 @@ body.wfopen #hud, body.wfopen #dock, body.wfopen #lang { visibility: hidden; }
   <div id="panel" hidden>
     <div class="row wrap"><div class="lab">YouTube</div><input id="ytUrl" type="url" inputmode="url" placeholder="Dán link playlist YouTube…" aria-label="Đường dẫn playlist YouTube" data-i18n-attr="placeholder:yt.ph;aria-label:yt.aria"><button id="ytGo" data-i18n="yt.go">Phát</button></div>
     <div class="row"><div class="lab"></div><div id="ytMsg">Dán playlist rồi bấm Phát. Nhạc lofi của game vẫn giữ nguyên.</div></div>
+    <div class="row wrap"><div class="lab" data-i18n="mute.lab">Tắt tiếng</div><div class="seg" role="group" aria-label="Tắt tiếng" data-i18n-attr="aria-label:mute.group"><button id="muteMusic" aria-pressed="false" data-i18n="mute.music">Nhạc</button><button id="muteAmb" aria-pressed="false" data-i18n="mute.amb">Âm nền</button><button id="muteFx" aria-pressed="false" data-i18n="mute.fx">Tiếng động</button></div></div>
     <div class="row wrap"><div class="lab" data-i18n="time.lab">Giờ</div><div class="seg" role="group" aria-label="Thời gian trong ngày" data-i18n-attr="aria-label:time.group">
       <button data-time="auto" data-i18n="time.auto">Tự chạy</button><button data-time="morning" data-i18n="time.morning">Sáng</button><button data-time="noon" data-i18n="time.noon">Trưa</button><button data-time="dusk" data-i18n="time.dusk">Chiều tà</button><button data-time="night" data-i18n="time.night">Đêm</button></div></div>
     <div class="row wrap"><div class="lab" data-i18n="ev.lab">Sự kiện</div><div class="seg" role="group" aria-label="Sự kiện lễ hội" data-i18n-attr="aria-label:ev.group">
@@ -179,6 +180,8 @@ body.wfopen #hud, body.wfopen #dock, body.wfopen #lang { visibility: hidden; }
 <script src="js/dance.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/chip.js"></script>
+<script src="js/dock.js"></script>
 <script src="js/yt.js"></script>
 <script src="js/main.js"></script>
 <script src="js/menu.js"></script>

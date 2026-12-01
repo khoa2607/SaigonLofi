@@ -90,6 +90,26 @@
   #load.err b { color: var(--bad); } #load.err .dots { display: none; }
   #load button { margin-top: 12px; min-height: 34px; padding: 0 14px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 0 2px 0 var(--ink); font-weight: 700; }
   @keyframes ld { 50% { transform: translateY(-5px); opacity: .5; } }
+  /* music and sound panel (the Lofi Worlds radio, see src/app/sound.js) */
+  #bMusic svg { width: 14px; height: 14px; fill: currentColor; }
+  #music { right: 12px; bottom: 62px; width: min(380px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 7px; padding: 9px 10px 10px; z-index: 4; }
+  #music .mrow { display: flex; align-items: center; gap: 6px; }
+  #music button { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 4px; box-shadow: inset 0 -3px 0 #cdbf9c, 0 2px 0 var(--ink); min-height: 32px; min-width: 34px; padding: 0 8px; font-weight: 700; display: inline-grid; place-items: center; white-space: nowrap; }
+  #music button:hover { background: var(--paper-hi); } #music button:disabled { opacity: .45; cursor: default; }
+  #music button[aria-pressed="true"] { background: var(--jade); color: var(--cream); box-shadow: inset 0 3px 0 #1d5753; transform: translateY(2px); }
+  #music svg { width: 13px; height: 13px; fill: currentColor; }
+  #mPlay { width: 42px; height: 42px; border-radius: 50% !important; background: var(--gold) !important; flex: none; }
+  #mPlay .ipause { display: none; } #mPlay.playing .ipause { display: block; } #mPlay.playing .iplay { display: none; }
+  #music .mnames { flex: 1; min-width: 0; } #mName { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #mNum { font-size: 11.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mViz { width: 40px; height: 14px; image-rendering: pixelated; flex: none; }
+  #music .mlab { width: 72px; flex: none; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  #music .mseg { display: flex; gap: 5px; flex: 1; min-width: 0; } #music .mseg button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #music input[type=range] { flex: 1; min-width: 0; accent-color: var(--jade); height: 24px; margin: 0; }
+  #mYt { flex: 1; min-width: 0; height: 32px; padding: 0 8px; font: inherit; color: var(--ink); background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; -webkit-user-select: text; user-select: text; }
+  #mYtMsg { font-size: 11.5px; color: var(--soft); min-height: 15px; } #mYtMsg.bad { color: var(--bad); font-weight: 700; }
+  #ytbox { position: fixed; left: 12px; bottom: 66px; z-index: 5; background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 3px 0 var(--ink); padding: 5px; }
+  #ytbox .bar2 { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--soft); padding: 0 2px 4px; }
+  #ytplayer, #ytbox iframe { display: block; width: 200px; height: 200px; border: 0; background: #1c1a18; }
   @media (max-width: 760px) { #log { width: calc(100% - 24px); } #dev { display: none; } #inspect { width: calc(100% - 24px); bottom: 66px; } #menu { left: 12px; right: 12px; flex-wrap: wrap; } }
   @media (max-width: 520px) { #hud { min-width: 0; max-width: calc(100% - 24px); padding: 6px 9px 8px; } #hud .row, #civ, #age, #sub { white-space: normal; } .chips { flex-wrap: wrap; column-gap: 9px; row-gap: 0; } #wy, #era { font-size: 14.5px; } #bar { width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; gap: 5px 4px; padding: 5px; } #bar button { min-width: 32px; padding: 0 7px; height: 32px; } #bar .sep { display: none; } #menu, #timeline { bottom: 104px; } }
   @media (prefers-reduced-motion: reduce) { #load, #toast, .bar i { transition: none; } #load .dots i { animation: none; } }
@@ -122,13 +142,28 @@
   <span class="sep"></span>
   <button id="zOut" title="Zoom out (-)">&minus;</button><button id="zIn" title="Zoom in (+)">+</button><button id="bHome" title="Centre on the city (H)">&#8962;</button>
   <span class="sep"></span>
-  <button id="bLog" title="Chronicle (L)">Chronicle</button><button id="bTl" title="Timeline (T)">Timeline</button><button id="bFs" title="Fullscreen (F)">&#x26F6;</button><button id="bMenu" title="World seed, save, load">&middot;&middot;&middot;</button>
+  <button id="bLog" title="Chronicle (L)">Chronicle</button><button id="bTl" title="Timeline (T)">Timeline</button><button id="bFs" title="Fullscreen (F)">&#x26F6;</button><button id="bMusic" title="Music and sound (M)" aria-label="Music and sound"><svg viewBox="0 0 12 12"><path d="M4 1.5l6.5-1v8.2a1.9 1.6 0 1 1-1.4-1.5V3L5.4 3.6v6.1a1.9 1.6 0 1 1-1.4-1.5z"/></svg></button><button id="bMenu" title="World seed, save, load">&middot;&middot;&middot;</button>
 </div>
 <div id="menu" class="plate hidden"><span style="color:var(--dim)">Seed</span><input id="seed" inputmode="numeric" title="Seed for a new world"><button id="bNew" title="Start a new world (asks first)">New world…</button><button id="bSave" title="Save now (the world also saves itself)">Save</button><button id="bExport" title="Download this world as a file">Export</button><button id="bImport" title="Load a world from a file (asks first)">Import</button><input id="fileIn" type="file" accept=".json,application/json" class="hidden"></div>
 <div id="dev" class="plate hidden" title="Developer: jump to a stage of the showcase world (Shift+1..7); these views are never saved"><span>STAGE</span><button id="bBack" title="Back to your saved world">&#8617;</button></div>
+<div id="music" class="plate hidden" role="dialog" aria-label="Music and sound">
+  <div class="mrow"><button id="mPlay" aria-label="Play the music"><svg class="iplay" viewBox="0 0 12 12"><path d="M3.5 1.5v9l7-4.5z"/></svg><svg class="ipause" viewBox="0 0 12 12"><rect x="2.5" y="1.5" width="2.6" height="9"/><rect x="6.9" y="1.5" width="2.6" height="9"/></svg></button>
+    <div class="mnames"><div id="mName">—</div><div id="mNum">—</div></div><canvas id="mViz" width="40" height="14" aria-hidden="true"></canvas>
+    <button id="mPrev" aria-label="Previous track"><svg viewBox="0 0 12 12"><rect x="1.5" y="2" width="2" height="8"/><path d="M10.5 2v8l-6-4z"/></svg></button><button id="mNext" aria-label="Next track"><svg viewBox="0 0 12 12"><path d="M1.5 2v8l6-4z"/><rect x="8.5" y="2" width="2" height="8"/></svg></button><button id="mClose" aria-label="Close the music panel">&times;</button></div>
+  <div class="mrow"><label class="mlab" for="mVolMusic">Music</label><input id="mVolMusic" type="range" min="0" max="100"><button id="mMuteMusic" aria-pressed="false" aria-label="Mute the music">Mute</button></div>
+  <div class="mrow"><label class="mlab" for="mVolAmb">Ambience</label><input id="mVolAmb" type="range" min="0" max="100"><button id="mMuteAmb" aria-pressed="false" aria-label="Mute the ambience">Mute</button></div>
+  <div class="mrow"><label class="mlab" for="mVolFx">Sounds</label><input id="mVolFx" type="range" min="0" max="100"><button id="mMuteFx" aria-pressed="false" aria-label="Mute the world's sounds">Mute</button></div>
+  <div class="mrow"><span class="mlab">YouTube</span><input id="mYt" type="url" inputmode="url" placeholder="Paste a YouTube playlist link…" aria-label="YouTube playlist link"><button id="mYtGo">Play</button><button id="mYtOff">Off</button></div>
+  <div id="mYtMsg" role="status"></div>
+</div>
+<div id="ytbox" hidden><div class="bar2">YOUTUBE</div><div id="ytplayer"></div></div><div id="ytMsg" hidden></div>
 <div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="plate box"><div class="body"></div><div class="btns"></div></div></div>
 <div id="diag" class="plate hidden"></div>
 <div id="toast" class="plate"></div>
+<!-- the Lofi Worlds radio (shared with the gallery, Saigon, Holdfast and Tay Du Ky) and the ambient engine: classic scripts sharing globals. They live one level up,
+     so they are loaded only when this page is served inside the Lofi Worlds repository (the gallery frame, the deployment); served on its own, the page has no radio
+     and hides its Music button. Written during parsing so that they run before the modules below. -->
+<script>if (/\/civilization-loop\//.test(location.pathname)) document.write(['i18n', 'core', 'audio', 'yt', 'ambient'].map(n => '<script src="../js/' + n + '.js"><\/script>').join('') + "<script>UI.title = ['Civilization Loop', 'Civilization Loop'];<\/script>");</script>
 <script type="module" src="src/app/chrome.js"></script>
 <script type="module" src="src/app/shell.js"></script>
 </body>

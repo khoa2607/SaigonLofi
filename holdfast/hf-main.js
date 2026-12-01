@@ -53,7 +53,7 @@ function logText(e) { const past = HF.era === 'past', fut = HF.era === 'future',
 const Q = new URLSearchParams(location.search);
 const EMBED = Q.get('embed') === '1';
 // LW = the Lofi Worlds audio bridge (AU, YTS and their functions). The gallery page exposes window.LW; standalone we build our own from the same modules.
-const LOCAL_LW = { AU, YTS, TRACKS, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
+const LOCAL_LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, musicLevel, setPlaylist, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
 let MW = LOCAL_LW; try { if (EMBED && window.parent !== window && window.parent.LW && window.parent.LW.AU) MW = window.parent.LW; } catch (e) { MW = LOCAL_LW; }
 window.updateUI = () => { if (HFG.booted) hfUI(); };                // js/yt.js calls this on player state changes (standalone)
 

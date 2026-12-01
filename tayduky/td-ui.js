@@ -4,8 +4,11 @@
 // 15-biome navigator. It never touches the simulation: navigation is a camera move through window.TWNAV (tw-main.js).
 (function () {
   const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
-  const LOCAL_LW = { AU, YTS, TRACKS, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
-  const MW = LOCAL_LW;
+  const LOCAL_LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, musicLevel, setPlaylist, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
+  // embedded in the Lofi Worlds gallery (?embed=1): drive the gallery's radio, so the music, its position and YouTube carry on across worlds
+  const EMBED = Q.get('embed') === '1';
+  let MW = LOCAL_LW; try { if (EMBED && window.parent !== window && window.parent.LW && window.parent.LW.AU) MW = window.parent.LW; } catch (e) { MW = LOCAL_LW; }
+  window.TD_MW = MW;
   // Strings for this world (the shared dictionary is extended, not edited). Track names are relabelled; the lofi engine is shared.
   Object.assign(UI, {
     'title': ['Tây Du Ký — Huyền Thoại Sống', 'Journey to the West — Living Legend'],
@@ -15,6 +18,9 @@
     'td.hide.msg': ['Đã ẩn bảng. Nhấn H để hiện lại.', 'Panels hidden. Press H to show them again.'],
     'menu.back': ['Lofi Worlds', 'Lofi Worlds'], 'menu.back.t': ['Về sảnh chọn thế giới (Esc)', 'Back to the world gallery (Esc)'],
     'td.time': ['Giờ', 'Time'],
+    // music: the shared Lofi playlist, or this world's exclusive 8-bit soundtrack, which replaces Lofi only while you are here
+    'pl.lab': ['Nhạc nền', 'Music'], 'pl.group': ['Chọn nhạc nền', 'Choose the music'], 'pl.lofi': ['Lofi chung', 'Shared Lofi'], 'pl.chip': ['8-bit Tây Du Ký · riêng', '8-bit Journey West · exclusive'],
+    'pl.note': ['Bản 8-bit chỉ có ở Tây Du Ký: tạm thay nhạc Lofi chung; rời Tây Du Ký, nhạc Lofi trở lại đúng chỗ đang nghe.', 'The 8-bit soundtrack exists only in Tây Du Ký: it replaces the shared Lofi music while you are here; leave, and Lofi comes back where it was.'],
     'track.0': ['Trà sen buổi sớm', 'Dawn Lotus Tea'], 'track.1': ['Mưa núi Ngũ Hành', 'Rain on the Five Peaks'], 'track.2': ['Mây lành chiều tà', 'Auspicious Clouds at Dusk'],
     'track.3': ['Đường thỉnh kinh', 'The Pilgrim Road'], 'track.4': ['Đèn lồng khuya', 'Midnight Lanterns'], 'track.5': ['Chuông chùa sớm mai', 'Morning Temple Bell']
   });
@@ -56,13 +62,17 @@
   function statusLine() { const h = Math.floor(TWR.clock), m = Math.floor((TWR.clock % 1) * 60); $('status').textContent = t('td.time') + ' ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (tmode === 'auto' ? ' · ' + t('time.auto') : ''); }
   document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => setTime(b.dataset.time, true));
   // dock, language, view
-  dockInit(MW, { onPlay: () => { }, onChange: () => { } });
+  dockInit(MW, { remoteDoc: MW !== LOCAL_LW ? (() => { try { return window.parent.document; } catch (e) { return null; } })() : null, onPlay: () => { if (window.TDA) TDA.start(MW); }, onChange: () => { } });
   window.updateUI = () => { try { dockUpdate(); } catch (e) { } };
-  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); try { if (MW !== LOCAL_LW && MW.setLang) MW.setLang(b.dataset.lang); } catch (e) { } });
   window.refreshDynamicText = () => { labels(); const a = active; active = null; setActive(a); dockUpdate(); statusLine(); };
   $('full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); };
   $('hide').onclick = () => { document.body.classList.add('clean'); const c = $('card'); c.querySelector('b').textContent = t('td.hide.msg'); c.querySelector('span').textContent = ''; c.style.opacity = 1; setTimeout(() => { c.style.opacity = 0; }, 2600); };
-  $('toMenu').onclick = () => { location.href = '../index.html'; };
+  $('toMenu').onclick = () => { if (EMBED && MW !== LOCAL_LW) { try { window.parent.postMessage({ lw: 'exit', world: 'tayduky', lang: LANG.cur }, '*'); return; } catch (e) { } } location.href = '../index.html'; };
+  // the gallery hides this frame while you browse (a hidden frame gets no animation frames, so the world rests); its ambience is silenced at once
+  window.addEventListener('message', e => { const d = e.data; if (!d || d.world !== 'tayduky') return;
+    if (d.lw === 'sleep') { if (window.TDA) TDA.silence(true); }
+    else if (d.lw === 'wake') { if (d.lang && d.lang !== LANG.cur) setLang(d.lang); if (window.TDA) TDA.silence(false); try { dockUpdate(); } catch (x) { } } });
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
     const k = e.key.toLowerCase();

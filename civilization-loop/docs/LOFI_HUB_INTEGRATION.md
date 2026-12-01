@@ -26,3 +26,6 @@ Reference: the shared Lofi Worlds UI (`css/lofi-ui.css`, Holdfast and Tây Du K�
 - Own identity kept: slate ink with teal and gold accents, the same HUD fields and control bar for Human and Avian, dark developer panels (diagnostics, timeline chart).
 - Responsive: under 520 px the control bar wraps into two centred rows and the HUD wraps its lines; under 760 px drawers take the full width. Reduced motion disables the loading and toast animations.
 - Checked in `tests/lofi-hub-browser.test.mjs` (button position and type, loading card gone, button and Escape lead back to the gallery, for Human and Avian) and by screenshots at 1600x900 and 390x844 (looked at, not committed).
+
+## Shared audio (2026-11-30)
+Civilization Loop (and Tây Du Ký) now open in kept-alive gallery frames like Holdfast, so the gallery's radio keeps playing: the earlier `location.href` navigation replaced the gallery page and with it the AudioContext and YouTube player. The card checks in `tests/lofi-hub-browser.test.mjs` and `../tests/tayduky-v3-card.mjs` now expect the frame. Audio design, files and measurements: `../docs/AUDIO.md`.

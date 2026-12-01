@@ -180,7 +180,7 @@ async function setSeason(s, first) {
 }
 
 // ----- UI -----
-function save() { try { localStorage.setItem('saigonlofi', JSON.stringify({ tet: G.tet, ev: EV.sel, streetOn: AU.streetOn, era: G.era, season: G.season, autoSeason: G.autoSeason, time: G.autoTime ? 'auto' : G.timeKey, wx: G.autoWeather ? 'auto' : G.weather, vol: AU.vol, track: AU.track, zoom: R.zoom, zv: 4 })); } catch (e) { } }
+function save() { try { localStorage.setItem('saigonlofi', JSON.stringify({ tet: G.tet, ev: EV.sel, streetOn: AU.streetOn, era: G.era, season: G.season, autoSeason: G.autoSeason, time: G.autoTime ? 'auto' : G.timeKey, wx: G.autoWeather ? 'auto' : G.weather, vol: AU.vol, track: lofiTrack(), mute: AU.mute, zoom: R.zoom, zv: 4 })); } catch (e) { } }
 function load() { try { return JSON.parse(localStorage.getItem('saigonlofi') || '{}'); } catch (e) { return {}; } }
 const TIMES = { morning: 7.5, noon: 12.5, dusk: 17.9, night: 21.5 };
 function setTime(k) { G.timeKey = k; if (k === 'auto') G.autoTime = true; else { G.autoTime = false; G.hourTarget = TIMES[k]; } updateUI(); save(); }
@@ -194,7 +194,7 @@ function updateUI() {
   document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === (G.autoTime ? 'auto' : G.timeKey)));
   document.querySelectorAll('[data-wx]').forEach(b => b.setAttribute('aria-pressed', b.dataset.wx === (G.autoWeather ? 'auto' : G.weather)));
   $('wxRainL').textContent = t(G.season === 'winter' ? 'wx.snow' : 'wx.rain'); viewLabel();
-  $('tname').textContent = YTS.on ? (YTS.title || 'YouTube') : t('track.' + AU.track); $('tnum').textContent = YTS.on ? t('ytTrack') : t('tnum', { n: AU.track + 1, total: TRACKS.length });
+  $('tname').textContent = YTS.on ? (YTS.title || 'YouTube') : lwTrackName(window.LW); $('tnum').textContent = YTS.on ? t('ytTrack') : lwTrackNum(window.LW); lwExtrasUpdate(window.LW);
   $('play').classList.toggle('playing', YTS.on ? YTS.playing : AU.playing); updateStatus();
 }
 function viewLabel() { const b = $('viewRiver'); b.textContent = t(G.riverOn ? 'view.back' : 'view.river'); b.title = t(G.riverOn ? 'view.back.t' : 'view.river.t'); }
@@ -209,12 +209,13 @@ function initUI() {
   const st = load();
   ytRender();
   document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
-  if (st.vol) Object.assign(AU.vol, st.vol); if (st.track !== undefined) AU.track = st.track % TRACKS.length; if (st.zoom && st.zv === 4) R.zoom = st.zoom; G.autoSeason = !!st.autoSeason;
+  if (st.vol) Object.assign(AU.vol, st.vol); if (st.mute) Object.assign(AU.mute, st.mute); if (!AU.playing && st.track !== undefined) AU.track = st.track % TRACKS.length; if (st.zoom && st.zv === 4) R.zoom = st.zoom; G.autoSeason = !!st.autoSeason;   // never re-cue the radio while it plays (it may be playing since the gallery)
   if (st.streetOn === false) AU.streetOn = false; $('vStreet').value = AU.vol.street * 100; $('vMusic').value = AU.vol.music * 100; $('vAmb').value = AU.vol.amb * 100; $('vVinyl').value = AU.vol.vinyl * 100;
   $('play').onclick = () => { $('hint').classList.add('gone'); if (YTS.on) { ytToggle(); return; } if (AU.playing) audioPause(); else audioPlay(); updateUI(); };
   $('prev').onclick = () => { if (YTS.on) ytNext(-1); else nextTrack(-1); updateUI(); save(); }; $('next').onclick = () => { if (YTS.on) ytNext(1); else nextTrack(1); updateUI(); save(); };
   $('ytGo').onclick = () => { $('hint').classList.add('gone'); ytLoad($('ytUrl').value); }; $('ytUrl').addEventListener('keydown', e => { if (e.key === 'Enter') $('ytGo').click(); }); $('ytOff').onclick = () => ytOff();
   try { $('ytUrl').value = localStorage.getItem('saigonlofi-yt') || ''; } catch (e) { }
+  lwExtrasInit(window.LW, () => { updateUI(); save(); });
   $('more').onclick = () => { const p = $('panel'); p.hidden = !p.hidden; $('more').setAttribute('aria-expanded', !p.hidden); };
   document.querySelectorAll('[data-season]').forEach(b => b.onclick = () => { if (b.dataset.season !== G.season) setSeason(b.dataset.season); });
   document.querySelectorAll('[data-era]').forEach(b => b.onclick = () => setEra(+b.dataset.era));

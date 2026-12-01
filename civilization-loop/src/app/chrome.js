@@ -1,7 +1,9 @@
 // Lofi Worlds chrome around the Civilization Loop (both experiences, Human and Crested Teal): the loading card until the world has drawn, an error card if it cannot
 // start, and the way back to the Lofi Worlds gallery (the "Lofi Worlds" button or Escape when no panel is open). The world is saved before leaving (save() itself
 // refuses previews and developer views, so those are never written). Nothing here touches the simulation or the renderers.
+import { initSound, SOUND } from './sound.js';
 const $ = id => document.getElementById(id);
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 const load = $('load'), msg = $('loadMsg');
 let ready = false, leaving = false;
 
@@ -26,12 +28,19 @@ if (new URLSearchParams(location.search).has('warp')) msg.textContent = 'Running
 async function leave() {
   if (leaving) return; leaving = true;
   try { if (window.CL && window.CL.save) await Promise.race([window.CL.save('left for Lofi Worlds'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* leaving anyway */ }
+  if (EMBED && window.parent !== window) { leaving = false; try { window.parent.postMessage({ lw: 'exit', world: 'civloop' }, '*'); return; } catch (e) { } }   // framed in the gallery: it hides this frame and keeps it alive
   location.href = '../index.html';
 }
 $('toMenu').onclick = leave;
 const open = id => { const e = $(id); return e && !e.classList.contains('hidden'); };
 addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.target.tagName === 'INPUT') return;
+  if (open('music')) { $('music').classList.add('hidden'); SOUND.ui(); return; }
   if (open('modal') || open('menu') || open('inspect') || open('log') || open('timeline')) return;   // Escape first closes what is open (handled by the experience)
   leave();
 });
+// the gallery hides this frame while you browse and shows it again (a hidden frame gets no animation frames, so the world rests): save, and silence the soundscape
+addEventListener('message', e => { const d = e.data; if (!d || d.world !== 'civloop') return;
+  if (d.lw === 'sleep') { SOUND.silence(true); try { if (window.CL && window.CL.save) window.CL.save('gallery'); } catch (x) { } }
+  else if (d.lw === 'wake') { SOUND.silence(false); SOUND.ui(); } });
+initSound();

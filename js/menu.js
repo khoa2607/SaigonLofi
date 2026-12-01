@@ -250,6 +250,7 @@ function menuMusic() {
   $m('mtrack').textContent = yt ? (YTS.title || 'YouTube') : TRACKS[AU.track].name; $m('mstate').textContent = on ? t('menu.radio') : t('menu.paused');
 }
 function menuShow(byKey) {
+  leaveExclusive();
   if (!MENU.built) { MENU.built = true; menuBuild(); requestAnimationFrame(menuFrame); }
   MENU.open = true; G.menu = true; document.body.classList.add('menu'); $m('menu').hidden = false; $m('menu').classList.remove('leaving'); document.title = 'Lofi Worlds';
   menuCont(); menuMusic(); const b = document.querySelector('.mcard.live'); if (b && byKey) setTimeout(() => b.focus({ preventScroll: true }), 50);
@@ -260,8 +261,6 @@ function menuEnter(card) {
   art.style.transform = `translate(${vw / 2 - (r.left + r.width / 2)}px, ${vh / 2 - (r.top + r.height / 2)}px) scale(${sc})`; card.classList.add('zoom');
   if (!AU.playing && !(typeof YTS !== 'undefined' && YTS.on)) { try { audioPlay(); } catch (e) { } }              // entering is a user gesture: start the radio if it was silent
   setTimeout(() => {
-    if (card.dataset.world === 'tayduky') { location.href = 'tayduky/index.html'; return; }
-    if (card.dataset.world === 'civloop') { location.href = 'civilization-loop/index.html'; return; }   // Civilization Loop: its own page (Human and Avian worlds inside one application)   // a separate page with its own simulation; lofi prefs are shared through localStorage
     if (FRAMED[card.dataset.world]) { $m('menu').classList.add('leaving'); wfOpen(card.dataset.world); setTimeout(() => { $m('menu').hidden = true; art.style.transform = ''; card.classList.remove('zoom'); }, 520); return; }
     $m('menu').classList.add('leaving'); document.body.classList.remove('menu'); G.menu = false; document.title = t('title');
     for (const [id, k] of [['vMusic', 'music'], ['vAmb', 'amb'], ['vVinyl', 'vinyl'], ['vStreet', 'street']]) { const e = $m(id); if (e) e.value = AU.vol[k] * 100; }
@@ -291,20 +290,32 @@ function menuStart() {
 
 // ---------------------------------------------------------------- Holdfast: a separate world in its own frame, sharing this page's radio
 // Only one world simulates at a time: Saigon sleeps (G.menu stays true) while Holdfast is open; closing the frame disposes Holdfast.
-window.LW = { AU, YTS, TRACKS, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
+// the gallery owns the radio: its preferences (volumes, mutes, playlist, track, world sounds) are restored as soon as the page loads, before any world
+(function lwRadioPrefs() { let st = {}; try { st = JSON.parse(localStorage.getItem('saigonlofi') || '{}') || {}; } catch (e) { }
+  if (st.vol) Object.assign(AU.vol, st.vol); if (st.mute) Object.assign(AU.mute, st.mute); if (st.streetOn === false) AU.streetOn = false;
+  if (st.track !== undefined) AU.track = (st.track | 0) % TRACKS.length; })();   // only the shared Lofi playlist is ever restored
+window.LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, musicLevel, setPlaylist, leaveExclusive, lofiTrack, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
 function hfBedsOff() { try { for (const b of [AU.rainBed, AU.windBed, AU.humBed, AU.murBed, AU.cicBed]) if (b) b.g.gain.setTargetAtTime(0, AU.ctx.currentTime, 0.3); } catch (e) { } }   // Saigon's city beds would otherwise keep droning under Holdfast
 // Framed worlds: one iframe per world, kept alive (hidden) between visits. To add a world: an entry here, a WORLDS card, and in the world's page
 // post {lw:'exit', world:id, lang} to leave and handle {lw:'sleep'|'wake', world:id, lang} (Holdfast still uses the older {hf:...} keys, sent too).
-const FRAMED = { holdfast: { src: 'holdfast/index.html?embed=1', frame: 'hfFrame', cls: 'hfopen', title: 'w.holdfast' } };
+// Every world but Saigon is framed, so the one radio of this page (music, YouTube, ambience) plays on across all of them: a world page that replaced
+// this one would take the AudioContext and the YouTube player with it (that is what interrupted the music when Tay Du Ky was a separate page).
+const FRAMED = {
+  holdfast: { src: 'holdfast/index.html?embed=1', frame: 'hfFrame', cls: 'hfopen', title: 'w.holdfast' },
+  tayduky: { src: 'tayduky/index.html?embed=1', frame: 'tdFrame', cls: 'tdopen', title: 'w.tayduky' },
+  civloop: { src: 'civilization-loop/index.html?embed=1', frame: 'clFrame', cls: 'clopen', title: 'w.civloop' }
+};
 let WF_CUR = null;
 function wfMsg(f, id, k) { try { f.contentWindow.postMessage({ hf: k, lw: k, world: id, lang: LANG.cur }, '*'); } catch (e) { } }
 function wfOpen(id) {
+  if (id !== 'tayduky') leaveExclusive();   // Tây Du Ký's 8-bit suite never follows into another world
   const W = FRAMED[id]; let f = $m(W.frame); hfBedsOff(); WF_CUR = id;
-  if (!f) { f = document.createElement('iframe'); f.id = W.frame; f.className = 'wframe'; f.title = W.frame === 'hfFrame' ? 'Holdfast' : id; f.allow = 'autoplay; fullscreen'; f.src = W.src; document.body.appendChild(f); }
+  if (!f) { f = document.createElement('iframe'); f.id = W.frame; f.className = 'wframe'; f.title = t(W.title); f.allow = 'autoplay; fullscreen'; f.src = W.src; document.body.appendChild(f); }
   else { f.style.display = ''; wfMsg(f, id, 'wake'); }      // the world was kept alive in memory: it resumes where it was
   G.menu = true; document.body.classList.remove('menu'); document.body.classList.add('wfopen', W.cls); document.title = t(W.title); setTimeout(() => { try { f.focus(); } catch (e) { } }, 600);
 }
 function wfClose(id, lang) {
+  leaveExclusive();   // back in the gallery: the shared Lofi playlist, where it was
   const W = FRAMED[id || WF_CUR]; if (!W) return; const f = $m(W.frame);
   if (f) { wfMsg(f, id || WF_CUR, 'sleep'); f.style.display = 'none'; }   // hidden, not destroyed: no restart on re-entry; a hidden frame does not tick
   document.body.classList.remove('wfopen', W.cls); WF_CUR = null;

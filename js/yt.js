@@ -47,7 +47,7 @@ async function ytLoad(text) {
   try { await ytApi(); } catch (e) { ytMsg('Không tải được YouTube (kiểm tra mạng)', true); return false; }
   document.getElementById('ytbox').hidden = false; YTS.on = true; YTS.errs = 0; YTS.title = 'YouTube';
   if (typeof audioPlay === 'function' && !AU.playing) audioPlay();      // keeps street ambience; the built-in band stays silent while YTS.on
-  const vol = Math.round(AU.vol.music * 100);
+  const vol = Math.round((typeof musicLevel === 'function' ? musicLevel() : AU.vol.music) * 100);
   if (YTS.player && YTS.player.loadPlaylist) { YTS.player.loadPlaylist({ list: p.list, listType: 'playlist', index: 0 }); YTS.player.setVolume(vol); }
   else YTS.player = new window.YT.Player('ytplayer', { width: 200, height: 200, playerVars: { listType: 'playlist', list: p.list, playsinline: 1, rel: 0 }, events: { onReady: ev => { ev.target.setVolume(vol); try { ev.target.setLoop(true); ev.target.playVideo(); } catch (x) { } }, onStateChange: ytState, onError: ytError } });
   try { localStorage.setItem('saigonlofi-yt', text.trim()); } catch (e) { }

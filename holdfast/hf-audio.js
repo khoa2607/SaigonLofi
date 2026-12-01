@@ -10,6 +10,8 @@ function haStart(win) {
     HA.win = win; const A = win.AU; if (!A.ctx) win.audioInit(); HA.ctx = A.ctx; if (HA.ctx.state === 'suspended') HA.ctx.resume();
     HA.white = A.white; HA.out = HA.ctx.createGain(); HA.out.gain.value = 1; HA.out.connect(A.amb); HA.evt = HA.ctx.createGain(); HA.evt.gain.value = 1; HA.evt.connect(A.str);
     const c = HA.ctx, bed = (type, f, q, g0) => { const n = c.createBufferSource(); n.buffer = HA.white; n.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = g0 || 0; n.connect(fl); fl.connect(g); g.connect(HA.out); n.start(0, Math.random() * 1.5); return { g, fl, n }; };
+    { const sr = c.sampleRate, L = Math.floor(sr * 3), fb = c.createBuffer(1, L, sr), fd = fb.getChannelData(0); let k = 0; for (let i = 0; i < L; i++) { if (Math.random() < 0.0014) k = 1; k *= 0.93; fd[i] = (Math.random() * 2 - 1) * (0.05 + 0.9 * k); }   // campfire crackle (3 s generated loop)
+      const n = c.createBufferSource(); n.buffer = fb; n.loop = true; const fl = c.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 300; const g = c.createGain(); g.gain.value = 0; n.connect(fl); fl.connect(g); g.connect(HA.out); n.start(); HA.beds.fire = { g, fl, n }; }
     HA.beds.wind = bed('lowpass', 380, 0.8); HA.beds.leaves = bed('bandpass', 3200, 0.6); HA.beds.creek = bed('bandpass', 1100, 1.6); HA.beds.river = bed('lowpass', 520, 0.5); HA.beds.rain = bed('bandpass', 2600, 0.4); HA.beds.murmur = bed('bandpass', 620, 1.4); HA.beds.crick = bed('bandpass', 5000, 8);
     const tr = c.createOscillator(), tg = c.createGain(); tr.type = 'square'; tr.frequency.value = 17; tg.gain.value = 0; tr.connect(tg); tg.connect(HA.beds.crick.g.gain); tr.start(); HA.crickT = tg;
     HA.on = true; return true;
@@ -29,6 +31,7 @@ function haFrame(dt, view) {
   haSet(B.rain, on * (wx === 'rain' ? (HR.season === 'winter' ? 0.02 : 0.16) : 0));
   haSet(B.creek, on * view.water * 0.05); haSet(B.river, on * view.river * 0.07);
   haSet(B.murmur, on * clamp(view.people / 60, 0, 1) * (night ? 0.012 : 0.04));
+  haSet(B.fire, on * ((night || dusk) && wx !== 'rain' ? 0.045 * clamp(view.people / 30, 0, 1) : 0));
   haSet(B.crick, on * 0.02); HA.crickT.gain.setTargetAtTime(on && (night || dusk) && HR.season !== 'winter' && wx !== 'rain' ? 0.03 : 0, HA.ctx.currentTime, 2);
   if (!on) return;
   // birds by day, an owl at night, distant moans when infected are near the view

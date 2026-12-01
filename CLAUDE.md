@@ -17,6 +17,7 @@ This repository is the **live Lofi Worlds web app**: a world gallery plus two pa
 | Part | Files | Notes |
 |---|---|---|
 | Gallery ("Lofi Worlds") | `index.html`, `js/menu.js`, styles at the end of `index.html` | Opens first; worlds are cards. The radio (built-in lofi / YouTube) keeps playing across worlds. |
+| Shared audio | `js/audio.js` (the one radio, layers, playlists), `js/chip.js` (8-bit Tây Du Ký suite), `js/yt.js`, `js/ambient.js` (soundscape engine), `js/dock.js` | Holdfast, Tây Du Ký and Civilization Loop open in kept-alive gallery frames (`FRAMED` in `js/menu.js`) and drive the gallery's radio (`window.LW`), so music never restarts between worlds. Never navigate the gallery page away to open a world. See `docs/AUDIO.md`. |
 | Shared UI | `css/lofi-ui.css`, `js/dock.js`, `js/i18n.js`, `js/audio.js`, `js/yt.js` | Saigon's UI extracted verbatim; Holdfast uses the same markup/ids with its own palette (`holdfast/hf-theme.css`). |
 | Shared art system | `js/core.js` (`bake` box models, `grade`, ink, `gridCanvas`, K = 2 art px per world unit), `js/art.js` (`drawPerson`, trees, bubbles) | All art is drawn by code at load time. Holdfast uses these read-only. |
 | SaigonLofi world | `js/main.js`, `js/city.js`, `js/build.js`, `js/eras.js`, `js/sim.js`, `js/river.js`, `js/landmarks.js`, `js/fx.js`, `js/tet.js`, `js/events.js`, `js/costumes.js`, `js/dance.js` | Isometric Saigon street corner across four eras. See `README.md`. |
@@ -62,6 +63,7 @@ Run locally: `serve.bat` or `python -m http.server 8765` from the repo root, the
 | `node tests/holdfast-browser.mjs [--shots] [--bench]`, `node tests/holdfast-flow.mjs`, `node tests/holdfast-bench.mjs` | Headless Chrome: self-test, gallery + Saigon smoke, UI flow, fps |
 | `node tests/tayduky-v2-sim.mjs [secs] [seed]`, `node tests/tayduky-v2-world.mjs [secs]` | Tây Du Ký v2 (branch `feature/tayduky-redesign-v2`): simulation invariants in Node; the world in headless Chrome |
 | `node tests/tayduky-v2-clt-sim.mjs [seed]`, `node tests/tayduky-v2-lhd-sim.mjs [seed]`, `node tests/tayduky-v2-newbiome-shots.mjs <clt\|lhd>`, `node tests/tayduky-v2-newbiome-perf.mjs` | Tây Du Ký Cao Lão Trang / Liên Hoa Động: both signatures end to end in Node, minis, links; review shots and signature stages in headless Chrome; frame times |
+| `node tests/lofi-audio-browser.mjs` | Shared audio (see `docs/AUDIO.md`): one radio and one AudioContext across the gallery and all framed worlds, no restart on navigation, playlists and layer mutes, Tây Du Ký and Civilization Loop soundscapes, preferences after reload |
 | `node tests/holdfast-diag.mjs`, `node tests/holdfast-mapdump.mjs` | Diagnostics (numbers / a top-down character map of the layout) |
 | `tests/tet.mjs`, `tests/dance.mjs`, `tests/events.mjs`, `tests/riverfront-turns.mjs` | Saigon checks (need the `playwright` package, not installed here) |
 
