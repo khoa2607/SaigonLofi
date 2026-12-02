@@ -17,7 +17,7 @@ const { POSE, GEAR } = C;
 const fails = []; const check = (k, ok, info) => { if (!ok) fails.push(k); console.log((ok ? 'ok   ' : 'FAIL ') + k + (info !== undefined ? ' ' + JSON.stringify(info) : '')); };
 
 // the speed table of the simulation (sr-npc.js RUN_SPEED), kept in step with it by the assertion below
-const SKI_EDGE = 0.78;      // kept in step with sr-npc.js (asserted below)
+const SKI_EDGE = 0.78, SKI_PUSH = 12;      // kept in step with sr-npc.js (asserted below)
 const RUN_SPEED = { green: 4.8, blue: 7.6, red: 9.6, black: 12, park: 6.8, tube: 6.2 };
 // ski sample points: the four ski corners (penetration is measured at the corners) and four points along the centre line (used for float and reported as a stricter extra number: a ski resting on the boot in the middle is not floating)
 const DT = 1 / 30, CORNERS = [[-0.055, -0.67], [0.055, -0.67], [-0.055, 0.88], [0.055, 0.88]], MID = [[0, -0.3], [0, 0], [0, 0.3], [0, 0.6]], NSK = 120, BINS = [0.025, 0.05, 0.075, 0.1, 0.15, 0.25, 1e9];
@@ -27,14 +27,14 @@ const tmp = new THREE.Vector3(), nn = {};
 function measure(T, seg) {
   const len = seg.path.len, hist = new Array(BINS.length).fill(0), errs = []; let n = 0, pole = 0, worst = 0, ws = 0, wlat = 0, wny = 1, minNy = 1, float = 0, wid = 0, worstAll = 0;
   for (const sk of SK) {
-    const ag = { id: sk.id, x: 0, y: 0, z: 0, yaw: 0, roll: 0, scale: sk.scale, vel: 3, mode: 'ski', pose: 'ski', gear: 'ski', phase: 0, latPh: sk.ph0, lat: 0, sd: 0, anim: A.newAnim() }; let first = true;
+    const ag = { id: sk.id, x: 0, y: 0, z: 0, yaw: 0, roll: 0, scale: sk.scale, vel: 1.2, mode: 'ski', pose: 'ski', gear: 'ski', phase: 0, latPh: sk.ph0, lat: 0, sd: 0, anim: A.newAnim() }; let first = true;
     const g = RUN_SPEED[seg.grade] * (0.6 + 0.5 * sk.skill);
     for (let k = 0; k < 60000; k++) {
       const near = ag.sd / len, target = g * (1 - Math.min(1, Math.max(0, (near - 0.92) / 0.08)) * 0.9); ag.vel += (target - ag.vel) * (1 - Math.exp(-DT * 0.7)); ag.sd += ag.vel * DT; if (ag.sd >= len - 3) break;
       const q = seg.path.at(ag.sd), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; ag.latPh += DT * ag.vel * 0.17;
-      const tl = (Math.sin(ag.latPh) * seg.w * 0.27 + (sk.id % 5 - 2) * seg.w * 0.05) * (seg.hw ? Math.min(1, (seg.edge || SKI_EDGE) * seg.hw(ag.sd) / (seg.w * 0.37)) : 1), px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-DT * 2.4));
+      const tl = (Math.sin(ag.latPh) * seg.w * 0.27 + (sk.id % 5 - 2) * seg.w * 0.05) * (seg.hw ? Math.min(1, (seg.edge || SKI_EDGE) * seg.hw(ag.sd) / (seg.w * 0.37)) : 1) * Math.min(1, ag.sd / SKI_PUSH), px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-DT * 2.4));
       ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; ag.y = T.Hs(ag.x, ag.z);
-      const tg = Math.atan2(ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz); if (first) ag.yaw = tg; else { let d = tg - ag.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; ag.yaw += d * (1 - Math.exp(-DT * 6)); } first = false;
+      const tg = Math.atan2(ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz); if (first) ag.yaw = tg + ((sk.id % 7) - 3) * 0.25;   /* the real skier pushes off from the way it walked in: heading up to 0.75 rad off the line, eased on within about 0.5 s */ else { let d = tg - ag.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; ag.yaw += d * (1 - Math.exp(-DT * 6)); } first = false;
       const nrm = T.normalAt(ag.x, ag.z, nn), ny = nrm.y, P = A.poseFromAgent(ag, DT, nrm, T.Hs); C.computePose(P); let fd = 0, fl = 0, fa = 0;                       // fd: deepest corner under the surface; fa: deepest of corners and centre line; fl: how far the most floating ski is above the surface (lowest sample point)
       for (let side = 0; side < 2; side++) { let em = -1e9, ec = -1e9; for (const [x, z] of CORNERS) { const p = tmp.set(x, 0, z).applyMatrix4(z < 0 ? POSE.skiB[side] : POSE.ski[side]), e = T.Hs(p.x, p.z) - p.y; ec = Math.max(ec, e); } for (const [x, z] of MID) { const p = tmp.set(x, 0, z).applyMatrix4(z < 0 ? POSE.skiB[side] : POSE.ski[side]), e = T.Hs(p.x, p.z) - p.y; em = Math.max(em, e); } fd = Math.max(fd, ec); fa = Math.max(fa, ec, em); fl = Math.max(fl, -Math.max(ec, em)); }
       for (let side = 0; side < 2; side++) { const tip = tmp.set(0, -GEAR.POLE_LEN, 0).applyMatrix4(POSE.pole[side]); pole = Math.max(pole, T.Hs(tip.x, tip.z) - tip.y); }
@@ -57,7 +57,7 @@ let worstId = '', worstV = 0; for (const [id, r] of Object.entries(R)) if (!T.pi
 const w = R[worstId]; if (w) console.log(`worst on an open run: ${worstId}, ${(worstV * 100).toFixed(1)} cm at path distance ${w.ws.toFixed(0)} m (lateral ${w.wlat.toFixed(1)} m), cause: ${w.cause}`);
 for (const [id, r] of Object.entries(R)) if (T.pistes.segments[id].closed) console.log(`closed run ${id}: ${(r.worst * 100).toFixed(0)} cm at s=${r.ws.toFixed(0)}, ground up to ${(Math.acos(r.minNy) * 57.2958).toFixed(0)} deg (${T.pistes.segments[id].closed})`);
 { const src = (await import('node:fs')).readFileSync(path.join(sr, 'sr-npc.js'), 'utf8'), mm = /const RUN_SPEED = \{([^}]*)\}/.exec(src), sim = {}; if (mm) for (const kv of mm[1].split(',')) { const [k, v] = kv.split(':'); if (k && v) sim[k.trim()] = +v; }
-  { const em = /const SKI_EDGE = ([\d.]+);/.exec(src); check('the lateral limit used here equals the simulation SKI_EDGE (sr-npc.js): skiers stay inside the groomed half width', !!em && +em[1] === SKI_EDGE, { sim: em && em[1] }); }
+  { const em = /const SKI_EDGE = ([\d.]+)/.exec(src), pm = /SKI_PUSH = ([\d.]+)/.exec(src); check('the push-off distance used here equals the simulation SKI_PUSH (sr-npc.js)', !!pm && +pm[1] === SKI_PUSH, { sim: pm && pm[1] }); check('the lateral limit used here equals the simulation SKI_EDGE (sr-npc.js): skiers stay inside the groomed half width', !!em && +em[1] === SKI_EDGE, { sim: em && em[1] }); }
   check('the skier speeds used here equal the simulation RUN_SPEED table (sr-npc.js)', JSON.stringify(sim) === JSON.stringify(RUN_SPEED), { sim }); }
 const ACCEPTED = {};            // no exemptions: every open run is held to the strict 10 cm (Summit Shoulder was re-routed to meet it, see docs/skiresort/STATUS.md)
 const NEAR_VERTICAL = 0.5;            // normal.y: ground steeper than 60 deg is a rock face, not a slope a skier can be on
