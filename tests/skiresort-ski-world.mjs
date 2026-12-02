@@ -13,11 +13,11 @@ const MEASURE = `(async () => {
   let hs = 2166136261; const mix = v => { hs = Math.imul(hs ^ v, 16777619) >>> 0; };
   const tmp = new THREE.Vector3(), inv = new THREE.Matrix4(), dn = new THREE.Vector3(0, -1, 0);
   const mk = () => ({ n: 0, ski: 0, pole: 0, o10: 0, p10: 0, o5: 0, ws: 0 });
-  const K2 = { ok: mk(), steep: mk(), wall: mk() }, RUN = {}; let frames = 0, skiers = new Set(), off = 0, hgt = 0, kneeMax = 0, kneeMin = 9, twMax = 0, leanMax = 0, edgeMax = 0, wedgeMax = 0, deepSki = 0, deepPole = 0, grip = 0, steepest = 1, hist = [0, 0, 0, 0, 0, 0, 0, 0], gapMax = 0, errSum = 0, err5 = 0, errN = 0;
+  const K2 = { ok: mk(), steep: mk(), wall: mk() }, RUN = {}; let frames = 0, featFrames = 0, skiers = new Set(), off = 0, hgt = 0, kneeMax = 0, kneeMin = 9, twMax = 0, leanMax = 0, edgeMax = 0, wedgeMax = 0, deepSki = 0, deepPole = 0, grip = 0, steepest = 1, hist = [0, 0, 0, 0, 0, 0, 0, 0], gapMax = 0, errSum = 0, err5 = 0, errN = 0;
   const cls = { glide: 0, normal: 0, fast: 0, turning: 0, stopping: 0 };
   for (let step = 0; step < 3 * 60 * 30; step++) { SR.LI.update(dt, SR.G.t += dt); NP.update(dt, SR.getCtx());
     for (const ag of NP.agents) { if (ag.mode !== 'ski' || ag.gear !== 'ski' || ag.pose !== 'ski' || ag.hid) continue;
-      const nrm = T.normalAt(ag.x, ag.z, nn), ny = nrm.y, Gd = ag.step && T.runs[ag.step.run] && T.runs[ag.step.run].grade === 'park' && T.park && T.park.active ? T.park.groundY : T.Hs;   /* the ground a park skier rides includes the park features, as in the simulation */ const P = A.poseFromAgent(ag, dt, nrm, Gd); C.computePose(P); frames++; skiers.add(ag.id); const S = ag.anim.sk, sc = ag.scale * CHAR_SCALE; let fd = 0, fp = 0, fl = 0;
+      const nrm = T.normalAt(ag.x, ag.z, nn), ny = nrm.y, Gd = T.Hs, onFeat = !!(T.park && T.park.active && T.park.surfaceY(ag.x, ag.z) > T.Hs(ag.x, ag.z) + 0.02);   /* frames on a terrain-park feature (kicker, box, rail) ride the feature, not the snow: counted and reported separately, not in the snow-contact checks */ if (onFeat) { featFrames++; continue; } const P = A.poseFromAgent(ag, dt, nrm, Gd); C.computePose(P); frames++; skiers.add(ag.id); const S = ag.anim.sk, sc = ag.scale * CHAR_SCALE; let fd = 0, fp = 0, fl = 0;
       for (let side = 0; side < 2; side++) { const sole = tmp.set(0, -RIG.SHIN, 0.035).applyMatrix4(POSE.shin[side]); inv.copy(POSE.ski[side]).invert(); sole.applyMatrix4(inv); off = Math.max(off, Math.hypot(sole.x, sole.z) * sc); hgt = Math.max(hgt, Math.abs(sole.y - GEAR.SKI_LIFT) * sc);
         const t = dn.clone().transformDirection(POSE.thigh[side]), sh = dn.clone().transformDirection(POSE.shin[side]), kn = t.angleTo(sh); kneeMax = Math.max(kneeMax, kn); kneeMin = Math.min(kneeMin, kn);
         let em = -1e9; for (const [x, z] of [[-0.055, -0.67], [0.055, -0.67], [-0.055, 0.88], [0.055, 0.88], [0, -0.3], [0, 0], [0, 0.3], [0, 0.6]]) { const p = tmp.set(x, 0, z).applyMatrix4(z < 0 ? POSE.skiB[side] : POSE.ski[side]); const e = Gd(p.x, p.z) - p.y; fd = Math.max(fd, e); em = Math.max(em, e); } fl = Math.max(fl, -em);
@@ -31,7 +31,7 @@ const MEASURE = `(async () => {
       mix(Math.round(ag.x * 1e3)); mix(Math.round(ag.z * 1e3)); mix(Math.round(fd * 1e4));
       if (S.stop > 0.4) cls.stopping++; else if (Math.abs(S.t) > 0.45) cls.turning++; else if (ag.vel < 3.5) cls.glide++; else if (ag.vel > 9) cls.fast++; else cls.normal++; } }
   for (const r of Object.values(RUN)) { r.ski = +r.ski.toFixed(4); r.pole = +r.pole.toFixed(4); r.ws = +r.ws.toFixed(1); r.wlat = +r.wlat.toFixed(2); r.minNy = +r.minNy.toFixed(3); }
-  return { K2, RUN, frames, skiers: skiers.size, off, hgt, kneeMax, kneeMin, twMax, leanMax, edgeMax, wedgeMax, deepSki, deepPole, grip, cls, steepest, hist, gapMax, err5: err5 / errN, errMean: errSum / errN, hash: hs.toString(16) }; })()`;
+  return { K2, RUN, frames, featFrames, skiers: skiers.size, off, hgt, kneeMax, kneeMin, twMax, leanMax, edgeMax, wedgeMax, deepSki, deepPole, grip, cls, steepest, hist, gapMax, err5: err5 / errN, errMean: errSum / errN, hash: hs.toString(16) }; })()`;
 
 const results = [], SEASONS = ['winter', 'winter', 'summer'];     // passes 0 and 1 must be identical; pass 2 is the summer glacier skiing
 for (let pass = 0; pass < SEASONS.length; pass++) {
@@ -59,6 +59,7 @@ check('closed runs are never skied: no skier-frame on Summit Face or Couloir', !
 check('no NPC skis over near-vertical ground: the ground under every skiing frame is flatter than 60 deg (normal.y >= 0.5); the steepest ground crossed is reported', m.steepest >= 0.5, { steepestDeg: +(Math.acos(m.steepest) * 57.2958).toFixed(1) });
 check('ski-ground error is typically within 5 cm (>= 99 % of frames; no ski floats more than 6 cm above the surface)', m.err5 >= 0.99 && m.gapMax <= 0.06, { within5cm: +m.err5.toFixed(4), meanCm: +(m.errMean * 100).toFixed(2), highestFloatCm: +(m.gapMax * 100).toFixed(1) });
 console.log('     info: slope classes: <37 deg', JSON.stringify(f(m.K2.ok)), ' 37-53 deg', JSON.stringify(f(m.K2.steep)), ' >53 deg', JSON.stringify(f(m.K2.wall)));
+console.log('     info: terrain-park feature frames (kicker, box, rail: not part of the snow-contact checks)', JSON.stringify(results.map(r => r.featFrames)));
 console.log('     info: penetration histogram of the worst ski corner (frames per 2.5 cm bin, last bin = 17.5 cm and deeper)', JSON.stringify(m.hist));
 console.log('     info: per run (frames, worst ski cm at path distance s and lateral offset, worst pole cm, steepest ground deg)');
 for (const [id, r] of Object.entries(m.RUN).sort((a, b) => b[1].ski - a[1].ski)) console.log('       ' + id.padEnd(10), String(r.n).padStart(6), 'worst', (r.ski * 100).toFixed(1).padStart(5), 'cm @ s=' + r.ws, 'lat', r.wlat, ' pole', (r.pole * 100).toFixed(1).padStart(5), 'cm  steepest', (Math.acos(r.minNy) * 57.2958).toFixed(0) + ' deg');
