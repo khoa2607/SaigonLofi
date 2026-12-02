@@ -57,7 +57,7 @@ export function buildXP(C) {
     return out;
   };
   // ---- shared physics for ski / board / tube
-  function runOf(ag) { const st = ag.step; if (st && st.run) return T.runs[st.run]; for (const s of ag.steps) if (s.run) return T.runs[s.run]; const names = ag.gear === 'tube' ? ['tube'] : (E.season === 'winter' ? ['meadow', 'pine', 'park'] : ['summit']); return T.runs[names[ag.id % names.length]]; }
+  function runOf(ag) { const st = ag.step; if (st && st.run) return T.runs[st.run]; for (const s of ag.steps) if (s.run) return T.runs[s.run]; const names = ag.gear === 'tube' ? ['tube'] : (E.season === 'winter' ? ['meadow', 'pine', 'park'] : ['shoulder']); return T.runs[names[ag.id % names.length]]; }
   const SL = { x: 0, z: 0, vx: 0, vz: 0, h: 0, y: 0, vy: 0, air: false, dist: 0, run: null, falls: 0, safe: { x: 0, z: 0, h: 0 }, st: 0 };
   const hit = { x: 0, z: 0, nx: 0, nz: 0 };
   function slideStart(ag, kind) {

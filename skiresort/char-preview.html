@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character preview</title>
+<!-- Dev-only: the plush character kit (sr-chars.js) on a snow floor, for visual review. Not linked from the gallery.
+     ?view=front | three | gear | lod | seasons[&angle=three] | rig&set=terrain|twist|targets | ski&set=carve|strip|speed|steep|steepest | close&variant=explorer -->
+<style>html, body { margin: 0; height: 100%; background: #dfe9f2; overflow: hidden; } canvas { display: block; width: 100%; height: 100%; }</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { buildCharacterSet, poseCharacter, VARIANTS, VARIANT_KEYS, plushMaterial } from './sr-chars.js';
+const Q = new URLSearchParams(location.search), view = Q.get('view') || 'front';
+const cv = document.getElementById('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(1); R.setSize(innerWidth, innerHeight); R.shadowMap.enabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe9f2); scene.fog = new THREE.Fog(0xdfe9f2, 40, 120);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 300);
+scene.add(new THREE.HemisphereLight(0xeef5ff, 0x9aa8b8, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1da, 2.0); sun.position.set(4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 }); sun.shadow.bias = -0.0005; scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xf6f9fc })); floor.receiveShadow = true; scene.add(floor);
+const mat = plushMaterial();
+const stand = (S, i, x, z, yaw, k) => { S.setVariant(i, k); const g = VARIANTS[k].gear; poseCharacter(S, i, { x, y: 0, z, yaw, gear: g === 'ski' ? 'ski' : 'none', poles: g === 'ski', boardHold: g === 'board', arms: g === 'board' ? [0, -0.25] : undefined }); };
+if (view === 'front' || view === 'three') {
+  const keys = Q.get('set') === 'B' ? VARIANT_KEYS.slice(5) : Q.get('set') === 'all' ? VARIANT_KEYS : VARIANT_KEYS.slice(0, 5), S = buildCharacterSet(keys.length, { mat }); scene.add(S.group);
+  const yaw = view === 'three' ? -0.6 : 0, gap = 2.25, x0 = -(keys.length - 1) * gap / 2;
+  keys.forEach((k, i) => stand(S, i, x0 + i * gap, 0, yaw, k));
+  cam.position.set(0, 1.6, keys.length > 5 ? 24 : 11.5); cam.lookAt(0, 1.0, 0);
+} else if (view === 'gear') {
+  const S = buildCharacterSet(6, { mat }); scene.add(S.group);
+  const P = [['explorer', { crouch: 0.55, pitch: 0.25, lean: -0.3, gear: 'ski', poles: true, arms: [-0.35, -0.35], armOut: 0.1, edge: -0.3 }],          // carving
+    ['lavender', { crouch: 0.3, pitch: 0.12, gear: 'ski', poles: true, wedge: 0.32, legSpread: 0.22, arms: [-0.2, -0.2], armOut: 0.3 }],                    // beginner snowplough
+    ['boarder', { crouch: 0.35, pitch: 0.08, gear: 'board', arms: [-0.6, 0.5], armOut: 0.3, edge: 0.12, yawOff: Math.PI / 2 }],                           // riding sideways
+    ['freestyle', { crouch: 0.45, pitch: 0.15, gear: 'board', arms: [0.4, -0.7], armOut: 0.45, edge: -0.15, yawOff: Math.PI / 2 }],
+    ['rescue', { crouch: 0.4, pitch: 0.2, lean: 0.2, gear: 'ski', poles: true, arms: [-0.3, -0.3], edge: 0.2 }],
+    ['instructor', { crouch: 0.25, pitch: 0.1, gear: 'ski', poles: true, arms: [-1.2, 0.1], armOut: 0.25 }]];
+  P.forEach(([k, p], i) => { S.setVariant(i, k); poseCharacter(S, i, { x: -6.5 + i * 2.6, y: 0, z: 0, ...p, yaw: -0.35 + (p.yawOff || 0) }); });
+  cam.position.set(0, 3.2, 15); cam.lookAt(0, 0.7, 0);
+} else if (view === 'lod') {
+  // the same characters at both levels of detail, near (left of each pair) and far (right)
+  const N = buildCharacterSet(5, { mat }), F = buildCharacterSet(5, { mat, lod: 'far' }); scene.add(N.group, F.group);
+  ['explorer', 'boarder', 'adventurer', 'rescue', 'snowgirl'].forEach((k, i) => { N.setVariant(i, k); F.setVariant(i, k); poseCharacter(N, i, { x: -8 + i * 4, y: 0, z: 0, yaw: -0.3 }); poseCharacter(F, i, { x: -6.6 + i * 4, y: 0, z: 0, yaw: -0.3 }); });
+  cam.position.set(0, 3, Number(Q.get('dist') || 18)); cam.lookAt(0, 0.9, 0);
+} else if (view === 'seasons') {
+  // PROPOSED seasonal outfits (char-seasons.js) for all ten characters. &set=A (first five) | B (last five): 4 seasons x 5 characters;
+  // &focus=<design>: one character, 4 seasons, front and three-quarter views. Winter = the approved designs. Preview only.
+  const { seasonalKit, lookFor, OUTFITS } = await import('./char-seasons.js'), { POSE } = await import('./sr-chars.js');
+  const K = seasonalKit(), SEAS = [['winter', 'Winter', 0xfbfdff], ['spring', 'Spring', 0xb9dc9e], ['summer', 'Summer', 0xf3e0b0], ['fall', 'Autumn', 0xe8b583]];
+  const focus = Q.get('focus'), all = VARIANT_KEYS, chars = focus ? [focus] : Q.get('set') === 'B' ? all.slice(5) : all.slice(0, 5);
+  floor.visible = false; scene.fog = null; scene.background = new THREE.Color(0xe9eef4);
+  const W = innerWidth, Hh = innerHeight, aspect = W / Hh, focus_ = !!focus, nRows = focus ? 2 : 4, nCols = focus ? 4 : chars.length;
+  const colGap = focus ? 2.9 : 2.95, rowGap = focus ? 3.4 : 2.72, fh = nRows * rowGap + (focus ? 0.6 : 1.0), oc = new THREE.OrthographicCamera(-fh * aspect / 2, fh * aspect / 2, fh / 2, -fh / 2, 0.1, 200), pitch = 0.1;
+  // one character set per garment combination (body / sleeves / shoes), the winter looks come from the approved kit
+  const groups = new Map();
+  const cell = (ci, si, ri, yaw) => { const ch = chars[ci], L = lookFor(null, ch, SEAS[si][0], VARIANTS); let key = L.key; if (!key) { key = 'p_' + ch + '_' + SEAS[si][0]; VARIANTS[key] = L.V; }
+    if (!groups.has(L.set)) groups.set(L.set, []); groups.get(L.set).push({ key, ci, si, ri, yaw, ch }); };
+  if (focus) { [0, 1].forEach(ri => SEAS.forEach((_, si) => cell(0, si, ri, ri ? -0.7 : 0))); } else chars.forEach((_, ci) => SEAS.forEach((_, si) => cell(ci, si, si, 0)));
+  const kitFor = set => { const [b, a, sh] = set.split('/'); return { ...K, body: b === 'jacket' ? K.body : K.body_plain, arm: a === 'long' ? K.arm : K['arm_' + a], shin: sh === 'winter' ? K.shin : K['shin_' + sh] }; };
+  const gx = ci => (ci - (nCols - 1) / 2) * colGap, gy = ri => ((nRows - 1) / 2 - ri) * rowGap - 1.0;      // columns across, rows stacked (each row stands on its own floor strip)
+  const strip = (w, h, cx, cy, color) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, 2.2), new THREE.MeshLambertMaterial({ color })); m.position.set(cx, cy - 0.06, 0); m.receiveShadow = true; scene.add(m); };
+  if (focus) for (let ri = 0; ri < nRows; ri++) for (let si = 0; si < 4; si++) strip(colGap - 0.1, 0, gx(si), gy(ri), SEAS[si][2]);
+  else for (let ri = 0; ri < nRows; ri++) strip(nCols * colGap + 0.3, 0, 0, gy(ri), SEAS[ri][2]);
+  for (const [set, items] of groups) { const S = buildCharacterSet(items.length, { mat, kit: kitFor(set) }); scene.add(S.group);
+    items.forEach((it, i) => { S.setVariant(i, it.key); poseCharacter(S, i, { x: gx(focus ? it.si : it.ci), y: gy(it.ri), z: 0, yaw: it.yaw, gear: 'none', arms: [0.05, 0.05], armOut: 0.05 }); }); }
+  oc.position.set(0, focus ? 3 : 3.4, 40); oc.lookAt(0, focus ? 0 : 0.4, 0); oc.updateMatrixWorld(); sun.position.set(4, 16, 16); sun.shadow.camera.left = -22; sun.shadow.camera.right = 22; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.updateProjectionMatrix();
+  const lab = (txt, x, y, css) => { const d = document.createElement('div'); d.textContent = txt; Object.assign(d.style, { position: 'absolute', left: x + 'px', top: y + 'px', font: '600 15px system-ui, sans-serif', color: '#26303c', transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap', ...css }); document.body.appendChild(d); };
+  const scr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(oc); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * Hh]; };
+  if (focus) { const nm = VARIANTS[focus].name; lab(nm, W / 2, 10, { font: '700 24px system-ui, sans-serif' });
+    SEAS.forEach(([sk, label], si) => { const [x, y] = scr(gx(si), gy(0) + 2.55, 0); lab(label, x, y - 22, { font: '700 20px system-ui, sans-serif' }); const o = sk === 'winter' ? 'approved winter ski outfit' : OUTFITS[focus][sk].n; const [x2, y2] = scr(gx(si), gy(1), 0); lab(o, x2, y2 + 14, { font: '500 14px system-ui, sans-serif', maxWidth: '300px', whiteSpace: 'normal' }); }); }
+  else { chars.forEach((c, ci) => { const [x, y] = scr(gx(ci), gy(0) + 2.45, 0); lab(VARIANTS[c].name, x, y - 24, { font: '700 16px system-ui, sans-serif' }); });
+    SEAS.forEach(([sk, label], si) => { const [x, y] = scr(-(nCols * colGap) / 2 - 0.1, gy(si) + 1.1, 0); lab(label, x - 40, y, { font: '700 20px system-ui, sans-serif' }); }); }
+  R.render(scene, oc); window.__ready = true; window.__done = true;
+} else if (view === 'ski') {
+  // Milestone 3.2 skiing review. The real animation driver (sr-anim.js / sr-skianim.js) drives synthetic skiers that move the way the simulation moves them on a run
+  // (sinusoidal drift, heading eased towards the direction of travel); each skier is frozen when its condition is met. &set=carve | strip | speed | steep
+  const A = await import('./sr-anim.js'), { POSE } = await import('./sr-chars.js'), set = Q.get('set') || 'carve';
+  const ad = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+  const mk = (key, o = {}) => { const th = (o.deg ?? 20) * Math.PI / 180, ag = { x: 0, y: 0, z: 0, yaw: 0, roll: 0, scale: o.scale ?? 1, vel: o.vel ?? 8, mode: 'ski', pose: 'ski', gear: 'ski', phase: 0, latPh: o.ph0 ?? 0.3, anim: A.newAnim() };
+    const nrm = { x: 0, y: Math.cos(th), z: Math.sin(th) }; let first = true, steps = 0;
+    const step = (dt, vel) => { ag.vel = vel ?? ag.vel; ag.latPh += dt * ag.vel * 0.17; const px = ag.x, pz = ag.z; ag.z += ag.vel * dt; ag.x = (o.amp ?? 4) * Math.sin(ag.latPh); ag.y = -Math.tan(th) * ag.z; const tg = Math.atan2(ag.x - px, ag.z - pz); ag.yaw = first ? tg : ag.yaw + ad(tg, ag.yaw) * (1 - Math.exp(-dt * 6)); first = false; steps++; return A.poseFromAgent(ag, dt, nrm); };
+    return { key, ag, step, th, nrm, o }; };
+  const until_ = (sk, cond, max = 6000, vel = null) => { for (let i = 0; i < max; i++) { sk.step(1 / 60, vel ? vel(i) : undefined); if (i > 180 && cond(sk.ag.anim.sk, sk.ag)) return true; } return false; };
+  const items = [];      // { sk, label, x }
+  const add = (sk, label, x, z = 0) => items.push({ sk, label, x, z });
+  if (set === 'carve') {
+    const L = k => (S) => S.t > 0.92, R = k => (S) => S.t < -0.92, G = () => (S) => Math.abs(S.t) < 0.04 && S.sp > 0.5;
+    const cfg = [['explorer', 'straight', () => ({ amp: 0.0001, vel: 9 }), (S) => true], ['lavender', 'left carve', () => ({ vel: 9 }), (S) => S.t > 0.92], ['adventurer', 'right carve', () => ({ vel: 9 }), (S) => S.t < -0.92], ['rescue', 'left carve', () => ({ vel: 10, ph0: 1 }), (S) => S.t > 0.92], ['instructor', 'right carve', () => ({ vel: 8, ph0: 2 }), (S) => S.t < -0.92], ['boarder', 'transition', () => ({ vel: 9, ph0: 0 }), (S) => Math.abs(S.t) < 0.05 && S.sp > 0.5]];
+    cfg.forEach(([k, label, o, cond], i) => { if (k === 'boarder') k = 'explorer'; const sk = mk(k, o()); until_(sk, cond); add(sk, label, (i - 2.5) * 2.7); });
+  } else if (set === 'strip') {
+    // one skier through a change of direction, frames 0.18 s apart: left turn -> right turn
+    const sk = mk('adventurer', { vel: 9 }), seq = []; until_(sk, (S) => S.t > 0.9);
+    for (let i = 0; i < 700 && seq.length < 8; i++) { sk.step(1 / 60); if (i % 11 === 0 && sk.ag.anim.sk.t < 0.95) seq.push(null); }
+    // replay: capture 8 frames spaced 0.18 s starting at the left-turn peak
+    const sk2 = mk('adventurer', { vel: 9 }); until_(sk2, (S) => S.t > 0.9);
+    const frames = []; for (let f = 0; f < 8; f++) { for (let i = 0; i < 11; i++) sk2.step(1 / 60); frames.push(JSON.parse(JSON.stringify({ x: 0 }))); frames[f] = { P: Object.assign({}, sk2.ag.anim.P, { arms: sk2.ag.anim.P.arms.slice(), feet: Float32Array.from(sk2.ag.anim.P.feet), poleLift: Float32Array.from(sk2.ag.anim.pl) }), t: sk2.ag.anim.sk.t }; }
+    frames.forEach((fr, i) => items.push({ sk: { key: 'adventurer', frozen: fr.P, o: {}, th: 20 * Math.PI / 180 }, label: 't = ' + fr.t.toFixed(2), x: (i - 3.5) * 2.2, z: 0 }));
+  } else if (set === 'speed') {
+    const cfg = [['explorer', 'slow glide', { vel: 2.6, amp: 1.2 }, () => 2.6], ['lavender', 'normal', { vel: 6 }, null], ['adventurer', 'fast', { vel: 12 }, null], ['rescue', 'stopping', { vel: 7 }, i => Math.max(0.8, 7 - 1.7 * i / 60)]];
+    cfg.forEach(([k, label, o, vf], i) => { const sk = mk(k, o); if (vf) { let st = 0; until_(sk, (S) => S.stop > 0.6 || (label === 'slow glide' && S.sp < 0.1 && S.t !== 0 && false), 1500, vf); } else until_(sk, () => true, 400); add(sk, label, (i - 1.5) * 3.0); });
+  } else if (set === 'steep' || set === 'steepest') {
+    const d = set === 'steep' ? 34 : 40, cfg = [['explorer', 'left carve', { deg: d, vel: 7 }, (S) => S.t > 0.85], ['adventurer', 'right carve', { deg: d, vel: 7, ph0: 1.5 }, (S) => S.t < -0.85], ['rescue', 'left carve', { deg: d, vel: 6, ph0: 2.5 }, (S) => S.t > 0.7], ['lavender', 'right carve', { deg: d, vel: 6, ph0: 0.8 }, (S) => S.t < -0.7]];
+    cfg.forEach(([k, label, o, cond], i) => { const sk = mk(k, o); until_(sk, cond); add(sk, label + ' ' + d + '°', (i - 1.5) * 3.2); });
+  }
+  const dsk = items.map(it => it.sk.key), keys = [...new Set(dsk)], S = buildCharacterSet(items.length, { mat }); scene.add(S.group);
+  const th = items[0].sk.th ?? 0.35;
+  // one slope (the plane of the first skier; the steep set draws each skier on its own slope strip)
+  const slopes = new Map(); items.forEach(it => { const t = it.sk.th; if (!slopes.has(t)) slopes.set(t, []); slopes.get(t).push(it); });
+  floor.visible = false; scene.fog = null; scene.background = new THREE.Color(0xe3ecf4);
+  const sc = []; // camera target from the items
+  items.forEach((it, i) => { S.setVariant(i, it.sk.key); const t = it.sk.th, P = it.sk.frozen || it.sk.ag.anim.P; const x = it.x, z = it.z; P.x = x; P.z = z; P.y = -Math.tan(t) * z + (set === 'steep' ? 0 : 0); poseCharacter(S, i, P); });
+  for (const [t, its] of slopes) { const w = 3.2 * its.length + 2, m = new THREE.Mesh(new THREE.PlaneGeometry(w + 4, 30), new THREE.MeshLambertMaterial({ color: 0xf8fbff, side: THREE.DoubleSide })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, Math.cos(t), Math.sin(t))); m.position.set((its.reduce((a, b) => a + b.x, 0) / its.length), 0, 0); m.receiveShadow = true; scene.add(m); }
+  const t0 = items[0].sk.th, focus = Q.get('cam') || 'front';
+  const W = innerWidth, Hh = innerHeight; sun.position.set(6, 12, -10); sun.shadow.camera.left = -26; sun.shadow.camera.right = 26; sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26; sun.shadow.camera.updateProjectionMatrix();
+  const cx = items.reduce((a, b) => a + b.x, 0) / items.length, span = (Math.max(...items.map(i => i.x)) - Math.min(...items.map(i => i.x))) + 4;
+  const dist = Math.max(11, span * (set === 'strip' ? 1.2 : set === 'speed' ? 1.0 : 0.8)) * (focus === 'side' ? 0.9 : 1);
+  if (focus === 'side') { cam.position.set(cx + dist, 1.6 - 0.2, 0); } else { cam.position.set(cx, Math.tan(0) + 1.8 + Math.sin(t0) * dist * 0.55, dist * Math.cos(t0) + 0.0); cam.position.y = -Math.tan(t0) * dist + 2.2; cam.position.z = dist; }
+  cam.fov = 24; cam.aspect = W / Hh; cam.updateProjectionMatrix(); cam.lookAt(cx, 1.0, 0);
+  const lab = (txt, x, y) => { const d = document.createElement('div'); d.textContent = txt; Object.assign(d.style, { position: 'absolute', left: x + 'px', top: y + 'px', font: '700 16px system-ui, sans-serif', color: '#1f2a36', transform: 'translateX(-50%)', whiteSpace: 'nowrap', textShadow: '0 0 4px #fff' }); document.body.appendChild(d); };
+  cam.updateMatrixWorld(); items.forEach(it => { const v = new THREE.Vector3(it.x, -Math.tan(it.sk.th) * it.z + 3.6, it.z).project(cam); lab(it.label + (set === 'steep' || set === 'carve' ? ' · ' + VARIANTS[it.sk.key].name.split(' ').slice(-1)[0] : ''), (v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * Hh - 24); });
+} else if (view === 'rig') {
+  // Milestone 3.1 rig extensions. &set=terrain (a 25 degree slope: stand, walk, ski, board, carried board) | twist (upper body turned against the legs)
+  // | targets (hand targets, pedal foot targets)
+  const { POSE, GEAR, CHAR_SCALE, RIG, LIMIT } = await import('./sr-chars.js'), set = Q.get('set') || 'terrain';
+  const red = new THREE.MeshBasicMaterial({ color: 0xe0202a, depthTest: false }), mark = (x, y, z, r = 0.05) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), red); m.position.set(x, y, z); m.renderOrder = 9; scene.add(m); return m; };
+  if (set === 'terrain') {
+    const th = (Number(Q.get('deg')) || 25) * Math.PI / 180, n = new THREE.Vector3(Math.sin(th), Math.cos(th), 0), slope = new THREE.Mesh(new THREE.PlaneGeometry(40, 18), new THREE.MeshLambertMaterial({ color: 0xf6f9fc, side: THREE.DoubleSide }));
+    slope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); slope.receiveShadow = true; scene.add(slope); floor.visible = false;
+    const ks = ['explorer', 'lavender', 'adventurer', 'boarder', 'freestyle', 'rescue'], S = buildCharacterSet(ks.length, { mat }); scene.add(S.group); const feet = Float32Array.of(0.17, 0, -0.17, 0.06);
+    const defs = [{ yaw: Math.PI / 2, crouch: 0 }, { yaw: Math.PI / 2, feet, hip: 0.335, arms: [-0.3, 0.3] }, { yaw: Math.PI / 2, crouch: 0.35, pitch: 0.25, gear: 'ski', poles: true, arms: [-0.35, -0.35], align: 0.7 },
+      { yaw: 0, crouch: 0.4, gear: 'board', arms: [-0.5, 0.4], armOut: 0.25, edge: 0.1, align: 0.7 }, { yaw: Math.PI / 2, boardHold: true, arms: [0, -0.25] }, { yaw: -Math.PI / 2, crouch: 0.35, pitch: 0.25, gear: 'ski', poles: true, arms: [-0.35, -0.35], align: 0.7 }];
+    ks.forEach((k, i) => { S.setVariant(i, k); const x = -7.5 + i * 3, y = -Math.tan(th) * x; poseCharacter(S, i, { x, y, z: 0, scale: 1, nx: n.x, ny: n.y, nz: n.z, align: 0.35, ...defs[i] }); });
+    cam.position.set(0, 2.2, 22); cam.lookAt(0, 0.2, 0);
+  } else if (set === 'twist') {
+    const ks = ['adventurer', 'adventurer', 'adventurer', 'freestyle', 'freestyle', 'freestyle'], S = buildCharacterSet(6, { mat }); scene.add(S.group); const tw = [-0.9, 0, 0.9, -0.9, 0, 0.9];
+    ks.forEach((k, i) => { S.setVariant(i, k); const ski = i < 3; poseCharacter(S, i, { x: -7.5 + i * 3, y: 0, z: 0, scale: 1, yaw: ski ? Math.PI / 2 : 0.0, crouch: 0.4, pitch: 0.15, gear: ski ? 'ski' : 'board', poles: ski, twist: tw[i], arms: [-0.4, -0.4], armOut: 0.2 }); });
+    cam.position.set(-4, 3, 17); cam.lookAt(0, 0.8, 0);
+  } else {
+    const ks = ['explorer', 'photographer', 'musician', 'boarder', 'lavender', 'lavender'], S = buildCharacterSet(6, { mat }); scene.add(S.group); const sh = RIG.SHOULDER, side = [-1, 1];
+    const aimAt = (dirs) => { const h = new Float32Array(6); side.forEach((sd, j) => { const d = new THREE.Vector3(...dirs[j]).normalize(); h[j * 3] = sd * sh[0] + d.x * GEAR.ARM_REACH; h[j * 3 + 1] = sh[1] + d.y * GEAR.ARM_REACH; h[j * 3 + 2] = sh[2] + d.z * GEAR.ARM_REACH; }); return h; };
+    const T = [aimAt([[0.2, -0.5, 0.84], [-0.2, -0.5, 0.84]]), aimAt([[0.3, 0.45, 0.84], [-0.3, 0.45, 0.84]]), aimAt([[-0.8, -0.3, 0.5], [0.8, -0.3, 0.5]]), aimAt([[-0.3, 0.9, 0.3], [0.2, -0.5, 0.84]])];
+    T.forEach((h, i) => { S.setVariant(i, ks[i]); const x = -8 + i * 3, yaw = -0.45; poseCharacter(S, i, { x, y: 0, z: 0, scale: 1, yaw, hands: h, arms: [0, 0] });
+      const R = new THREE.Matrix4().makeRotationY(yaw); for (let j = 0; j < 2; j++) { if (h[j * 3] !== h[j * 3]) continue; const p = new THREE.Vector3(h[j * 3], h[j * 3 + 1], h[j * 3 + 2]).multiplyScalar(CHAR_SCALE).applyMatrix4(R); mark(x + p.x, p.y, p.z); } });
+    // a seated rider with soles on two pedal targets (a crank at 0 and 90 degrees), the targets drawn
+    const sit = (i, a, x) => { S.setVariant(i, ks[i]); const f = [0.12 + Math.cos(a) * 0.06, 0.17 + Math.sin(a) * 0.06, 0.12 - Math.cos(a) * 0.06, 0.17 - Math.sin(a) * 0.06], yaw = Math.PI / 2 - 0.2;
+      poseCharacter(S, i, { x, y: 0, z: 0, scale: 1, yaw, sit: true, hip: 0.4, feet: Float32Array.from(f), arms: [-0.9, -0.9], pitch: 0.3 });
+      const R = new THREE.Matrix4().makeRotationY(yaw); for (let j = 0; j < 2; j++) { const p = new THREE.Vector3((j ? 1 : -1) * RIG.LEG_X, f[j * 2 + 1], f[j * 2]).multiplyScalar(CHAR_SCALE).applyMatrix4(R); mark(x + p.x, p.y, p.z, 0.04); } };
+    sit(4, 0, 3.6); sit(5, 1.57, 6.4);
+    cam.position.set(-1, 1.9, 15); cam.lookAt(-0.3, 0.8, 0);
+  }
+} else {
+  const k = VARIANTS[Q.get('variant')] ? Q.get('variant') : 'explorer', S = buildCharacterSet(3, { mat }); scene.add(S.group);
+  [0, -0.65, -Math.PI / 2].forEach((yaw, i) => stand(S, i, -2.3 + i * 2.3, 0, yaw, k)); cam.position.set(0, 1.3, 7.2); cam.lookAt(0, 1.0, 0);
+}
+if (!window.__done) { R.render(scene, cam); window.__ready = true; }
+</script>
+</body>
+</html>

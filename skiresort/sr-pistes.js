@@ -47,21 +47,22 @@ export const PISTE_NODES = {
   base: { x: -40, z: 38, kind: 'lift', name: 'Gondola Base' },
 };
 // segments in carving order; `pts` = authored centre line, `via` = routed automatically through these steering points
+// `closed` = no NPC skier uses the segment (set where the measured ground under a ski, after the piste is carved, is not skiable: see tests/skiresort-ski-routes.mjs)
 export const PISTE_SEGS = [
   // west sector (Eagle Chair, Meadow Chair)
   { id: 'meadow', name: 'Sunny Meadow', grade: 'green', from: 'meadowTop', to: 'meadowBot', w: 20, pts: [[-86, 4], [-98, 18], [-96, 34], [-84, 46], [-64, 56]] },
-  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-72, -104], [-52, -98], [-62, -88], [-46, -80], [-52, -68], [-40, -60], [-42, -50]] },
-  { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-110, -104], [-112, -90], [-96, -82], [-80, -76], [-96, -68], [-102, -58], [-82, -56], [-60, -56], [-42, -50]] },
+  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-83, -107.4], [-71.2, -107.8], [-60.2, -104.8], [-54.7, -95.4], [-63.2, -73.3], [-42, -50]] },
+  { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-109.4, -104.3], [-109.15, -90.9], [-99.3, -81.5], [-77, -81.7], [-96.45, -68.2], [-97.3, -60.1], [-88, -53], [-65.5, -54.9], [-53.3, -56.8], [-47.3, -55.8], [-42, -50]] },
   { id: 'eagleLower', name: 'Eagle Lower', grade: 'red', from: 'eagleBot', to: 'base', w: 13, pts: [[-42, -50], [-48, -30], [-42, -12], [-52, 6], [-46, 24], [-40, 38]] },
-  { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-64, -46], [-84, -36], [-96, -18], [-78, -4], [-66, 12], [-70, 26], [-56, 34], [-40, 38]] },
+  { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-86.7, -31.1], [-95.7, -15.3], [-70.1, 0.4], [-63.8, 30.6], [-40, 38]] },
   // central sector (gondola)
-  { id: 'summit', name: 'Summit Face', grade: 'black', from: 'summit', to: 'mid', w: 11, pts: [[6, -142], [-8, -144], [-20, -136], [-24, -120], [-26, -104], [-38, -94], [-22, -84], [-36, -72], [-20, -60], [-28, -52], [-24, -44]] },
-  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, pts: [[6, -142], [24, -136], [-2, -130], [22, -122], [2, -116], [-4, -112]] },
-  { id: 'couloir', name: 'Couloir', grade: 'black', from: 'gully', to: 'mid', w: 10, pts: [[-4, -112], [-10, -98], [2, -86], [-6, -74], [4, -62], [-12, -52], [-24, -44]] },
+  { id: 'summit', name: 'Summit Face', grade: 'black', from: 'summit', to: 'mid', w: 11, closed: 'the chute below the summit and the central headwall are 45-75 deg: no ground a ski can follow', pts: [[6, -142], [-8, -144], [-20, -136], [-24, -120], [-26, -104], [-38, -94], [-22, -84], [-36, -72], [-20, -60], [-28, -52], [-24, -44]] },
+  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, pts: [[6, -142], [11.5, -146], [18, -146.4], [22.5, -147], [11.8, -156], [0.6, -153.9], [-12.5, -141.1], [-9.1, -131.1], [10.3, -127], [13.7, -117.4], [5.9, -110.4], [-4, -112]] },
+  { id: 'couloir', name: 'Couloir', grade: 'black', from: 'gully', to: 'mid', w: 10, closed: 'it crosses the central headwall (50-65 deg rock); narrowing it to 6-8 m does not help', pts: [[-4, -112], [-10, -98], [2, -86], [-6, -74], [4, -62], [-12, -52], [-24, -44]] },
   { id: 'panorama', name: 'Panorama', grade: 'blue', from: 'gully', to: 'parkTop', w: 12, pts: [[-4, -112], [6, -104], [16, -108], [26, -104], [32, -98], [38, -92]] },
   { id: 'pine', name: 'Pine Valley', grade: 'blue', from: 'mid', to: 'base', w: 15, pts: [[-24, -44], [-12, -30], [-16, -12], [-10, 4], [-22, 22], [-40, 38]] },
   // east sector (Park Chair)
-  { id: 'eastBowl', name: 'East Bowl', grade: 'red', from: 'parkTop', to: 'parkIn', w: 14, pts: [[38, -92], [58, -94], [70, -86], [50, -80], [68, -70], [50, -62], [66, -54], [48, -48], [24, -48]] },
+  { id: 'eastBowl', name: 'East Bowl', grade: 'red', from: 'parkTop', to: 'parkIn', w: 14, pts: [[38, -92], [80.1, -108.7], [89.5, -94.8], [67.6, -74.2], [70.1, -55.9], [63.2, -48.2], [47.9, -49.7], [43.4, -50.1], [30.7, -50.9], [24, -48]] },
   { id: 'park', name: 'Snow Park', grade: 'park', from: 'parkIn', to: 'parkBot', w: 24, pts: [[24, -48], [10, -36], [22, -20], [10, -6], [24, 6], [34, 14]] },
   { id: 'valley', name: 'Valley Run', grade: 'blue', from: 'parkIn', to: 'parkBot', w: 12, via: [[48, -30], [50, -4]] },
   { id: 'tube', name: 'Tubing Lane', grade: 'tube', w: 9, pts: [[66, -18], [70, -4], [63, 10], [66, 26]] },
@@ -197,7 +198,7 @@ export function buildPistes(T0) {
     let profMax = 0; for (let i = 1; i < N; i++) profMax = Math.max(profMax, (prof[i - 1] - prof[i]) / ds);
     // keep part of the natural cross-slope (a piste is not a flat road)
     const cs = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; return clamp((hAt(H, p[0] + nx * 5, p[1] + nz * 5) - hAt(H, p[0] - nx * 5, p[1] - nz * 5)) / 10 * 0.7, -0.45, 0.45); });
-    const si = list.length + 1, seg = { id: def.id, name: def.name, grade: def.grade, w, from: def.from || null, to: def.to || null, path, prof, profMax, endHigh, kind: def.grade === "tube" ? "tube" : "piste", index: si };
+    const si = list.length + 1, seg = { id: def.id, name: def.name, grade: def.grade, w, from: def.from || null, to: def.to || null, path, prof, profMax, endHigh, kind: def.grade === "tube" ? "tube" : "piste", index: si, closed: def.closed || null };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
     const pad = wd * 1.3 + 26, i0 = Math.max(0, Math.floor((x0 - pad - X0) / STEP)), i1 = Math.min(NX - 1, Math.ceil((x1 + pad - X0) / STEP)), j0 = Math.max(0, Math.floor((z0 - pad - Z0) / STEP)), j1 = Math.min(NZ - 1, Math.ceil((z1 + pad - Z0) / STEP));
     const step = path.len / (pts.length - 1);
@@ -228,7 +229,7 @@ export function buildPistes(T0) {
     s.len = P.len; s.drop = ys[0] - ys[ys.length - 1]; s.avg = s.drop / P.len; s.max = mx; s.top = ys[0]; s.bottom = ys[ys.length - 1];
   }
   const out = {}; for (const s of list) if (s.from) (out[s.from] = out[s.from] || []).push(s.id);
-  const routes = {}; for (const [id, r] of Object.entries(PISTE_ROUTES)) routes[id] = { ...r, from: segments[r.segs[0]].from, to: segments[r.segs[r.segs.length - 1]].to };
+  const routes = {}; for (const [id, r] of Object.entries(PISTE_ROUTES)) routes[id] = { ...r, from: segments[r.segs[0]].from, to: segments[r.segs[r.segs.length - 1]].to, closed: r.segs.some(sid => segments[sid].closed) };
   return { nodes: PISTE_NODES, segments, list, routes, out, lifts: LIFT_LINKS, walks: WALK_LINKS, pst };
 }
 

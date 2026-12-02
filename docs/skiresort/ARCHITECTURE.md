@@ -30,7 +30,10 @@ Three.js is vendored under `skiresort/vendor/` (`three.module.min.js`, `three.co
 | `sr-env.js` | Sky dome shader (sun/moon/stars), sun path per season, shadows following the camera target, fog, drifting clouds, valley mist, GPU rain/snow/leaf/petal particles, seasons, day/night, weather state machine |
 | `sr-camera.js` | Damped orbit camera (mouse, touch, keyboard), follow, fly-to, snapshot/restore, override hook for experiences |
 | `sr-nav.js` | Walking graph from the authored paths + points of interest, A* route |
-| `sr-npc.js` | The people: plans/steps state machine, lift queues and carrier boarding, ski circuits = lifts + a named route of the piste graph, run following (park riders hold a jump or jib lane and ride over the features), instanced rendering (12 meshes), screen-space picking, highlight |
+| `sr-npc.js` | The people: plans/steps state machine, lift queues and carrier boarding, ski circuits = lifts + a named route of the piste graph, run following (park riders hold a jump or jib lane and ride over the features), rendering through the plush crowd (near/far detail, frustum culling), screen-space picking, highlight |
+| `sr-chars.js` | The plush character kit: parts with colour zones, the plush material, ten designs, the articulated pose (`computePose`: hip, upper-body twist, shoulders with hand targets, knees, two-bone leg IK onto the ground plane, skis, poles, board; joint limits) and the crowd renderer (`buildCrowd`: one shell per design + shared limbs and gear, packed instances) |
+| `sr-skianim.js` | Skiing animation (DOM-free, render-only): heading rate, speed and acceleration -> carving, edging, weight transfer, pole plants, glide / fast / stopping; read by `sr-anim.js` |
+| `sr-anim.js` | Animation driver (DOM-free, render-only): agent state -> pose parameters; walking gait with planted feet, terrain normal filter, lift-queue ski glide |
 | `sr-xp.js` | Experience framework + modes: POV, ski, snowboard, snow tube, walk, gondola, cafe; ski/board ground = `T.park.groundY` (snow or the top of a park feature), so kickers launch and rails/boxes can be ridden |
 | `sr-audio.js` | Layered alpine ambience on the shared radio's AudioContext (no second player) |
 | `sr-events.js` | Window/lamp glow, campfire embers, New Year fireworks, notices |

@@ -1,10 +1,12 @@
 // Ski Resort: the people. ~250 autonomous agents (skiers, snowboarders, tubers, tourists, families, hikers, bikers, staff) living on a small plan/step state machine:
 // they queue and ride the real gondola/chair carriers, ski the carved runs, walk the path network, sit in the cafes and go to bed in the hotels.
-// Rendering is 12 instanced meshes. Hover/pick is done in screen space (no raycast against 3000 meshes).
+// They are drawn as the plush characters of sr-chars.js (near/far detail, instanced) and animated by sr-anim.js. Hover/pick is done in screen space.
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { LAYOUT } from './sr-terrain.js';
 import { mulberry32, clamp, lerp, smooth, hash2, TAU, angDiff } from './sr-util.js';
+import { buildCrowd, plushMaterial, VARIANTS, VARIANT_KEYS } from './sr-chars.js';
+import { newAnim, poseFromAgent } from './sr-anim.js';
 
 const col = h => new THREE.Color(h), ni = g => (g.index ? g.toNonIndexed() : g);
 function paint(g, c) { const q = ni(g); q.deleteAttribute('uv'); const a = new Float32Array(q.attributes.position.count * 3), cc = col(c); for (let i = 0; i < a.length; i += 3) { a[i] = cc.r; a[i + 1] = cc.g; a[i + 2] = cc.b; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; }
@@ -31,30 +33,55 @@ const CIRC = {
   eagle: { grade: 'red', lifts: ['gA', 'eagleChair'], route: 'eagle', alt: 70, pick: 'adv' },
   panorama: { grade: 'red', lifts: ['gA', 'gB'], route: 'panorama', alt: 15, pick: 'mid' },
   couloir: { grade: 'black', lifts: ['gA', 'gB'], route: 'couloir', alt: 32, pick: 'adv' },
-  summit: { grade: 'black', lifts: ['gA', 'gB'], route: 'summit', alt: 105, pick: 'adv' } };
+  summit: { grade: 'black', lifts: ['gA', 'gB'], route: 'summit', alt: 105, pick: 'adv' },
+  // the snowfields below the summit station, the only snow outside winter: down to the Park Chair top, then back down by the chair (offseason: not offered in winter, where 'panorama' covers it)
+  upper: { grade: 'red', lifts: ['gA', 'gB'], segs: ['shoulder', 'panorama'], alt: 105, pick: 'mid', offseason: true, after: 'parkChair' } };   // segs: a descent that ends at a lift TOP (the chair takes the skier down), so it is not a named route (named routes end at lift bottoms)
 const RUN_SPEED = { green: 4.8, blue: 7.6, red: 9.6, black: 12, park: 6.8, tube: 6.2 };
 
 export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const NP = { agents: [], byId: {}, hover: null, selected: null, rnd: mulberry32(424242), counts: {} }, L = LAYOUT, lifts = LI.lifts, rnd = NP.rnd, Hs = T.Hs, N = opts.count || 250;
   const group = new THREE.Group(); scene.add(group); NP.group = group;
   // ------------------------------------------------------------------- geometry
+  // the people are plush characters (sr-chars.js): a near set (full detail, the closest characters) and a far set (light detail), each one rigid
+  // shell per design plus articulated limbs and gear. Interim props (until their own milestones): the snow tube and the mountain bike.
   const box = (w, h, d, x, y, z, c) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
   const GEO = {
-    torso: box(0.56, 0.62, 0.36, 0, 1.2, 0, 0xffffff), head: paint(new THREE.IcosahedronGeometry(0.2, 1).translate(0, 1.74, 0), 0xffffff), hat: mergeGeometries([paint(new THREE.SphereGeometry(0.235, 7, 4, 0, TAU, 0, Math.PI * 0.55).translate(0, 1.76, 0), 0xffffff), paint(new THREE.BoxGeometry(0.1, 0.1, 0.1).translate(0, 2.02, 0), 0xffffff)]),
-    leg: box(0.22, 0.9, 0.26, 0, -0.45, 0, 0xffffff), arm: box(0.16, 0.6, 0.18, 0, -0.3, 0, 0xffffff),
-    ski: mergeGeometries([box(0.1, 0.05, 1.6, -0.17, 0.03, 0.2, 0x2f3a46), box(0.1, 0.05, 1.6, 0.17, 0.03, 0.2, 0x2f3a46)]), board: box(0.3, 0.06, 1.5, 0, 0.04, 0, 0x2f3a46),
-    tube: paint(new THREE.TorusGeometry(0.62, 0.26, 5, 10).rotateX(Math.PI / 2).translate(0, 0.28, 0), 0xffffff), pack: box(0.4, 0.5, 0.22, 0, 1.25, -0.28, 0xffffff),
+    tube: paint(new THREE.TorusGeometry(0.62, 0.26, 5, 10).rotateX(Math.PI / 2).translate(0, 0.28, 0), 0xffffff),
     bike: mergeGeometries([paint(new THREE.TorusGeometry(0.34, 0.05, 4, 8).translate(0, 0.34, 0.55), 0x1f2428), paint(new THREE.TorusGeometry(0.34, 0.05, 4, 8).translate(0, 0.34, -0.55), 0x1f2428), box(0.06, 0.06, 1.0, 0, 0.62, 0, 0xd2483a), box(0.46, 0.05, 0.05, 0, 1.0, 0.5, 0x1f2428), box(0.05, 0.4, 0.05, 0, 0.8, 0.5, 0x1f2428)]) };
   const Mmat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const M = {}; for (const k of Object.keys(GEO)) { M[k] = new THREE.InstancedMesh(GEO[k], Mmat, N); M[k].frustumCulled = false; M[k].count = N; M[k].castShadow = ['torso', 'leg', 'ski', 'board', 'bike', 'tube'].includes(k); M[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); group.add(M[k]); }
-  // two legs and two arms share one geometry each: separate instance ranges would double the draw calls, so use 2N instances with index i*2+side
-  for (const k of ['leg', 'arm']) { group.remove(M[k]); M[k] = new THREE.InstancedMesh(GEO[k], Mmat, N * 2); M[k].frustumCulled = false; M[k].castShadow = k === 'leg'; M[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 6).fill(1), 3); group.add(M[k]); }
-  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const M = {}; for (const k of Object.keys(GEO)) { M[k] = new THREE.InstancedMesh(GEO[k], Mmat, N); M[k].frustumCulled = false; M[k].count = 0; M[k].castShadow = true; M[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); group.add(M[k]); }
+  const plush = plushMaterial(), NEAR_CAP = Math.min(48, N), CROWD = { near: buildCrowd(NEAR_CAP, { lod: 'near', mat: plush }), far: buildCrowd(N, { lod: 'far', mat: plush }) };
+  group.add(CROWD.near.group, CROWD.far.group); NP.crowd = CROWD;
   // ------------------------------------------------------------------- roles and appearance
   const mk = (role, o = {}) => { const i = NP.agents.length, g = { id: i, role, gear: o.gear || 'none', name: NAMES[(i * 7 + (o.nm || 0)) % NAMES.length] + ' ' + String.fromCharCode(65 + ((i * 11) % 26)) + '.', x: 0, y: 0, z: 0, yaw: rnd() * TAU, scale: (o.child ? 0.72 : 0.94 + rnd() * 0.12), child: !!o.child, parent: o.parent || null, mode: 'inside', pose: 'stand', phase: rnd() * 10, spd: 0, steps: [], step: null, ring: 0, vis: false, hid: true, wsp: o.child ? 1.0 : 1.15 + rnd() * 0.35, th: i / N, skill: rnd(), c: { jack: JACK[(rnd() * JACK.length) | 0], pants: PANTS[(rnd() * PANTS.length) | 0], hat: HAT[(rnd() * HAT.length) | 0], skin: SKIN[(rnd() * SKIN.length) | 0] }, seat: 0, label: 'tourist', actKey: 'inside', dst: '', ride: null, lean: 0, roll: 0, fall: 0, t: 0, route: null, rp: 0, hasPack: rnd() < 0.35, inBld: null, ctrl: false, post: o.post || null, noct: !!o.noct, gearOn: {} };
     Object.assign(g, o); NP.agents.push(g); NP.byId[i] = g; return g; };
   const hotels = B.list.filter(b => b.role === 'hotel'), cafes = B.list.filter(b => b.seats), shops = B.list.filter(b => b.role === 'shop'), homes = B.list.filter(b => b.role === 'home'), chapel = B.list.find(b => b.role === 'chapel');
   const stations = {}; for (const [id, Lf] of Object.entries(lifts)) { const ux = Lf.ux, uz = Lf.uz; stations[id] = { bottomQ: { x: Lf.A[0] - ux * 11, z: Lf.A[1] - uz * 11 }, exit: { x: Lf.B[0] + ux * 11 - Lf.nx * 5, z: Lf.B[1] + uz * 11 - Lf.nz * 5 }, topQ: { x: Lf.B[0] + ux * 11 + Lf.nx * 5, z: Lf.B[1] + uz * 11 + Lf.nz * 5 }, bottomExit: { x: Lf.A[0] - ux * 11 + Lf.nx * 5, z: Lf.A[1] - uz * 11 + Lf.nz * 5 }, back: { x: -ux, z: -uz } }; }
+  // lift queues form a straight line that starts at the queue head ("anchor") and runs away from the lift. A busy lift has a line 30-45 places long, so the
+  // anchor and direction are chosen once at start-up (deterministic, no random numbers) so that the whole line (and its two lanes) is clear of every
+  // building footprint (plus a 2.2 m margin for walls and plinths) and of steep ground. The authored anchor is kept when it already satisfies that.
+  const inBld = (x, z, m) => { for (const b of B.list) { const dx = x - b.x, dz = z - b.z, cc = Math.cos(b.face), ss = Math.sin(b.face), lx = dx * cc - dz * ss, lz = dx * ss + dz * cc; if (Math.abs(lx) < b.size.w / 2 + m && Math.abs(lz) < b.size.d / 2 + m) return true; } return false; };
+  const QNEED = 48;
+  const clearLen = (a, dx, dz) => { for (let d = 0; d < 60; d += 1) { const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < 0.9) return d; } return 60; };
+  NP.queueClearLen = clearLen; NP.inBuilding = inBld;
+  const pickQueue = (center, anchor, pref) => {
+    if (clearLen(anchor, pref.x, pref.z) >= QNEED) return { anchor, dir: pref };
+    let best = null, bs = -1e9;
+    for (const r of [7, 9, 11, 13, 16, 19]) for (let k = 0; k < 24; k++) { const an = k * TAU / 24, ux = Math.cos(an), uz = Math.sin(an), a = { x: center.x + ux * r, z: center.z + uz * r };
+      if (inBld(a.x, a.z, 2.2) || T.normalAt(a.x, a.z).y < 0.9) continue;
+      for (let j = 0; j < 36; j++) { const t = j * TAU / 36, dx = Math.sin(t), dz = Math.cos(t), away = dx * ux + dz * uz; if (away < 0.3) continue;       // the line leads away from the station
+        const sc = -r * 0.6 + away * 5 + (dx * pref.x + dz * pref.z) * 2 - Math.hypot(a.x - anchor.x, a.z - anchor.z) * 0.1; if (sc <= bs || clearLen(a, dx, dz) < QNEED) continue; bs = sc; best = { anchor: a, dir: { x: dx, z: dz } }; } }
+    if (best) return best;
+    // nothing is clear for the whole line (a steep mountain station): take the longest clear run
+    let bl = clearLen(anchor, pref.x, pref.z); best = { anchor, dir: pref };
+    for (const r of [0, 7, 11, 16]) for (let k = 0; k < (r ? 16 : 1); k++) { const an = k * TAU / 16, a = r ? { x: center.x + Math.cos(an) * r, z: center.z + Math.sin(an) * r } : anchor; if (inBld(a.x, a.z, 2.2)) continue;
+      for (let j = 0; j < 24; j++) { const t = j * TAU / 24, dx = Math.sin(t), dz = Math.cos(t), c = clearLen(a, dx, dz) + (dx * pref.x + dz * pref.z); if (c > bl) { bl = c; best = { anchor: a, dir: { x: dx, z: dz } }; } } }
+    return best;
+  };
+  for (const id of Object.keys(stations)) { const s = stations[id], Lf = lifts[id]; s.back0 = s.back;
+    const pb = pickQueue({ x: Lf.A[0], z: Lf.A[1] }, s.bottomQ, s.back0); s.bottomQ = pb.anchor; s.back = pb.dir;
+    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
+  const QC = pickQueue({ x: LI.carpet.A[0], z: LI.carpet.A[1] }, { x: LI.carpet.A[0] - LI.carpet.ux * 6, z: LI.carpet.A[1] - LI.carpet.uz * 6 }, { x: 0, z: 1 }), QBACK = QC.dir, QANCHOR = QC.anchor;
   const Q = {}; for (const id of Object.keys(lifts)) Q[id] = { bottom: [], top: [] }; NP.queues = Q;
   // staff
   const post = (role, x, z, face, o = {}) => { const g = mk(role, { post: { x, z, face }, ...o }); g.label = role; g.c.jack = role === 'operator' ? 0xd2483a : role === 'barista' ? 0xf2f2f2 : role === 'patrol' ? 0xd2483a : 0x3a9a6a; g.c.hat = role === 'operator' ? 0xff7a1c : role === 'patrol' ? 0xf2f2f2 : 0x2a2a30; g.x = x; g.z = z; g.y = Hs(x, z); g.yaw = face; return g; };
@@ -74,6 +101,11 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const hotelFor = ag => hotels[ag.id % hotels.length] || hotels[0];
   const rr = (a, b) => a + rnd() * (b - a);
   const place = ag => { ag.y = Hs(ag.x, ag.z); };
+  // lift queues: place i of a line that runs away from the lift (back), in one of two lanes 0.7 m apart (a character keeps its lane, so the line
+  // advances in straight lines and skis never cross); newcomers walk to the tail, not through the line to the front
+  const qSlot = (anc, back, down, i, lane, out) => { const sx = down ? -back.x : back.x, sz = down ? -back.z : back.z, o = lane * 0.7 - 0.35; out.x = anc.x + sx * i * 1.05 - sz * o; out.z = anc.z + sz * i * 1.05 + sx * o; return out; };
+  const qTail = { x: 0, z: 0 };
+  const qLane = (list, ag) => { ag.qlane = list.length ? (list[list.length - 1].qlane ^ 1) : 0; };
   function snowAt(x, z, c) { return c.season === 'winter' || Hs(x, z) > c.snowLine; }
   const walkTo = (to, o = {}) => ({ t: 'walk', to, ...o });
   const doorOf = b => b.door;
@@ -81,7 +113,8 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const plazaPt = () => { const a = rnd() * TAU, r = 4 + rnd() * 12; return { x: L.plaza.x + Math.cos(a) * r * 1.2, z: L.plaza.z + Math.sin(a) * r * 0.8 }; };
   const dstOfPoi = (n) => n;
   // ------------------------------------------------------------------- plan generation
-  function circuitAvail(c, name) { const C = CIRC[name]; return c.season === 'winter' ? true : C.alt > c.snowLine + 6; }
+  const circuitSegs = C => C.segs || T.pistes.routes[C.route].segs;
+  function circuitAvail(c, name) { const C = CIRC[name]; if (circuitSegs(C).some(id => T.runs[id].closed)) return false; if (C.offseason && c.season === 'winter') return false; return c.season === 'winter' ? true : C.alt > c.snowLine + 6; }   // a route over a closed piste (no skiable ground) is never planned
   function planSport(ag, c) {
     const S = [], hr = c.hour, night = c.night > 0.5;
     const winter = c.season === 'winter', gearSki = ag.pref < 0.5;
@@ -95,7 +128,8 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (kind === 'snow' && !snowOK.length) kind = 'hike';
     if (kind === 'snow') {
       ag.gear = gearSki ? 'ski' : 'board'; ag.label = gearSki ? 'skier' : 'board'; const names = snowOK; let w = names.map(n => { const C = CIRC[n]; const f = C.pick === 'beg' ? (1 - ag.skill) * 1.4 : C.pick === 'park' ? (ag.pref > 0.25 && ag.pref < 0.4 || !gearSki ? 1.2 : 0.3) : C.pick === 'adv' ? ag.skill * 1.2 : 0.7; return 0.1 + f; }); let r = rnd() * w.reduce((a, b) => a + b, 0), pick = names[0]; for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { pick = names[i]; break; } }
-      const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const route = T.pistes.routes[C.route].segs, runsNow = winter ? route : (pick === 'summit' ? ['summit'] : route); for (let rep = 0; rep < 2; rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: gearSki ? 'ski' : 'board', dst: T.runs[rid].name }); } if (C.lifts.length > 1) break; }
+      const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const route = circuitSegs(C), runsNow = route; for (let rep = 0; rep < 2; rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: gearSki ? 'ski' : 'board', dst: T.runs[rid].name }); } if (C.lifts.length > 1) break; }
+      if (C.after) S.push({ t: 'ride', lift: C.after, dir: 'down', act: 'chair', dst: lifts[C.after].name });
       if (rnd() < 0.22) { const cf = cafes[(rnd() * 2) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(50, 120), act: 'cafe', dst: cf.name }); }
     } else if (kind === 'night') { ag.gear = 'none'; ag.label = 'tourist'; S.push(...planCasualNight(ag, c)); }
     else if (kind === 'tube') { ag.gear = 'tube'; ag.label = 'tuber'; for (let rep = 0; rep < 3; rep++) S.push({ t: 'carpet', act: 'carpet', dst: 'Tubing Lane' }, { t: 'tube', run: 'tube', act: 'tube', dst: 'Tubing Lane' }); }
@@ -146,11 +180,11 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       case 'enter': ag.mode = 'inside'; ag.t = st.dur; ag.hid = true; ag.inBld = st.bld; ag.holdHome = !!st.hold; break;
       case 'out': ag.hid = false; ag.x = st.bld.door.x; ag.z = st.bld.door.z; place(ag); ag.holdHome = false; ag.mode = 'idle'; ag.t = 0.1; ag.pose = 'stand'; break;
       case 'cafe': { const b = st.cafe, free = b.seats.map((s, i) => i).filter(i => !(b.used || (b.used = {}))[i]); if (!free.length) { ag.mode = 'inside'; ag.hid = true; ag.t = st.dur * 0.4; ag.inBld = b; break; } const si = free[(rnd() * free.length) | 0]; b.used[si] = ag.id; ag.seat = si; ag.seatB = b; const s = b.seats[si]; ag.mode = 'sit'; ag.x = s.x; ag.z = s.z; ag.y = s.y - 0.15; ag.yaw = s.face; ag.pose = 'sit'; ag.t = st.dur; ag.hid = false; ag.sitY = s.y; break; }
-      case 'ride': { const Lf = lifts[st.lift]; ag.stage = 0; const dir = st.dir || 'up'; ag.rdir = dir; const anchor = dir === 'up' ? stations[st.lift].bottomQ : stations[st.lift].topQ; ag.anchor = anchor; ag.pose = 'walk'; walkRoute(ag, anchor); break; }
+      case 'ride': { const Lf = lifts[st.lift]; ag.stage = 0; const dir = st.dir || 'up'; ag.rdir = dir; const anchor = dir === 'up' ? stations[st.lift].bottomQ : stations[st.lift].topQ; ag.anchor = anchor; ag.pose = 'walk'; { const list = Q[st.lift][dir === 'down' ? 'top' : 'bottom']; qLane(list, ag);   /* walk to a point beside the tail, not through the line */  walkRoute(ag, qSlot(anchor, dir === 'down' ? stations[st.lift].backDown : stations[st.lift].back, dir === 'down', list.length, ag.id % 2 ? 4 : -3, { x: 0, z: 0 })); } break; }
       case 'ski': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const p0 = r.path.at(2); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = 0; ag.vel = 1.2; ag.lat = 0; ag.latPh = rnd() * 6; break; }
       case 'tube': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const p0 = r.path.at(2); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = 0; ag.vel = 0.8; ag.lat = 0; ag.latPh = rnd() * 6; break; }
       case 'bike': { const P = paths[st.path]; ag.stage = 0; ag.pose = 'walk'; const q = P.at(1); walkRoute(ag, { x: q.x, z: q.z }); ag.sd = 0; ag.vel = 2; ag.lat = 0; break; }
-      case 'carpet': { const cp = LI.carpet; ag.stage = 0; ag.pose = 'walk'; const q = { x: cp.A[0] - cp.ux * 6, z: cp.A[1] - cp.uz * 6 }; ag.anchor = q; walkRoute(ag, q); break; }
+      case 'carpet': { const cp = LI.carpet; ag.stage = 0; ag.pose = 'walk'; const q = QANCHOR; ag.anchor = q; { const list = NP.carpetQ || []; qLane(list, ag); walkRoute(ag, qSlot(q, QBACK, false, list.length, ag.id % 2 ? 4 : -3, { x: 0, z: 0 })); } break; }
       case 'skate': ag.mode = 'skate'; ag.pose = 'skate'; ag.t = st.dur; ag.sa = rnd() * TAU; ag.sdir = rnd() < 0.5 ? 1 : -1; ag.sr = rr(3, L.rink.r - 2); break;
       default: ag.mode = 'idle'; ag.t = 1;
     }
@@ -167,11 +201,11 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   function stepArrive(ag) {
     const st = ag.step; if (!st) { finish(ag); return; }
     if (st.t === 'walk') { finish(ag); return; }
-    if (st.t === 'ride' && ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; const q = Q[st.lift][ag.rdir === 'down' ? 'top' : 'bottom']; q.push(ag); ag.actKey = 'queue'; return; }
+    if (st.t === 'ride' && ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; const q = Q[st.lift][ag.rdir === 'down' ? 'top' : 'bottom']; if (q.length && q[q.length - 1].qlane === ag.qlane) ag.qlane ^= 1; q.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; return; }
     if (st.t === 'ride' && ag.stage === 3) { finish(ag); return; }
     if (st.t === 'ski' || st.t === 'tube') { if (ag.stage === 0) { ag.stage = 1; ag.mode = st.t === 'ski' ? 'ski' : 'tube'; ag.pose = st.t === 'ski' ? (ag.gear === 'board' ? 'board' : 'ski') : 'tube'; ag.sd = 0; ag.actKey = st.act; } else finish(ag); return; }
     if (st.t === 'bike') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'bike'; ag.pose = 'bike'; ag.sd = 0; } else finish(ag); return; }
-    if (st.t === 'carpet') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; (NP.carpetQ = NP.carpetQ || []).push(ag); ag.actKey = 'queue'; } else if (ag.stage === 3) finish(ag); return; }
+    if (st.t === 'carpet') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; NP.carpetQ = NP.carpetQ || []; if (NP.carpetQ.length && NP.carpetQ[NP.carpetQ.length - 1].qlane === ag.qlane) ag.qlane ^= 1; NP.carpetQ.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; } else if (ag.stage === 3) finish(ag); return; }
     finish(ag);
   }
   // ---- follow a run centre line downhill
@@ -209,9 +243,14 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   function releaseKid(p) { const k = p.kid; if (!k || !k.ride) return; const c = k.ride.c, i = c.occ.indexOf(k); if (i >= 0) c.occ.splice(i, 1); k.ride = null; k.mode = 'follow'; k.hid = false; k.x = p.x; k.z = p.z; place(k); }
   function updateQueue(ag, dt) {
     const st = ag.step; let list, anc;
-    if (st.t === 'carpet') { list = NP.carpetQ; anc = ag.anchor; } else { const id = st.lift; list = Q[id][ag.rdir === 'down' ? 'top' : 'bottom']; anc = ag.anchor; const s = stations[id]; ag.qback = s.back; }
-    const i = list.indexOf(ag), back = ag.qback || { x: 0, z: 1 }, sx = ag.rdir === 'down' ? -back.x : back.x, sz = ag.rdir === 'down' ? -back.z : back.z;
-    if (i < 0) return; const tx = anc.x + sx * i * 0.95 + (-sz) * ((i % 2) * 0.7 - 0.35), tz = anc.z + sz * i * 0.95 + sx * ((i % 2) * 0.7 - 0.35), dx = tx - ag.x, dz = tz - ag.z, d = Math.hypot(dx, dz);
+    if (st.t === 'carpet') { list = NP.carpetQ; anc = ag.anchor; } else { const id = st.lift; list = Q[id][ag.rdir === 'down' ? 'top' : 'bottom']; anc = ag.anchor; const s = stations[id]; ag.qback = ag.rdir === 'down' ? s.backDown : s.back; }
+    const i = list.indexOf(ag), back = ag.qback || QBACK;
+    if (i < 0) return; const t = qSlot(anc, back, ag.rdir === 'down', i, ag.qlane, qTail), sx = ag.rdir === 'down' ? -back.x : back.x, sz = ag.rdir === 'down' ? -back.z : back.z, tx0 = t.x, tz0 = t.z;
+    // never close up on the skier ahead (whose place may still be moving up the line): keep 1.05 m behind it along the line
+    let tx = tx0, tz = tz0; if (i > 0) { const pr = list[i - 1]; { const up = pr.qset || pr.qu === undefined ? (pr.x - anc.x) * sx + (pr.z - anc.z) * sz : pr.qu, ub = up + 1.05, ut = (tx0 - anc.x) * sx + (tz0 - anc.z) * sz; if (ub > ut) { tx += (ub - ut) * sx; tz += (ub - ut) * sz; } } }
+    ag.qu = (tx - anc.x) * sx + (tz - anc.z) * sz;                           // where this skier is heading along the line (a skier still walking in is not yet where it is going)
+    const dx = tx - ag.x, dz = tz - ag.z, d = Math.hypot(dx, dz);
+    if (!ag.qset && d < 0.12) ag.qset = true;                                   // render hint: skis go on once the skier has reached its place in line (they stay on as the line advances)
     if (d > 0.05) { const mv = Math.min(d, 1.1 * dt); ag.x += dx / d * mv; ag.z += dz / d * mv; ag.pose = 'walk'; ag.phase += dt * 3; place(ag); } else ag.pose = ag.fidget ? 'look' : 'stand'; heading(ag, -sx, -sz, dt, 3);
     if (st.t === 'carpet' && i === 0 && d < 0.4) { list.shift(); ag.mode = 'carpet'; ag.cs = 0; ag.pose = 'stand'; ag.actKey = 'carpet'; }
   }
@@ -254,53 +293,39 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       const nd = nav.nodes[(rnd() * nav.nodes.length) | 0]; ag.x = nd[0] + rr(-2, 2); ag.z = nd[1] + rr(-2, 2); place(ag); ag.hid = false; ag.mode = 'idle'; ag.t = rnd() * 6; plan(ag); const s = ag.steps.shift(); if (s) begin(ag, s); }
     for (const k of NP.agents) if (k.role === 'child') { k.x = k.parent.x; k.z = k.parent.z; place(k); k.hid = false; k.mode = 'follow'; } for (const p of NP.agents) if (p.kid) { } };
   for (const ag of NP.agents) if (ag.role === 'parent') ag.kid = ag.kid;
+  // ------------------------------------------------------------------- identity: one plush design per agent for life (from its id, so no simulation
+  // random number is drawn). Ski patrol wear the Red Mountain Rescue design; everyone else any of the other nine.
+  const RESCUE = VARIANT_KEYS.indexOf('rescue'), VISITOR = VARIANT_KEYS.map((k, i) => i).filter(i => i !== RESCUE);
+  for (const ag of NP.agents) { ag.look = ag.role === 'patrol' ? RESCUE : VISITOR[(hash2(ag.id, 7, 1301) * VISITOR.length) | 0]; ag.anim = newAnim(); }
+  NP.lookName = ag => VARIANT_KEYS[ag.look];
   // ------------------------------------------------------------------- render
-  const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), lm = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.Euler(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), col1 = new THREE.Color();
-  const bodyBase = new THREE.Matrix4(), tHip = new THREE.Matrix4().makeTranslation(0, -0.9, 0), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
-  const lim = (ag, name, mat, idx) => { M[name].setMatrixAt(idx === undefined ? ag.id : idx, mat); };
-  const setCol = (ag) => { for (const [k, c] of [['torso', ag.c.jack], ['head', ag.c.skin], ['hat', ag.c.hat], ['pack', ag.c.pants], ['tube', ag.c.jack]]) { col1.set(c); M[k].setColorAt(ag.id, col1); } col1.set(ag.c.pants); M.leg.setColorAt(ag.id * 2, col1); M.leg.setColorAt(ag.id * 2 + 1, col1); col1.set(ag.c.jack); M.arm.setColorAt(ag.id * 2, col1); M.arm.setColorAt(ag.id * 2 + 1, col1); col1.set(ag.gear === 'board' ? ag.c.hat : 0x2f3a46); M.board.setColorAt(ag.id, col1); col1.set(ag.c.hat); M.bike.setColorAt(ag.id, col1); };
-  function partM(out, pos, rx, ry, rz, sx, sy, sz) { e1.set(rx || 0, ry || 0, rz || 0); q1.setFromEuler(e1); v1.set(pos[0], pos[1], pos[2]); v2.set(sx || 1, sy || 1, sz || 1); lm.compose(v1, q1, v2); return out.multiplyMatrices(base, lm); }
-  let colored = false;
+  // LOD: the closest visible characters (up to NEAR_CAP) within NEAR_IN m are drawn at full detail; one already near stays near until NEAR_OUT m.
+  // Characters outside the view (with a margin for their shadows) are not drawn at all.
+  const NEAR_IN = 41, NEAR_OUT = 49, keys = new Float64Array(N), frus = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), col1 = new THREE.Color(), tM = new THREE.Matrix4(), tQ = new THREE.Quaternion(), tS = new THREE.Vector3(), e1 = new THREE.Euler();
+  const nrm = { x: 0, y: 1, z: 0 }; let frame = 0;                           // terrain normal under a character (sampled every frame near, every third far)
+  NP.lodForce = null;                                                       // dev/review only: 'near' or 'far' draws everything it can at one level
   NP.render = (dt, camPos) => {
-    if (!colored) { for (const ag of NP.agents) setCol(ag); for (const k of Object.keys(M)) if (M[k].instanceColor) M[k].instanceColor.needsUpdate = true; colored = true; }
+    const cam = opts.cam; if (cam) { cam.updateMatrixWorld(); pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frus.setFromProjectionMatrix(pv); }
+    let nc = 0;
     for (const ag of NP.agents) {
-      const i = ag.id;
-      if (ag.hid || ag.povHide) { if (!ag.zeroed) { for (const k of Object.keys(M)) { if (k === 'leg' || k === 'arm') { lim(ag, k, ZERO, i * 2); lim(ag, k, ZERO, i * 2 + 1); } else lim(ag, k, ZERO); } ag.zeroed = true; ag.dirty = true; } if (ag.hid) continue; }
-      ag.zeroed = false; const pose = ag.pose, spd = ag.spd || 0, sc = ag.scale; let yaw = ag.yaw, pitch = 0, roll = ag.roll || 0, lift = 0, legA = 0, armA = 0, torsoP = 0, legBend = 0, sit = false;
-      const gear = ag.gear, rider = ag.mode === 'ski' || ag.mode === 'tube' || ag.mode === 'bike' || ag.mode === 'fall' && (gear === 'ski' || gear === 'board'), sw = Math.sin(ag.phase);
-      let hipY = 0.9, armPose = 0, armSpread = 0;
-      switch (pose) {
-        case 'walk': { const a = clamp(spd / 1.3, 0, 1.4); legA = sw * 0.6 * a; armA = -sw * 0.55 * a; break; }
-        case 'ski': legA = 0.12; armA = 0.4; torsoP = 0.42; legBend = 0.2; hipY = 0.84; break;
-        case 'board': yaw += Math.PI / 2 * (ag.sdir || 1); legA = 0.08; armA = 0.2; armSpread = 0.45; torsoP = 0.12; hipY = 0.86; break;
-        case 'sit': sit = true; legA = -1.45; armA = -0.3; hipY = 0.5; break;
-        case 'tube': sit = true; legA = -0.9; armA = -0.6; hipY = 0.46; yaw += ag.spin || 0; break;
-        case 'bike': sit = true; legA = sw * 0.9 - 0.7; armA = -0.95; torsoP = 0.55; hipY = 0.74; break;
-        case 'skate': legA = sw * 0.35; armA = -sw * 0.3; torsoP = 0.2; armSpread = 0.3; break;
-        case 'photo': armA = -1.75; armSpread = -0.1; break;
-        case 'look': armA = 0; yaw += Math.sin(ag.phase * 0.9) * 0.5; break;
-        case 'work': armA = Math.sin(ag.phase * 0.7) * 0.15; break;
-        case 'snowman': torsoP = 0.55; armA = -0.9 + Math.sin(ag.phase * 4) * 0.35; hipY = 0.86; break;
-        case 'snowball': armA = -1.2 - Math.abs(Math.sin(ag.phase * 3)) * 1.2; torsoP = Math.sin(ag.phase * 3) * 0.3; break;
-        case 'fall': pitch = -1.35; lift = 0.2; armA = -1.4; legA = 0.4; break;
-        default: break;
-      }
-      if (ag.mode === 'ride' && ag.ride && ag.ride.lift.type === 'chair') { sit = true; legA = -1.35 + Math.sin(ag.phase * 1.2) * 0.1; }
-      v1.set(ag.x, ag.y + lift, ag.z); e1.set(pitch, yaw, roll, 'YXZ'); q2.setFromEuler(e1); v3.set(sc, sc, sc); base.compose(v1, q2, v3);
-      // body parts: bodyBase pivots the upper body about the hip; legs pivot at the hip; arms at the shoulders
-      const bob = (pose === 'walk' ? Math.abs(sw) * 0.04 : 0), hide = ag.povHide;
-      lm.compose(v1.set(0, hipY + bob, 0), q1.setFromEuler(e1.set(torsoP, 0, 0)), v2.set(1, 1, 1)); bodyBase.multiplyMatrices(base, lm); bodyBase.multiply(tHip);
-      if (hide) { lim(ag, 'torso', ZERO); lim(ag, 'head', ZERO); lim(ag, 'hat', ZERO); lim(ag, 'pack', ZERO); lim(ag, 'arm', ZERO, i * 2); lim(ag, 'arm', ZERO, i * 2 + 1); }
-      else { lim(ag, 'torso', bodyBase); lim(ag, 'head', bodyBase); lim(ag, 'hat', bodyBase); lim(ag, 'pack', ag.hasPack && gear === 'none' && !sit ? bodyBase : ZERO);
-        for (const s of [-1, 1]) { const a = (pose === 'photo' || pose === 'snowball' || pose === 'snowman' || pose === 'bike' || pose === 'fall') ? armA : s * armA; lm.compose(v1.set(s * 0.36, 1.5, 0), q1.setFromEuler(e1.set(a, 0, s * armSpread)), v2.set(1, 1, 1)); m4.multiplyMatrices(bodyBase, lm); lim(ag, 'arm', m4, i * 2 + (s > 0 ? 1 : 0)); } }
-      for (const s of [-1, 1]) { lm.compose(v1.set(s * 0.13, hipY + bob, 0), q1.setFromEuler(e1.set(s * legA + (legBend && s > 0 ? legBend : 0), 0, 0)), v2.set(1, 1, 1)); m4.multiplyMatrices(base, lm); lim(ag, 'leg', m4, i * 2 + (s > 0 ? 1 : 0)); }
-      const mode = ag.mode, onSnowGear = mode === 'ski' || mode === 'fall' || mode === 'ride' || mode === 'queue';
-      lim(ag, 'ski', gear === 'ski' && onSnowGear ? base : ZERO);
-      if (gear === 'board' && onSnowGear) { lm.compose(v1.set(0, 0, 0), q1.setFromEuler(e1.set(0, pose === 'board' ? -Math.PI / 2 * (ag.sdir || 1) : 0, 0)), v2.set(1, 1, 1)); m4.multiplyMatrices(base, lm); lim(ag, 'board', m4); } else lim(ag, 'board', ZERO);
-      lim(ag, 'tube', gear === 'tube' && (mode === 'tube' || mode === 'carpet' || mode === 'queue' || (mode === 'walk' && ag.step && (ag.step.t === 'carpet' || ag.step.t === 'tube'))) ? base : ZERO);
-      lim(ag, 'bike', gear === 'bike' && mode === 'bike' ? base : ZERO);
+      ag.vis = !ag.hid && !ag.povHide && (!cam || frus.intersectsSphere(sph.set(v1.set(ag.x, ag.y + 1, ag.z), 5)));
+      const wasNear = ag.near; ag.near = false; if (!ag.vis) continue;
+      const dx = ag.x - camPos.x, dy = ag.y - camPos.y, dz = ag.z - camPos.z, d2 = dx * dx + dy * dy + dz * dz, lim = NP.lodForce === 'far' ? 0 : NP.lodForce === 'near' ? 1e4 : wasNear ? NEAR_OUT : NEAR_IN;
+      if (d2 < lim * lim) keys[nc++] = Math.floor(d2 * 16) * 1024 + ag.id;
     }
-    for (const k of Object.keys(M)) M[k].instanceMatrix.needsUpdate = true;
+    if (nc > NEAR_CAP) { keys.fill(Infinity, nc); keys.sort(); nc = NEAR_CAP; }
+    for (let i = 0; i < nc; i++) NP.agents[keys[i] % 1024].near = true;
+    CROWD.near.begin(); CROWD.far.begin(); let nt = 0, nb = 0; frame++;
+    for (const ag of NP.agents) {
+      if (!ag.vis) { ag.anim.px = NaN; continue; }
+      const P = poseFromAgent(ag, dt, ag.near || !ag.anim.seen || (ag.id + frame) % 3 === 0 ? T.normalAt(ag.x, ag.z, nrm) : null, Hs); (ag.near ? CROWD.near : CROWD.far).add(ag.look, P);
+      // interim props: the tube under a tuber (on the run, the carpet and in its queue), the bike under a rider
+      const mode = ag.mode, tube = ag.gear === 'tube' && (mode === 'tube' || mode === 'carpet' || mode === 'queue' || (mode === 'walk' && ag.step && (ag.step.t === 'carpet' || ag.step.t === 'tube'))), bike = ag.gear === 'bike' && mode === 'bike';
+      if (tube || bike) { const sc = ag.scale; e1.set(0, ag.yaw + (ag.pose === 'tube' ? ag.spin || 0 : 0), ag.roll || 0, 'YXZ'); tQ.setFromEuler(e1); tM.compose(v1.set(ag.x, ag.y, ag.z), tQ, tube ? tS.set(1.45 * sc, 1.1 * sc, 1.45 * sc) : tS.set(sc, sc, sc));
+        const m = tube ? M.tube : M.bike, k = tube ? nt++ : nb++; m.setMatrixAt(k, tM); col1.set(VARIANTS[VARIANT_KEYS[ag.look]].body[tube ? 0 : 1]); m.setColorAt(k, col1); }
+    }
+    CROWD.near.end(); CROWD.far.end(); M.tube.count = nt; M.bike.count = nb;
+    for (const k of Object.keys(M)) { M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   };
   NP.update = (dt, c) => { for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
   // ------------------------------------------------------------------- pick / highlight
