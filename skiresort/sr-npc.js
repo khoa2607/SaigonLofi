@@ -321,7 +321,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     CROWD.near.begin(); CROWD.far.begin(); let nt = 0, nb = 0; frame++;
     for (const ag of NP.agents) {
       if (!ag.vis) { ag.anim.px = NaN; continue; }
-      const P = poseFromAgent(ag, dt, ag.near || !ag.anim.seen || (ag.id + frame) % 3 === 0 ? T.normalAt(ag.x, ag.z, nrm) : null, Hs); (ag.near ? CROWD.near : CROWD.far).add(ag.look, P);
+      const P = poseFromAgent(ag, dt, ag.near || !ag.anim.seen || (ag.id + frame) % 3 === 0 ? T.normalAt(ag.x, ag.z, nrm) : null, ag.mode === 'ski' && ag.step && T.park && T.park.active && T.runs[ag.step.run] && T.runs[ag.step.run].grade === 'park' ? T.park.groundY : Hs); (ag.near ? CROWD.near : CROWD.far).add(ag.look, P);
       // interim props: the tube under a tuber (on the run, the carpet and in its queue), the bike under a rider
       const mode = ag.mode, tube = ag.gear === 'tube' && (mode === 'tube' || mode === 'carpet' || mode === 'queue' || (mode === 'walk' && ag.step && (ag.step.t === 'carpet' || ag.step.t === 'tube'))), bike = ag.gear === 'bike' && mode === 'bike';
       if (tube || bike) { const sc = ag.scale; e1.set(0, ag.yaw + (ag.pose === 'tube' ? ag.spin || 0 : 0), ag.roll || 0, 'YXZ'); tQ.setFromEuler(e1); tM.compose(v1.set(ag.x, ag.y, ag.z), tQ, tube ? tS.set(1.45 * sc, 1.1 * sc, 1.45 * sc) : tS.set(sc, sc, sc));
