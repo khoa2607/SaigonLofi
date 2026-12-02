@@ -309,6 +309,7 @@ function footTargets(P, F, hipY, th0, kn0, lift, spread, roll) {
 // Skis on real, curved terrain (P.groundH(x, z) = terrain height): the ski lies along the terrain under its own length. For each ski the heights under its tail and
 // tip give the pitch (about the ski's lateral axis, at most 0.45 rad off the slope plane) and the height of the boot above the plane through the root (DY, can be
 // negative); the soles are then solved at that height, so the skis neither dig into a bump nor float over a dip. DTH = the pitch correction applied to the ski.
+const SKI_ST = [-1, -0.45, 0, 0.5, 1], SD = new Float64Array(5), SH = new Float64Array(5), PAIR = (() => { const o = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) o.push(i, j); return o; })();
 function fitSkis(P, sc, spread, yaw) {
   const G = P.groundH;
   for (let side = 0; side < 2; side++) {
@@ -316,12 +317,13 @@ function fitSkis(P, sc, spread, yaw) {
     tE.set(0, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0), 0, 'YXZ'); qS.setFromEuler(tE); qS.premultiply(qFull);
     vL.set(lx, ground(lx, tz), tz).applyMatrix4(tBase);                                  // where the ski origin would be on the plane (world)
     vN.set(0, 0, 1).applyQuaternion(qS); const hor = Math.hypot(vN.x, vN.z) || 1e-6, dT = 0.67 * sc * hor, dH = 0.88 * sc * hor;
-    const hT = G(vL.x - vN.x * 0.67 * sc, vL.z - vN.z * 0.67 * sc), hH = G(vL.x + vN.x * 0.88 * sc, vL.z + vN.z * 0.88 * sc), hO = G(vL.x, vL.z);
-    // the ski rests on three points of the terrain (under its tail, its boot and its tip): of the lines through two of them, take the one that clears the third and
-    // keeps the boot lowest (a ski on a hump rests on the hump, over a dip it bridges it, against a wall its tip rides up the wall)
-    const th0 = Math.atan2(vN.y, hor), m0 = Math.tan(th0), lo = Math.tan(th0 - 0.8), hi = Math.tan(th0 + 0.8);
+    // the ski rests on the terrain under its whole length: heights are read at five stations (tail, boot, tip and the two between) at both ski edges, because the
+    // visible ground is flat triangles and a crease between the old three sample points could hide a bump. Of the lines through two stations take the one that
+    // clears every station and keeps the boot lowest (on a hump the ski rests on the hump, over a dip it bridges it, against a wall its tip rides up the wall)
+    const th0 = Math.atan2(vN.y, hor), m0 = Math.tan(th0), lo = Math.tan(th0 - 0.8), hi = Math.tan(th0 + 0.8), px = -vN.z / hor * 0.055 * sc, pz = vN.x / hor * 0.055 * sc;
+    for (let k = 0; k < 5; k++) { const f = SKI_ST[k], d = f < 0 ? f * 0.67 * sc : f * 0.88 * sc, x = vL.x + vN.x * d, z = vL.z + vN.z * d; SD[k] = d * hor; SH[k] = Math.max(G(x + px, z + pz), G(x - px, z - pz)); }
     let bm = m0, boy = 1e9;
-    for (let c = 0; c < 3; c++) { const m = cl(c === 0 ? (hO - hT) / dT : c === 1 ? (hH - hO) / dH : (hH - hT) / (dT + dH), lo, hi), y = Math.max(hO, hT + dT * m, hH - dH * m); if (y < boy - 1e-6 || (Math.abs(y - boy) <= 1e-6 && Math.abs(m - m0) < Math.abs(bm - m0))) { boy = y; bm = m; } }
+    for (let c = -1; c < 10; c++) { let m; if (c < 0) m = m0; else { const i = PAIR[c * 2], j = PAIR[c * 2 + 1]; m = (SH[j] - SH[i]) / (SD[j] - SD[i]); } m = cl(m, lo, hi); let y = -1e9; for (let k = 0; k < 5; k++) y = Math.max(y, SH[k] - (SD[k] - SD[2]) * m); if (y < boy - 1e-6 || (Math.abs(y - boy) <= 1e-6 && Math.abs(m - m0) < Math.abs(bm - m0))) { boy = y; bm = m; } }
     const dth = Math.atan(bm) - th0, oy = boy;
     DY[side] = cl(oy - vL.y, -0.4, 0.7) / sc; DTH[side] = dth;
   }

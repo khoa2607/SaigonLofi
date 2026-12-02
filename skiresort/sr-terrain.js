@@ -175,7 +175,12 @@ export function buildTerrain(opts = {}) {
   const pistes = opts.noRuns ? null : buildPistes({ H, M, NX, NZ, X0, Z0, STEP, idx, lifts: liftLines, pads: padList() });
   const runs = pistes ? pistes.segments : {};
   // the grid is final: sampling helpers
-  const Hs = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; return lerp(lerp(H[idx(i, j)], H[idx(i + 1, j)], u), lerp(H[idx(i, j + 1)], H[idx(i + 1, j + 1)], u), v); };
+  // Hs is the height of the VISIBLE ground: each cell is two flat triangles split along the same diagonal as the render mesh below
+  // (cell (i,j): diagonal a-d when i+j is even, b-c when odd). A bilinear patch differs from those triangles by up to a quarter of the cell's
+  // twist (tens of cm on steep, rough ground), which put skis and feet visibly under (or over) the surface that is drawn.
+  const Hs = (x, z) => { const fx = clamp((x - X0) / STEP, 0, NX - 1.001), fz = clamp((z - Z0) / STEP, 0, NZ - 1.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, a = H[idx(i, j)], b = H[idx(i + 1, j)], c = H[idx(i, j + 1)], d = H[idx(i + 1, j + 1)];
+    if ((i + j) & 1) return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    return v >= u ? a + (d - c) * u + (c - a) * v : a + (b - a) * u + (d - b) * v; };
   const normalAt = (x, z, out) => { const e = 1.5, dx = Hs(x + e, z) - Hs(x - e, z), dz = Hs(x, z + e) - Hs(x, z - e); const l = Math.hypot(dx, 2 * e, dz); out = out || { x: 0, y: 0, z: 0 }; out.x = -dx / l; out.y = 2 * e / l; out.z = -dz / l; return out; };
   // Hview: the visible ground everywhere (cameras). Inside the world it is exactly Hs; outside, the analytic mountain takes over,
   // starting from the edge height (so the seam is continuous) and sinking into the sea of cloud far away.

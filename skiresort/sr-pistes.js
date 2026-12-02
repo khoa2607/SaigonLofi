@@ -51,7 +51,7 @@ export const PISTE_NODES = {
 export const PISTE_SEGS = [
   // west sector (Eagle Chair, Meadow Chair)
   { id: 'meadow', name: 'Sunny Meadow', grade: 'green', from: 'meadowTop', to: 'meadowBot', w: 20, pts: [[-86, 4], [-98, 18], [-96, 34], [-84, 46], [-64, 56]] },
-  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-83, -107.4], [-71.2, -107.8], [-60.2, -104.8], [-54.7, -95.4], [-63.2, -73.3], [-42, -50]] },
+  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-83, -107.4], [-68.2, -109.3], [-60.2, -104.8], [-57.7, -96.9], [-63.2, -73.3], [-42, -50]] },
   { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-109.4, -104.3], [-109.15, -90.9], [-99.3, -81.5], [-77, -81.7], [-96.45, -68.2], [-97.3, -60.1], [-88, -53], [-65.5, -54.9], [-53.3, -56.8], [-47.3, -55.8], [-42, -50]] },
   { id: 'eagleLower', name: 'Eagle Lower', grade: 'red', from: 'eagleBot', to: 'base', w: 13, pts: [[-42, -50], [-48, -30], [-42, -12], [-52, 6], [-46, 24], [-40, 38]] },
   { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-86.7, -31.1], [-95.7, -15.3], [-70.1, 0.4], [-63.8, 30.6], [-40, 38]] },
@@ -149,6 +149,9 @@ function smoothLine(pts, it = 3) {
 }
 
 // ---------------------------------------------------------------- build: route, carve, record
+const GROOM_PASSES = 3, GROOM_K = 0.8, opts_smooth = T0 => !T0.noGroom;
+// the groomed width varies along the run (carving) by this factor; seg.hw(s) = half width of the groomed surface at path distance s
+export const widthVar = (grade, s, si) => grade === 'park' || grade === 'tube' ? 1 : 1 + 0.16 * Math.sin(s / 21 + si * 1.7) + 0.08 * Math.sin(s / 8.3 + si);
 export function buildPistes(T0) {
   const { H, M, NX, NZ, X0, Z0, STEP, idx, lifts, pads = [] } = T0, n = NX * NZ;
   const onPad = (x, z) => pads.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 1.3);
@@ -198,7 +201,7 @@ export function buildPistes(T0) {
     let profMax = 0; for (let i = 1; i < N; i++) profMax = Math.max(profMax, (prof[i - 1] - prof[i]) / ds);
     // keep part of the natural cross-slope (a piste is not a flat road)
     const cs = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; return clamp((hAt(H, p[0] + nx * 5, p[1] + nz * 5) - hAt(H, p[0] - nx * 5, p[1] - nz * 5)) / 10 * 0.7, -0.45, 0.45); });
-    const si = list.length + 1, seg = { id: def.id, name: def.name, grade: def.grade, w, from: def.from || null, to: def.to || null, path, prof, profMax, endHigh, kind: def.grade === "tube" ? "tube" : "piste", index: si, closed: def.closed || null };
+    const si = list.length + 1, seg = { hw: s => 0.5 * w * widthVar(def.grade, s, si), id: def.id, name: def.name, grade: def.grade, w, from: def.from || null, to: def.to || null, path, prof, profMax, endHigh, kind: def.grade === "tube" ? "tube" : "piste", index: si, closed: def.closed || null };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
     const pad = wd * 1.3 + 26, i0 = Math.max(0, Math.floor((x0 - pad - X0) / STEP)), i1 = Math.min(NX - 1, Math.ceil((x1 + pad - X0) / STEP)), j0 = Math.max(0, Math.floor((z0 - pad - Z0) / STEP)), j1 = Math.min(NZ - 1, Math.ceil((z1 + pad - Z0) / STEP));
     const step = path.len / (pts.length - 1);
@@ -206,7 +209,7 @@ export function buildPistes(T0) {
       const x = X0 + i * STEP, z = Z0 + j * STEP, q = path.nearest(x, z); if (q.d > wd * 1.3 + 25) continue;
       const k = idx(i, j), ii = clamp(Math.round(q.s / step), 0, pts.length - 1), a = path.at(q.s), tl = Math.hypot(a.dx, a.dz) || 1;
       const lat = ((x - a.x) * -a.dz + (z - a.z) * a.dx) / tl;                    // signed lateral offset (left of travel > 0)
-      const wv = def.grade === 'park' || def.grade === 'tube' ? 1 : 1 + 0.16 * Math.sin(q.s / 21 + si * 1.7) + 0.08 * Math.sin(q.s / 8.3 + si), ww = w * 0.5 * wv;
+      const wv = widthVar(def.grade, q.s, si), ww = w * 0.5 * wv;
       const edge = q.d > ww ? (q.d - ww) * 0.22 : 0, tgt = prof[ii] - 0.2 + cs[ii] * clamp(lat, -ww, ww) + edge;
       // banks never touch another piste's surface or a station pad (only this piste's own core may, which is how pistes meet at junctions)
       if (q.d > ww && ((pst.mask[k] > 0 && pst.seg[k] !== si) || onPad(x, z))) continue;
@@ -219,6 +222,12 @@ export function buildPistes(T0) {
     }
     segments[def.id] = seg; list.push(seg);
   }
+  // grooming pass: the carved corridor is levelled across and along by a few mask-weighted 3x3 smoothing passes, so the 3 m cells inside the groomed
+  // surface do not keep the twisted creases of the natural rock (a ski bridging a metre-deep crease cannot lie on the ground). Weight = the piste mask,
+  // so banks and the surrounding mountain fade out untouched; station/junction heights are checked by tests/skiresort-ski-routes.mjs.
+  if (opts_smooth(T0)) for (let pass = 0; pass < GROOM_PASSES; pass++) {
+    const H2 = H.slice(); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = idx(i, j), m = pst.mask[k]; if (m < 0.05) continue; let sum = 0, wt = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ww = a || b ? 1 : 2; sum += H[idx(i + a, j + b)] * ww; wt += ww; } H2[k] = lerp(H[k], sum / wt, Math.min(1, m * GROOM_K)); }
+    H.set(H2); }
   // finish aprons: groomed, no grade, corduroy across the slope; visual only (they do not displace buildings)
   for (const A of APRONS) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * STEP, z = Z0 + j * STEP, d = Math.hypot(x - A.x, (z - A.z) * 1.15); if (d > A.r + 3) continue;
     const k = idx(i, j), mk = 1 - smooth(A.r - 2, A.r + 2, d); if (mk > pst.mask[k]) { pst.mask[k] = mk; pst.s[k] = z; pst.l[k] = x; pst.seg[k] = 0; pst.grade[k] = 0; } }
