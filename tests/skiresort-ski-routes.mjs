@@ -32,7 +32,7 @@ function measure(T, seg) {
     for (let k = 0; k < 60000; k++) {
       const near = ag.sd / len, target = g * (1 - Math.min(1, Math.max(0, (near - 0.92) / 0.08)) * 0.9); ag.vel += (target - ag.vel) * (1 - Math.exp(-DT * 0.7)); ag.sd += ag.vel * DT; if (ag.sd >= len - 3) break;
       const q = seg.path.at(ag.sd), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; ag.latPh += DT * ag.vel * 0.17;
-      const tl = (Math.sin(ag.latPh) * seg.w * 0.27 + (sk.id % 5 - 2) * seg.w * 0.05) * (seg.hw ? Math.min(1, SKI_EDGE * seg.hw(ag.sd) / (seg.w * 0.37)) : 1), px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-DT * 2.4));
+      const tl = (Math.sin(ag.latPh) * seg.w * 0.27 + (sk.id % 5 - 2) * seg.w * 0.05) * (seg.hw ? Math.min(1, (seg.edge || SKI_EDGE) * seg.hw(ag.sd) / (seg.w * 0.37)) : 1), px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-DT * 2.4));
       ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; ag.y = T.Hs(ag.x, ag.z);
       const tg = Math.atan2(ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz); if (first) ag.yaw = tg; else { let d = tg - ag.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; ag.yaw += d * (1 - Math.exp(-DT * 6)); } first = false;
       const nrm = T.normalAt(ag.x, ag.z, nn), ny = nrm.y, P = A.poseFromAgent(ag, DT, nrm, T.Hs); C.computePose(P); let fd = 0, fl = 0, fa = 0;                       // fd: deepest corner under the surface; fa: deepest of corners and centre line; fl: how far the most floating ski is above the surface (lowest sample point)
