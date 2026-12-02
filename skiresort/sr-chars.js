@@ -359,7 +359,7 @@ export function computePose(P) {
   let hipY = F ? P.hip + hipLift : RIG.HIP_Y - hipDrop + hipLift; const useIK = F || !sit;
   if (useIK) {
     DY[0] = DY[1] = DTH[0] = DTH[1] = DTHB[0] = DTHB[1] = 0; FITTED[0] = FITTED[1] = false; footTargets(P, F, hipY, th0, kn0, lift, spread, roll);
-    if (P.groundH && skiG && !sit) { fitSkis(P, sc, spread, yaw, hipY, F, roll); footTargets(P, F, hipY, th0, kn0, lift, spread, roll); }
+    if (P.groundH && skiG && !sit) { fitSkis(P, sc, spread, yaw, hipY, F, roll); FT[1] += DY[0]; FT[3] += DY[1]; }   // footTargets adds DY to the sole height and nothing else depends on it: no second pass needed
     // on a slope the downhill foot is lower: if its leg would be over-stretched the hip comes down (the other leg bends)
     const lim = LEG_REACH * 0.985, top = Math.min(FT[1] + Math.sqrt(Math.max(0, lim * lim - FT[0] * FT[0])), FT[3] + Math.sqrt(Math.max(0, lim * lim - FT[2] * FT[2])));
     if (hipY > top) { hipY = top; footTargets(P, F, hipY, th0, kn0, lift, spread, roll); }
