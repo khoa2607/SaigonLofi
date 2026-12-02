@@ -58,9 +58,7 @@ for (const [id, r] of Object.entries(R)) if (T.pistes.segments[id].closed) conso
 { const src = (await import('node:fs')).readFileSync(path.join(sr, 'sr-npc.js'), 'utf8'), mm = /const RUN_SPEED = \{([^}]*)\}/.exec(src), sim = {}; if (mm) for (const kv of mm[1].split(',')) { const [k, v] = kv.split(':'); if (k && v) sim[k.trim()] = +v; }
   { const em = /const SKI_EDGE = ([\d.]+);/.exec(src); check('the lateral limit used here equals the simulation SKI_EDGE (sr-npc.js): skiers stay inside the groomed half width', !!em && +em[1] === SKI_EDGE, { sim: em && em[1] }); }
   check('the skier speeds used here equal the simulation RUN_SPEED table (sr-npc.js)', JSON.stringify(sim) === JSON.stringify(RUN_SPEED), { sim }); }
-// ACCEPTED LIMITATION (owner decision, M3.2 review): Summit Shoulder is a short run over pockets in a cliff face; no line within about 16 m of the authored route is skiable to 10 cm everywhere.
-// The route keeps its identity and the panorama circuit; its residual penetration is bounded here instead of being hidden (every other run is held to the strict 10 cm).
-const ACCEPTED = { shoulder: { maxFrames10: 0.005, maxWorst: 0.40, minWithin5: 0.97, why: 'owner-accepted residual on Summit Shoulder (docs/skiresort/STATUS.md)' } };
+const ACCEPTED = {};            // no exemptions: every open run is held to the strict 10 cm (Summit Shoulder was re-routed to meet it, see docs/skiresort/STATUS.md)
 const NEAR_VERTICAL = 0.5;            // normal.y: ground steeper than 60 deg is a rock face, not a slope a skier can be on
 for (const [id, r] of Object.entries(R)) {
   const acc = ACCEPTED[id], f10 = r.hist.slice(4).reduce((x, y) => x + y, 0) / r.n, seg = T.pistes.segments[id];

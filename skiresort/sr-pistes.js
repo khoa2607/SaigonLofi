@@ -57,7 +57,7 @@ export const PISTE_SEGS = [
   { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-86.7, -31.1], [-95.7, -15.3], [-70.1, 0.4], [-63.8, 30.6], [-40, 38]] },
   // central sector (gondola)
   { id: 'summit', name: 'Summit Face', grade: 'black', from: 'summit', to: 'mid', w: 11, closed: 'the chute below the summit and the central headwall are 45-75 deg: no ground a ski can follow', pts: [[6, -142], [-8, -144], [-20, -136], [-24, -120], [-26, -104], [-38, -94], [-22, -84], [-36, -72], [-20, -60], [-28, -52], [-24, -44]] },
-  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, pts: [[6, -142], [11.5, -146], [18, -146.4], [22.5, -147], [11.8, -156], [0.6, -153.9], [-12.5, -141.1], [-9.1, -131.1], [10.3, -127], [13.7, -117.4], [5.9, -110.4], [-4, -112]] },
+  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, pts: [[6, -142], [11.5, -146], [19.5, -147.9], [22.5, -148.5], [13.3, -154.5], [-2.4, -152.4], [-12.5, -141.1], [-12.1, -129.6], [13.3, -127], [16.7, -114.4], [7.4, -110.4], [-4, -112]] },
   { id: 'couloir', name: 'Couloir', grade: 'black', from: 'gully', to: 'mid', w: 10, closed: 'it crosses the central headwall (50-65 deg rock); narrowing it to 6-8 m does not help', pts: [[-4, -112], [-10, -98], [2, -86], [-6, -74], [4, -62], [-12, -52], [-24, -44]] },
   { id: 'panorama', name: 'Panorama', grade: 'blue', from: 'gully', to: 'parkTop', w: 12, pts: [[-4, -112], [6, -104], [16, -108], [26, -104], [32, -98], [38, -92]] },
   { id: 'pine', name: 'Pine Valley', grade: 'blue', from: 'mid', to: 'base', w: 15, pts: [[-24, -44], [-12, -30], [-16, -12], [-10, 4], [-22, 22], [-40, 38]] },
