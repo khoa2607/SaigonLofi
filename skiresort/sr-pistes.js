@@ -51,15 +51,15 @@ export const PISTE_NODES = {
 export const PISTE_SEGS = [
   // west sector (Eagle Chair, Meadow Chair)
   { id: 'meadow', name: 'Sunny Meadow', grade: 'green', from: 'meadowTop', to: 'meadowBot', w: 20, pts: [[-86, 4], [-98, 18], [-96, 34], [-84, 46], [-64, 56]] },
-  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-86, -110.4], [-66.7, -109.3], [-60.2, -104.8], [-63.7, -96.9], [-63.2, -74.8], [-42, -50]] },
+  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-87.5, -111.9], [-66.7, -109.3], [-60.2, -104.8], [-63.7, -96.9], [-63.2, -75.55], [-42, -50]] },
   { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-107.9, -105.8], [-113.65, -90.9], [-97.8, -78.5], [-77, -83.2], [-94.95, -65.2], [-97.3, -60.1], [-88, -53], [-65.5, -54.9], [-47.3, -56.8], [-50.3, -52.8], [-42, -50]] },
   { id: 'eagleLower', name: 'Eagle Lower', grade: 'red', from: 'eagleBot', to: 'base', w: 13, pts: [[-42, -50], [-48, -30], [-42, -12], [-52, 6], [-46, 24], [-40, 38]] },
   { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-86.7, -31.1], [-95.7, -15.3], [-70.1, 0.4], [-63.8, 30.6], [-40, 38]] },
   // central sector (gondola)
   { id: 'summit', name: 'Summit Face', grade: 'black', from: 'summit', to: 'mid', w: 11, closed: 'the chute below the summit and the central headwall are 45-75 deg: no ground a ski can follow', pts: [[6, -142], [-8, -144], [-20, -136], [-24, -120], [-26, -104], [-38, -94], [-22, -84], [-36, -72], [-20, -60], [-28, -52], [-24, -44]] },
-  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, edge: 0.3, pts: [[6, -142], [11.5, -144.5], [13.5, -144.9], [22.5, -145.5], [13.3, -154.5], [0.6, -153.9], [-17, -145.6], [-15.1, -123.6], [13.3, -127], [18.2, -114.4], [10.4, -110.4], [-4, -112]] },
+  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, edge: 0.3, pts: [[6, -142], [12.25, -145.25], [15.75, -144.15], [24.75, -144.75], [11.8, -155.25], [0.6, -153.9], [-18.5, -143.35], [-17.35, -125.85], [13.3, -127], [18.95, -116.65], [12.65, -111.9], [-4, -112]] },
   { id: 'couloir', name: 'Couloir', grade: 'black', from: 'gully', to: 'mid', w: 10, closed: 'it crosses the central headwall (50-65 deg rock); narrowing it to 6-8 m does not help', pts: [[-4, -112], [-10, -98], [2, -86], [-6, -74], [4, -62], [-12, -52], [-24, -44]] },
-  { id: 'panorama', name: 'Panorama', grade: 'blue', from: 'gully', to: 'parkTop', w: 12, pts: [[-4, -112], [6, -104], [16, -108], [26, -104], [32, -98], [38, -92]] },
+  { id: 'panorama', name: 'Panorama', grade: 'blue', from: 'gully', to: 'parkTop', w: 12, pts: [[-4, -112], [3.75, -105.5], [16, -108], [26, -104], [32, -98], [38, -92]] },
   { id: 'pine', name: 'Pine Valley', grade: 'blue', from: 'mid', to: 'base', w: 15, pts: [[-24, -44], [-12, -30], [-16, -12], [-10, 4], [-22, 22], [-40, 38]] },
   // east sector (Park Chair)
   { id: 'eastBowl', name: 'East Bowl', grade: 'red', from: 'parkTop', to: 'parkIn', w: 14, pts: [[38, -92], [81.6, -111.7], [92.5, -97.8], [67.6, -75.7], [70.1, -58.9], [60.2, -45.2], [47.9, -49.7], [43.4, -50.1], [30.7, -50.9], [24, -48]] },
