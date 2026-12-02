@@ -51,18 +51,18 @@ export const PISTE_NODES = {
 export const PISTE_SEGS = [
   // west sector (Eagle Chair, Meadow Chair)
   { id: 'meadow', name: 'Sunny Meadow', grade: 'green', from: 'meadowTop', to: 'meadowBot', w: 20, pts: [[-86, 4], [-98, 18], [-96, 34], [-84, 46], [-64, 56]] },
-  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-83, -107.4], [-68.2, -109.3], [-60.2, -104.8], [-57.7, -96.9], [-63.2, -73.3], [-42, -50]] },
-  { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-109.4, -104.3], [-109.15, -90.9], [-99.3, -81.5], [-77, -81.7], [-96.45, -68.2], [-97.3, -60.1], [-88, -53], [-65.5, -54.9], [-53.3, -56.8], [-47.3, -55.8], [-42, -50]] },
+  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-84.5, -108.9], [-68.2, -109.3], [-60.2, -104.8], [-60.7, -98.4], [-63.2, -73.3], [-42, -50]] },
+  { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-109.4, -104.3], [-110.65, -93.9], [-97.8, -78.5], [-75.5, -80.2], [-94.95, -65.2], [-97.3, -60.1], [-88, -53], [-65.5, -54.9], [-50.3, -56.8], [-50.3, -52.8], [-42, -50]] },
   { id: 'eagleLower', name: 'Eagle Lower', grade: 'red', from: 'eagleBot', to: 'base', w: 13, pts: [[-42, -50], [-48, -30], [-42, -12], [-52, 6], [-46, 24], [-40, 38]] },
   { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-86.7, -31.1], [-95.7, -15.3], [-70.1, 0.4], [-63.8, 30.6], [-40, 38]] },
   // central sector (gondola)
   { id: 'summit', name: 'Summit Face', grade: 'black', from: 'summit', to: 'mid', w: 11, closed: 'the chute below the summit and the central headwall are 45-75 deg: no ground a ski can follow', pts: [[6, -142], [-8, -144], [-20, -136], [-24, -120], [-26, -104], [-38, -94], [-22, -84], [-36, -72], [-20, -60], [-28, -52], [-24, -44]] },
-  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, pts: [[6, -142], [11.5, -146], [19.5, -147.9], [22.5, -148.5], [13.3, -154.5], [-2.4, -152.4], [-12.5, -141.1], [-12.1, -129.6], [13.3, -127], [16.7, -114.4], [7.4, -110.4], [-4, -112]] },
+  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, pts: [[6, -142], [13, -146], [16.5, -147.9], [22.5, -148.5], [13.3, -154.5], [0.6, -153.9], [-14, -144.1], [-12.1, -126.6], [13.3, -127], [18.2, -114.4], [10.4, -110.4], [-4, -112]] },
   { id: 'couloir', name: 'Couloir', grade: 'black', from: 'gully', to: 'mid', w: 10, closed: 'it crosses the central headwall (50-65 deg rock); narrowing it to 6-8 m does not help', pts: [[-4, -112], [-10, -98], [2, -86], [-6, -74], [4, -62], [-12, -52], [-24, -44]] },
   { id: 'panorama', name: 'Panorama', grade: 'blue', from: 'gully', to: 'parkTop', w: 12, pts: [[-4, -112], [6, -104], [16, -108], [26, -104], [32, -98], [38, -92]] },
   { id: 'pine', name: 'Pine Valley', grade: 'blue', from: 'mid', to: 'base', w: 15, pts: [[-24, -44], [-12, -30], [-16, -12], [-10, 4], [-22, 22], [-40, 38]] },
   // east sector (Park Chair)
-  { id: 'eastBowl', name: 'East Bowl', grade: 'red', from: 'parkTop', to: 'parkIn', w: 14, pts: [[38, -92], [80.1, -108.7], [89.5, -94.8], [67.6, -74.2], [70.1, -55.9], [63.2, -48.2], [47.9, -49.7], [43.4, -50.1], [30.7, -50.9], [24, -48]] },
+  { id: 'eastBowl', name: 'East Bowl', grade: 'red', from: 'parkTop', to: 'parkIn', w: 14, pts: [[38, -92], [81.6, -111.7], [92.5, -97.8], [67.6, -75.7], [70.1, -58.9], [60.2, -45.2], [47.9, -49.7], [43.4, -50.1], [30.7, -50.9], [24, -48]] },
   { id: 'park', name: 'Snow Park', grade: 'park', from: 'parkIn', to: 'parkBot', w: 24, pts: [[24, -48], [10, -36], [22, -20], [10, -6], [24, 6], [34, 14]] },
   { id: 'valley', name: 'Valley Run', grade: 'blue', from: 'parkIn', to: 'parkBot', w: 12, via: [[48, -30], [50, -4]] },
   { id: 'tube', name: 'Tubing Lane', grade: 'tube', w: 9, pts: [[66, -18], [70, -4], [63, 10], [66, 26]] },
@@ -149,6 +149,7 @@ function smoothLine(pts, it = 3) {
 }
 
 // ---------------------------------------------------------------- build: route, carve, record
+const CURV = 0.1;         // largest curvature (1/m) of a groomed piste profile
 const GROOM_PASSES = 3, GROOM_K = 0.8, opts_smooth = T0 => !T0.noGroom;
 // the groomed width varies along the run (carving) by this factor; seg.hw(s) = half width of the groomed surface at path distance s
 export const widthVar = (grade, s, si) => grade === 'park' || grade === 'tube' ? 1 : 1 + 0.16 * Math.sin(s / 21 + si * 1.7) + 0.08 * Math.sin(s / 8.3 + si);
@@ -197,6 +198,9 @@ export function buildPistes(T0) {
     // (big earthworks on a 45 deg face read as quarry terraces, not as a ski run). The reported gradients show where this happens.
     const CAP = { black: 6, red: 8, blue: 8, green: 6, park: 4, tube: 2 }[def.grade];
     for (let i = 1; i < N - 1; i++) prof[i] = Math.min(prof[i - 1], clamp(prof[i], nat[i] - CAP, nat[i] + CAP));
+    // grooming limits the curvature of the profile (a piste has no knees): relax each sample towards its neighbours' mean by no more than a curvature bound,
+    // so a 1.5 m ski over the carved line deviates from a straight line by at most ~L^2 * CURV / 8. Ends stay fixed (station and junction heights unchanged).
+    { const c = CURV * ds * ds * 0.5; for (let it = 0; it < 60; it++) for (let i = 1; i < N - 1; i++) { const m = 0.5 * (prof[i - 1] + prof[i + 1]); prof[i] = clamp(prof[i], m - c, m + c); } for (let i = 1; i < N; i++) prof[i] = Math.min(prof[i], prof[i - 1]); }
     const endHigh = Math.max(0, prof[N - 1] - hs[N - 1]);                     // > 0: too short for its drop at this grade (design diagnostic)
     let profMax = 0; for (let i = 1; i < N; i++) profMax = Math.max(profMax, (prof[i - 1] - prof[i]) / ds);
     // keep part of the natural cross-slope (a piste is not a flat road)

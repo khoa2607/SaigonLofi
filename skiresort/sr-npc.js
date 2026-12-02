@@ -63,16 +63,17 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   // anchor and direction are chosen once at start-up (deterministic, no random numbers) so that the whole line (and its two lanes) is clear of every
   // building footprint (plus a 2.2 m margin for walls and plinths) and of steep ground. The authored anchor is kept when it already satisfies that.
   const inBld = (x, z, m) => { for (const b of B.list) { const dx = x - b.x, dz = z - b.z, cc = Math.cos(b.face), ss = Math.sin(b.face), lx = dx * cc - dz * ss, lz = dx * ss + dz * cc; if (Math.abs(lx) < b.size.w / 2 + m && Math.abs(lz) < b.size.d / 2 + m) return true; } return false; };
-  const QNEED = 48;
-  const clearLen = (a, dx, dz) => { for (let d = 0; d < 60; d += 1) { const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < 0.9) return d; } return 60; };
+  let QNY = 0.9;      // flattest-ground requirement of the line being picked: queues at the bottom want 0.9 (about 25 deg), the rare top queue of a mountain station 0.8 (37 deg)
+  const QNEED = 52, QNEED_TOP = 18;     // metres of clear line: 48 bottom places x 1.05 m = 50.4 m; 16 top places = 16.8 m
+  const clearLen = (a, dx, dz) => { for (let d = 0; d < 60; d += 1) { const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < QNY) return d; } return 60; };
   NP.queueClearLen = clearLen; NP.inBuilding = inBld;
-  const pickQueue = (center, anchor, pref) => {
-    if (clearLen(anchor, pref.x, pref.z) >= QNEED) return { anchor, dir: pref };
+  const pickQueue = (center, anchor, pref, need = QNEED, ny = 0.9) => { QNY = ny;
+    if (clearLen(anchor, pref.x, pref.z) >= need) return { anchor, dir: pref };
     let best = null, bs = -1e9;
     for (const r of [7, 9, 11, 13, 16, 19]) for (let k = 0; k < 24; k++) { const an = k * TAU / 24, ux = Math.cos(an), uz = Math.sin(an), a = { x: center.x + ux * r, z: center.z + uz * r };
-      if (inBld(a.x, a.z, 2.2) || T.normalAt(a.x, a.z).y < 0.9) continue;
+      if (inBld(a.x, a.z, 2.2) || T.normalAt(a.x, a.z).y < QNY) continue;
       for (let j = 0; j < 36; j++) { const t = j * TAU / 36, dx = Math.sin(t), dz = Math.cos(t), away = dx * ux + dz * uz; if (away < 0.3) continue;       // the line leads away from the station
-        const sc = -r * 0.6 + away * 5 + (dx * pref.x + dz * pref.z) * 2 - Math.hypot(a.x - anchor.x, a.z - anchor.z) * 0.1; if (sc <= bs || clearLen(a, dx, dz) < QNEED) continue; bs = sc; best = { anchor: a, dir: { x: dx, z: dz } }; } }
+        const sc = -r * 0.6 + away * 5 + (dx * pref.x + dz * pref.z) * 2 - Math.hypot(a.x - anchor.x, a.z - anchor.z) * 0.1; if (sc <= bs || clearLen(a, dx, dz) < need) continue; bs = sc; best = { anchor: a, dir: { x: dx, z: dz } }; } }
     if (best) return best;
     // nothing is clear for the whole line (a steep mountain station): take the longest clear run
     let bl = clearLen(anchor, pref.x, pref.z); best = { anchor, dir: pref };
@@ -82,7 +83,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   };
   for (const id of Object.keys(stations)) { const s = stations[id], Lf = lifts[id]; s.back0 = s.back;
     const pb = pickQueue({ x: Lf.A[0], z: Lf.A[1] }, s.bottomQ, s.back0); s.bottomQ = pb.anchor; s.back = pb.dir;
-    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
+    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }, QNEED_TOP, 0.8); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
   const QC = pickQueue({ x: LI.carpet.A[0], z: LI.carpet.A[1] }, { x: LI.carpet.A[0] - LI.carpet.ux * 6, z: LI.carpet.A[1] - LI.carpet.uz * 6 }, { x: 0, z: 1 }), QBACK = QC.dir, QANCHOR = QC.anchor;
   const Q = {}; for (const id of Object.keys(lifts)) Q[id] = { bottom: [], top: [] }; NP.queues = Q;
   // staff

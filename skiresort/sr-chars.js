@@ -157,7 +157,9 @@ export function buildKit(lod = 'near') {
   K.thigh = Z(new THREE.CapsuleGeometry(0.13, 0.06, ...D.limbCap).translate(0, -0.1, 0), 0);
   K.shin = merge([Z(new THREE.CapsuleGeometry(0.12, 0.04, ...D.limbCap).translate(0, -0.06, 0), 0), Z(ell(0.135, 0.095, 0.18, ...D.limbSph).translate(0, -0.13, 0.035), 1)]);
   // equipment
-  K.ski = merge([Z(new THREE.BoxGeometry(0.11, 0.035, 1.5).translate(0, 0.018, 0.08), 0), Z(new THREE.BoxGeometry(0.11, 0.035, 0.16).rotateX(-0.45).translate(0, 0.05, 0.88), 0),
+  // a ski is two halves hinged at the boot (a real ski flexes over a crest or a dip, a rigid one floats on one and digs into the other). K.ski is one half, boot to tip; the
+  // rear half (boot to tail) is the same mesh turned round and shortened to 0.76 in the instance matrix (REAR_FLIP), so the crowd keeps ONE ski mesh and one draw call
+  K.ski = merge([Z(new THREE.BoxGeometry(0.11, 0.035, 0.83).translate(0, 0.018, 0.415), 0), Z(new THREE.BoxGeometry(0.11, 0.035, 0.16).rotateX(-0.45).translate(0, 0.05, 0.88), 0),
     D.details && Z(new THREE.BoxGeometry(0.03, 0.01, 0.32).rotateY(0.5).translate(0, 0.037, 0.45), 1), D.details && Z(new THREE.BoxGeometry(0.03, 0.01, 0.2).rotateY(-0.5).translate(0, 0.037, 0.26), 1), Z(new THREE.BoxGeometry(0.1, 0.05, 0.22).translate(0, 0.05, 0), 4, 0x2a2d33)]);
   K.board = merge([Z(new THREE.CapsuleGeometry(0.16, 1.16, D.cap[0] + 1, D.cap[1] + 4).rotateZ(Math.PI / 2).scale(1, 0.13, 1).translate(0, 0.025, 0), 0),
     D.details && Z(new THREE.BoxGeometry(0.34, 0.012, 0.04).rotateY(0.5).translate(-0.12, 0.048, 0), 1), D.details && Z(new THREE.BoxGeometry(0.22, 0.012, 0.04).rotateY(-0.5).translate(0.1, 0.048, 0.03), 1),
@@ -240,7 +242,7 @@ export function buildCharacterSet(n, opts = {}) {
   const S = { n, lod, kit, mat, mesh: {}, slot: {}, fit: {}, parts: [], who: new Array(n).fill(null), group: new THREE.Group() };
   S.rigid = Object.keys(kit).filter(p => p !== 'body' && !PAIRED[p] && p !== 'board');   // parts that move with the body (head, hair, accessories)
   for (const [p, g0] of Object.entries(kit)) {
-    const cap = PAIRED[p] ? n * 2 : n, g = g0.clone();
+    const cap = p === 'ski' ? n * 4 : PAIRED[p] ? n * 2 : n, g = g0.clone();
     for (let k = 0; k < 4; k++) g.setAttribute('iC' + k, new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3));
     const m = new THREE.InstancedMesh(g, mat, cap); m.count = 0; m.castShadow = !opts.noShadows; m.frustumCulled = false; S.mesh[p] = m; S.slot[p] = new Int32Array(n).fill(-1); S.group.add(m);
   }
@@ -251,8 +253,8 @@ export function buildCharacterSet(n, opts = {}) {
     if (S.mesh[V.eyes]) parts.push(V.eyes);
     for (const p of parts) {
       const m = S.mesh[p]; if (!m || !V[p] && !LIMB.includes(p) && p !== V.eyes && p !== 'body') continue;
-      if (S.slot[p][i] < 0) { S.slot[p][i] = PAIRED[p] ? m.count / 2 : m.count; m.count += PAIRED[p] ? 2 : 1; }
-      const pal = V[p] || [0xffffff], s = S.slot[p][i], reps = PAIRED[p] ? [s * 2, s * 2 + 1] : [s];
+      const per = p === 'ski' ? 4 : PAIRED[p] ? 2 : 1; if (S.slot[p][i] < 0) { S.slot[p][i] = m.count / per; m.count += per; }
+      const pal = V[p] || [0xffffff], s = S.slot[p][i], reps = p === 'ski' ? [s * 4, s * 4 + 1, s * 4 + 2, s * 4 + 3] : PAIRED[p] ? [s * 2, s * 2 + 1] : [s];
       for (let k = 0; k < 4; k++) { const a = m.geometry.attributes['iC' + k], c = col(pal[Math.min(k, pal.length - 1)]); for (const r of reps) a.setXYZ(r, c.r, c.g, c.b); a.needsUpdate = true; }
     }
     const f = V.fit || {}; for (const [p, o] of Object.entries(f)) { (S.fit[p] = S.fit[p] || {})[i] = new THREE.Matrix4().makeTranslation(0, (o.dy || 0) + (HAT_Y + 0.15 - RIG.HIP_Y) * (1 - o.s), 0).multiply(new THREE.Matrix4().makeScale(o.s, o.s, o.s)); }
@@ -276,10 +278,11 @@ const tBase = new THREE.Matrix4(), tLoc = new THREE.Matrix4(), tM = new THREE.Ma
 const tQ = new THREE.Quaternion(), tE = new THREE.Euler(), tV = new THREE.Vector3(), tS = new THREE.Vector3(), tP = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
 const qBase = new THREE.Quaternion(), qFull = new THREE.Quaternion(), qTilt = new THREE.Quaternion(), qInv = new THREE.Quaternion(), qS = new THREE.Quaternion(), qBody = new THREE.Quaternion();
 const vN = new THREE.Vector3(), vA = new THREE.Vector3(), vNL = new THREE.Vector3(), vL = new THREE.Vector3(), vT = new THREE.Vector3(), vSh = new THREE.Vector3(), vH = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0);
-const soleW = [new THREE.Vector3(), new THREE.Vector3()], FT = new Float64Array(4), DY = new Float64Array(2), DTH = new Float64Array(2);   // FT: sole targets (forward, height) of both legs
+const QFIT = [new THREE.Quaternion(), new THREE.Quaternion()], FITTED = [false, false], qS0 = new THREE.Quaternion(), REAR_FLIP = new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeScale(1, 1, 0.67 / 0.88)), tRear = new THREE.Matrix4();   // rear half: z in [0, 0.88] -> [-0.67, 0] of the ski frame
+const soleW = [new THREE.Vector3(), new THREE.Vector3()], FT = new Float64Array(4), DY = new Float64Array(2), DTH = new Float64Array(2), DTHB = new Float64Array(2);   // FT: sole targets (forward, height) of both legs
 const local = (x, y, z, rx, ry, rz, out = tLoc) => { tE.set(rx, ry, rz, 'YXZ'); tQ.setFromEuler(tE); return out.compose(tV.set(x, y, z), tQ, ONE); };
 const M4 = () => new THREE.Matrix4();
-export const POSE = { body: M4(), arm: [M4(), M4()], hand: [M4(), M4()], thigh: [M4(), M4()], shin: [M4(), M4()], ski: [M4(), M4()], pole: [M4(), M4()], board: M4(), handErr: new Float32Array(2), skiOn: false, poleOn: false, boardOn: false };
+export const POSE = { body: M4(), arm: [M4(), M4()], hand: [M4(), M4()], thigh: [M4(), M4()], shin: [M4(), M4()], ski: [M4(), M4()], skiB: [M4(), M4()], pole: [M4(), M4()], board: M4(), handErr: new Float32Array(2), skiOn: false, poleOn: false, boardOn: false };
 export const CHAR_SCALE = 1.08;                                          // same standing height as the previous NPCs (~1.97 m)
 // joint limits (radians): the pose is clamped to these, whatever it is asked for
 export const LIMIT = { twist: 0.9, pitch: [-1.6, 1.1], arm: [-3.0, 1.4], armOut: [-0.45, 1.2], thigh: [-0.7, 2.05], knee: [0, 2.45] };
@@ -309,22 +312,31 @@ function footTargets(P, F, hipY, th0, kn0, lift, spread, roll) {
 // Skis on real, curved terrain (P.groundH(x, z) = terrain height): the ski lies along the terrain under its own length. For each ski the heights under its tail and
 // tip give the pitch (about the ski's lateral axis, at most 0.45 rad off the slope plane) and the height of the boot above the plane through the root (DY, can be
 // negative); the soles are then solved at that height, so the skis neither dig into a bump nor float over a dip. DTH = the pitch correction applied to the ski.
+const SKI_BEND = 0.5, SKI_BEND_T = Math.tan(0.5);   // largest bend of a ski at the boot (rad)
 const SKI_ST = [-1, -0.45, 0, 0.5, 1], SD = new Float64Array(5), SH = new Float64Array(5), PAIR = (() => { const o = []; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) o.push(i, j); return o; })();
-function fitSkis(P, sc, spread, yaw) {
+function fitSkis(P, sc, spread, yaw, hipY, F, roll) {
   const G = P.groundH;
   for (let side = 0; side < 2; side++) {
-    const sd = side ? 1 : -1, lx = sd * (RIG.LEG_X + spread * 0.5), tz = FT[side * 2];
-    tE.set(0, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0), 0, 'YXZ'); qS.setFromEuler(tE); qS.premultiply(qFull);
+    const sd = side ? 1 : -1, tz = FT[side * 2], lx = sd * (RIG.LEG_X + spread * 0.5) - (FT[side * 2 + 1] - hipY) * Math.tan(thighRoll(F, roll, sd, spread));   // the ski sits where the swung leg puts the sole (see footTargets), not at the nominal stance x
+    qS.setFromAxisAngle(UPV, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0)); qS.premultiply(qFull); QFIT[side].copy(qS); FITTED[side] = true;     // the flat ski orientation: reused by the pose below
     vL.set(lx, ground(lx, tz), tz).applyMatrix4(tBase);                                  // where the ski origin would be on the plane (world)
     vN.set(0, 0, 1).applyQuaternion(qS); const hor = Math.hypot(vN.x, vN.z) || 1e-6, dT = 0.67 * sc * hor, dH = 0.88 * sc * hor;
     // the ski rests on the terrain under its whole length: heights are read at five stations (tail, boot, tip and the two between) at both ski edges, because the
     // visible ground is flat triangles and a crease between the old three sample points could hide a bump. Of the lines through two stations take the one that
     // clears every station and keeps the boot lowest (on a hump the ski rests on the hump, over a dip it bridges it, against a wall its tip rides up the wall)
-    const th0 = Math.atan2(vN.y, hor), m0 = Math.tan(th0), lo = Math.tan(th0 - 0.8), hi = Math.tan(th0 + 0.8), px = -vN.z / hor * 0.055 * sc, pz = vN.x / hor * 0.055 * sc;
-    for (let k = 0; k < 5; k++) { const f = SKI_ST[k], d = f < 0 ? f * 0.67 * sc : f * 0.88 * sc, x = vL.x + vN.x * d, z = vL.z + vN.z * d; SD[k] = d * hor; SH[k] = Math.max(G(x + px, z + pz), G(x - px, z - pz)); }
-    let bm = m0, boy = 1e9;
-    for (let c = -1; c < 10; c++) { let m; if (c < 0) m = m0; else { const i = PAIR[c * 2], j = PAIR[c * 2 + 1]; m = (SH[j] - SH[i]) / (SD[j] - SD[i]); } m = cl(m, lo, hi); let y = -1e9; for (let k = 0; k < 5; k++) y = Math.max(y, SH[k] - (SD[k] - SD[2]) * m); if (y < boy - 1e-6 || (Math.abs(y - boy) <= 1e-6 && Math.abs(m - m0) < Math.abs(bm - m0))) { boy = y; bm = m; } }
-    const dth = Math.atan(bm) - th0, oy = boy;
+    const th0 = Math.atan2(vN.y, hor), m0 = Math.tan(th0), lo = Math.tan(th0 - 0.8), hi = Math.tan(th0 + 0.8);
+    for (let k = 0; k < 5; k++) { const f = SKI_ST[k], d = f < 0 ? f * 0.67 * sc : f * 0.88 * sc, x = vL.x + vN.x * d, z = vL.z + vN.z * d; SD[k] = d * hor; SH[k] = G(x, z); }
+    { const ex = Math.abs(P.nx * -vN.z / hor + P.nz * vN.x / hor) / Math.max(0.2, P.ny) * 0.055 * sc; for (let k = 0; k < 5; k++) SH[k] += ex; }   // the higher ski edge: half the ski width times the cross slope of the ground plane (no extra height reads)
+    // hinged ski: the boot pivot rests on the ground under the boot; the front half takes the steepest line from the pivot that clears its stations, the rear half the
+    // matching line behind it, so each half lies along the snow it covers. The bend at the boot is limited (a dip raises the pivot until the bend is acceptable,
+    // a crest lets the ends lift a little instead of bending further).
+    let yb = SH[2], mF = 0, mR = 0;
+    for (let it = 0; it < 16; it++) {
+      mF = -1e9; mR = 1e9; for (let k = 3; k < 5; k++) mF = Math.max(mF, (SH[k] - yb) / SD[k]); for (let k = 0; k < 2; k++) mR = Math.min(mR, (SH[k] - yb) / SD[k]);
+      mF = cl(mF, lo, hi); mR = cl(mR, lo, hi); const bend = (mF - mR) / (1 + mF * mR);                      // > 0: a dip under the boot (the tips are higher than the boot)
+      if (bend > SKI_BEND_T) { yb += 0.03; continue; } if (bend < -SKI_BEND_T) { const mid = 0.5 * (Math.atan(mF) + Math.atan(mR)); mF = Math.tan(mid - SKI_BEND * 0.5); mR = Math.tan(mid + SKI_BEND * 0.5); } break;
+    }
+    const oy = yb, dth = Math.atan(mF) - th0; DTHB[side] = Math.atan(mR) - th0;
     DY[side] = cl(oy - vL.y, -0.4, 0.7) / sc; DTH[side] = dth;
   }
 }
@@ -346,8 +358,8 @@ export function computePose(P) {
   // sole targets of both feet (forward, height of the sole above the plane through the root, plus the leg's own roll), and the hip they need
   let hipY = F ? P.hip + hipLift : RIG.HIP_Y - hipDrop + hipLift; const useIK = F || !sit;
   if (useIK) {
-    DY[0] = DY[1] = DTH[0] = DTH[1] = 0; footTargets(P, F, hipY, th0, kn0, lift, spread, roll);
-    if (P.groundH && skiG && !sit) { fitSkis(P, sc, spread, yaw); footTargets(P, F, hipY, th0, kn0, lift, spread, roll); }
+    DY[0] = DY[1] = DTH[0] = DTH[1] = DTHB[0] = DTHB[1] = 0; FITTED[0] = FITTED[1] = false; footTargets(P, F, hipY, th0, kn0, lift, spread, roll);
+    if (P.groundH && skiG && !sit) { fitSkis(P, sc, spread, yaw, hipY, F, roll); footTargets(P, F, hipY, th0, kn0, lift, spread, roll); }
     // on a slope the downhill foot is lower: if its leg would be over-stretched the hip comes down (the other leg bends)
     const lim = LEG_REACH * 0.985, top = Math.min(FT[1] + Math.sqrt(Math.max(0, lim * lim - FT[0] * FT[0])), FT[3] + Math.sqrt(Math.max(0, lim * lim - FT[2] * FT[2])));
     if (hipY > top) { hipY = top; footTargets(P, F, hipY, th0, kn0, lift, spread, roll); }
@@ -385,7 +397,11 @@ export function computePose(P) {
     local(0, -RIG.THIGH, 0, kn, 0, 0); POSE.shin[side].multiplyMatrices(POSE.thigh[side], tLoc);
     soleW[side].set(0, -RIG.SHIN, SOLE_Z).applyMatrix4(POSE.shin[side]);
     // ski under each boot, along the travel direction (independent of the body), flat on the ground; the boot rests on the binding
-    if (POSE.skiOn) { /* wedge: both tips towards each other (a snowplough) */ tE.set(0, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0), P.edge || 0, 'YXZ'); qS.setFromEuler(tE); qS.premultiply(qFull); if (DTH[side]) { tE.set(0, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0), 0, 'YXZ'); tQ.setFromEuler(tE); tQ.premultiply(qFull); vN.set(1, 0, 0).applyQuaternion(tQ); tQ.setFromAxisAngle(vN, -DTH[side]); qS.premultiply(tQ); } vL.set(0, GEAR.SKI_LIFT * sc, 0).applyQuaternion(qS); tP.copy(soleW[side]).sub(vL); POSE.ski[side].compose(tP, qS, tS.set(sc, sc, sc)); }
+    if (POSE.skiOn) { /* wedge: both tips towards each other (a snowplough); then each half is pitched to its own line */
+      tE.set(0, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0), P.edge || 0, 'YXZ'); qS0.setFromEuler(tE); qS0.premultiply(qFull);
+      if (FITTED[side]) tQ.copy(QFIT[side]); else { tE.set(0, yaw + (P.skiYaw || 0) - sd * (P.wedge || 0), 0, 'YXZ'); tQ.setFromEuler(tE); tQ.premultiply(qFull); }
+      vN.set(1, 0, 0).applyQuaternion(tQ);
+      for (let h = 0; h < 2; h++) { if (h && DTHB[side] === DTH[side]) { POSE.skiB[side].copy(POSE.ski[side]); break; } const d = h ? DTHB[side] : DTH[side]; qS.copy(qS0); if (d) { tQ.setFromAxisAngle(vN, -d); qS.premultiply(tQ); } vL.set(0, GEAR.SKI_LIFT * sc, 0).applyQuaternion(qS); tP.copy(soleW[side]).sub(vL); (h ? POSE.skiB : POSE.ski)[side].compose(tP, qS, tS.set(sc, sc, sc)); } }
   }
   // snowboard: under both feet (centred between the soles), the rider stands sideways on it; or carried upright in the left hand
   POSE.boardOn = board || !!P.boardHold;
@@ -412,7 +428,7 @@ export function poseCharacter(S, i, P) {
   for (let side = 0; side < 2; side++) {
     const as = S.slot.arm[i], ls = S.slot.thigh[i], ss = S.slot.shin[i], ps = S.slot.pole && S.slot.pole[i], ks = S.slot.ski && S.slot.ski[i];
     if (as >= 0) S.mesh.arm.setMatrixAt(as * 2 + side, POSE.arm[side]); if (ls >= 0) S.mesh.thigh.setMatrixAt(ls * 2 + side, POSE.thigh[side]); if (ss >= 0) S.mesh.shin.setMatrixAt(ss * 2 + side, POSE.shin[side]);
-    if (ps >= 0) S.mesh.pole.setMatrixAt(ps * 2 + side, POSE.poleOn ? POSE.pole[side] : ZERO); if (ks >= 0) S.mesh.ski.setMatrixAt(ks * 2 + side, POSE.skiOn ? POSE.ski[side] : ZERO);
+    if (ps >= 0) S.mesh.pole.setMatrixAt(ps * 2 + side, POSE.poleOn ? POSE.pole[side] : ZERO); if (ks >= 0) S.mesh.ski.setMatrixAt(ks * 4 + side, POSE.skiOn ? POSE.ski[side] : ZERO); if (ks >= 0) { tRear.multiplyMatrices(POSE.skiB[side], REAR_FLIP); S.mesh.ski.setMatrixAt(ks * 4 + 2 + side, POSE.skiOn ? tRear : ZERO); }
   }
   const bs = S.slot.board && S.slot.board[i]; if (bs >= 0) S.mesh.board.setMatrixAt(bs, POSE.boardOn ? POSE.board : ZERO);
   for (const p in S.mesh) S.mesh[p].instanceMatrix.needsUpdate = true;
@@ -457,7 +473,7 @@ export function buildCrowd(cap, opts = {}) {
     const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = opts.shadows !== false;
     m.userData.owner = new Int16Array(n).fill(-1); m.userData.dirty = false; C.group.add(m); return m; };
   VARIANT_KEYS.forEach(k => { const g = shellGeo(kit, k); C.triangles[k] = g.attributes.position.count / 3; C.shells.push(mk(g, cap, false)); });
-  for (const p of ['arm', 'thigh', 'shin', 'ski', 'pole']) if (kit[p]) C.mesh[p] = mk(kit[p].clone(), cap * 2, true);
+  for (const p of ['arm', 'thigh', 'shin', 'ski', 'pole']) if (kit[p]) C.mesh[p] = mk(kit[p].clone(), cap * (p === 'ski' ? 4 : 2), true);
   C.mesh.board = mk(kit.board.clone(), cap, true);
   for (const p of LIMB) C.triangles[p] = kit[p].attributes.position.count / 3 * 2;
   const shellN = new Int32Array(VARIANT_KEYS.length), N = { limb: 0, ski: 0, pole: 0, board: 0 };
@@ -470,13 +486,13 @@ export function buildCrowd(cap, opts = {}) {
     const k = N.limb++, Pv = P[v];
     for (let side = 0; side < 2; side++) { const j = k * 2 + side;
       C.mesh.arm.setMatrixAt(j, POSE.arm[side]); pal(C.mesh.arm, j, v, Pv.arm); C.mesh.thigh.setMatrixAt(j, POSE.thigh[side]); pal(C.mesh.thigh, j, v, Pv.thigh); C.mesh.shin.setMatrixAt(j, POSE.shin[side]); pal(C.mesh.shin, j, v, Pv.shin); }
-    if (POSE.skiOn) { const j = N.ski++; for (let side = 0; side < 2; side++) { C.mesh.ski.setMatrixAt(j * 2 + side, POSE.ski[side]); pal(C.mesh.ski, j * 2 + side, v, Pv.ski); } }
+    if (POSE.skiOn) { const j = N.ski++; for (let side = 0; side < 2; side++) { C.mesh.ski.setMatrixAt(j * 4 + side, POSE.ski[side]); pal(C.mesh.ski, j * 4 + side, v, Pv.ski); tRear.multiplyMatrices(POSE.skiB[side], REAR_FLIP); C.mesh.ski.setMatrixAt(j * 4 + 2 + side, tRear); pal(C.mesh.ski, j * 4 + 2 + side, v, Pv.ski); } }
     if (POSE.poleOn && C.mesh.pole) { const j = N.pole++; for (let side = 0; side < 2; side++) { C.mesh.pole.setMatrixAt(j * 2 + side, POSE.pole[side]); pal(C.mesh.pole, j * 2 + side, v, Pv.pole); } }
     if (POSE.boardOn) { const j = N.board++; C.mesh.board.setMatrixAt(j, POSE.board); pal(C.mesh.board, j, v, Pv.board); }
     return true;
   };
   const fin = (m, n) => { m.count = n; m.visible = n > 0; if (n > 0) m.instanceMatrix.needsUpdate = true; if (m.userData.dirty) { const a = m.geometry.attributes; a.iC0.needsUpdate = a.iC1.needsUpdate = a.iC2.needsUpdate = a.iC3.needsUpdate = true; m.userData.dirty = false; } };
-  C.end = () => { C.shells.forEach((m, v) => fin(m, shellN[v])); for (const p of LIMB) fin(C.mesh[p], N.limb * 2); fin(C.mesh.ski, N.ski * 2); if (C.mesh.pole) fin(C.mesh.pole, N.pole * 2); fin(C.mesh.board, N.board); C.count = N.limb; };
+  C.end = () => { C.shells.forEach((m, v) => fin(m, shellN[v])); for (const p of LIMB) fin(C.mesh[p], N.limb * 2); fin(C.mesh.ski, N.ski * 4); if (C.mesh.pole) fin(C.mesh.pole, N.pole * 2); fin(C.mesh.board, N.board); C.count = N.limb; };
   C.drawn = () => { let calls = 0; C.group.children.forEach(m => { if (m.visible) calls++; }); return calls; };
   return C;
 }

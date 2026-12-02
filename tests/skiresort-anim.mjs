@@ -71,7 +71,7 @@ check('walking: foot targets stay within leg reach', runs.every(r => r.reachMarg
   check('crowd: far detail <= 1.1k triangles per character (without gear)', Object.values(farT).every(t => t <= 1100), farT);
   near.begin(); const ag = { x: 0, y: 0, z: 0, yaw: 0, roll: 0, scale: 1, mode: 'ski', pose: 'ski', gear: 'ski', phase: 0, anim: A.newAnim() };
   for (let i = 0; i < 12; i++) near.add(i % 10, A.poseFromAgent(ag, 1 / 60)); near.end();
-  check('crowd: packing (12 skiers: shells, limbs, skis, poles)', near.count === 12 && near.shells[0].count === 2 && near.mesh.arm.count === 24 && near.mesh.ski.count === 24 && near.mesh.pole.count === 24 && near.mesh.board.count === 0,
+  check('crowd: packing (12 skiers: shells, limbs, skis, poles)', near.count === 12 && near.shells[0].count === 2 && near.mesh.arm.count === 24 && near.mesh.ski.count === 48 &&   /* M3.2 completion: each ski is two hinged halves drawn by the SAME mesh (2 skis x 2 halves = 4 instances per skier), so the draw-call count below is unchanged */ near.mesh.pole.count === 24 && near.mesh.board.count === 0,
     { count: near.count, shell0: near.shells[0].count, arm: near.mesh.arm.count, ski: near.mesh.ski.count, board: near.mesh.board.count });
   check('crowd: draw calls for 12 skiers of 10 designs', near.drawn() === 10 + 3 + 2, near.drawn()); }
 
