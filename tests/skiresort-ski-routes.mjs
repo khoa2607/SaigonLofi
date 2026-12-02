@@ -13,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), sr = path.join(here, 
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { if (s === 'three') return { url: ${JSON.stringify(pathToFileURL(path.join(sr, 'vendor', 'three.module.min.js')).href)}, shortCircuit: true }; return n(s, c); }`));
 const THREE = await import('three'), imp = f => import(pathToFileURL(path.join(sr, f)).href);
 const TM = await imp('sr-terrain.js'), PI = await imp('sr-pistes.js'), C = await imp('sr-chars.js'), A = await imp('sr-anim.js');
-const { POSE } = C;
+const { POSE, GEAR } = C;
 const fails = []; const check = (k, ok, info) => { if (!ok) fails.push(k); console.log((ok ? 'ok   ' : 'FAIL ') + k + (info !== undefined ? ' ' + JSON.stringify(info) : '')); };
 
 // the speed table of the simulation (sr-npc.js RUN_SPEED), kept in step with it by the assertion below
@@ -25,7 +25,7 @@ const SK = Array.from({ length: NSK }, (_, i) => ({ id: i, skill: (i * 0.6180339
 const tmp = new THREE.Vector3(), nn = {};
 
 function measure(T, seg) {
-  const len = seg.path.len, hist = new Array(BINS.length).fill(0), errs = []; let n = 0, worst = 0, ws = 0, wlat = 0, wny = 1, minNy = 1, float = 0, wid = 0, worstAll = 0;
+  const len = seg.path.len, hist = new Array(BINS.length).fill(0), errs = []; let n = 0, pole = 0, worst = 0, ws = 0, wlat = 0, wny = 1, minNy = 1, float = 0, wid = 0, worstAll = 0;
   for (const sk of SK) {
     const ag = { id: sk.id, x: 0, y: 0, z: 0, yaw: 0, roll: 0, scale: sk.scale, vel: 3, mode: 'ski', pose: 'ski', gear: 'ski', phase: 0, latPh: sk.ph0, lat: 0, sd: 0, anim: A.newAnim() }; let first = true;
     const g = RUN_SPEED[seg.grade] * (0.6 + 0.5 * sk.skill);
@@ -37,13 +37,14 @@ function measure(T, seg) {
       const tg = Math.atan2(ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz); if (first) ag.yaw = tg; else { let d = tg - ag.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; ag.yaw += d * (1 - Math.exp(-DT * 6)); } first = false;
       const nrm = T.normalAt(ag.x, ag.z, nn), ny = nrm.y, P = A.poseFromAgent(ag, DT, nrm, T.Hs); C.computePose(P); let fd = 0, fl = 0, fa = 0;                       // fd: deepest corner under the surface; fa: deepest of corners and centre line; fl: how far the most floating ski is above the surface (lowest sample point)
       for (let side = 0; side < 2; side++) { let em = -1e9, ec = -1e9; for (const [x, z] of CORNERS) { const p = tmp.set(x, 0, z).applyMatrix4(z < 0 ? POSE.skiB[side] : POSE.ski[side]), e = T.Hs(p.x, p.z) - p.y; ec = Math.max(ec, e); } for (const [x, z] of MID) { const p = tmp.set(x, 0, z).applyMatrix4(z < 0 ? POSE.skiB[side] : POSE.ski[side]), e = T.Hs(p.x, p.z) - p.y; em = Math.max(em, e); } fd = Math.max(fd, ec); fa = Math.max(fa, ec, em); fl = Math.max(fl, -Math.max(ec, em)); }
+      for (let side = 0; side < 2; side++) { const tip = tmp.set(0, -GEAR.POLE_LEN, 0).applyMatrix4(POSE.pole[side]); pole = Math.max(pole, T.Hs(tip.x, tip.z) - tip.y); }
       n++; minNy = Math.min(minNy, ny); let b = 0; while (fd > BINS[b]) b++; hist[b]++; errs.push(Math.max(fd, fl)); float = Math.max(float, fl); worstAll = Math.max(worstAll, fa);
       if (fd > worst) { worst = fd; ws = ag.sd; wlat = ag.lat; wny = ny; wid = sk.id; } } }
   errs.sort((a, b) => a - b);
   // cause of the worst case: steep invalid ground / tight kink in the path / curvature of the terrain under the ski
   const P = seg.path, a = P.at(Math.max(0, ws - 2)), b = P.at(ws), c = P.at(Math.min(len, ws + 2)), a1 = Math.atan2(b.x - a.x, b.z - a.z), a2 = Math.atan2(c.x - b.x, c.z - b.z); let dd = a2 - a1; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
   const radius = 2 / Math.max(1e-3, Math.abs(dd)), cause = worst <= 0.1 ? 'none' : wny < 0.7 ? 'invalid route (ground steeper than 45 deg)' : radius < 5 ? 'path interpolation (tight kink)' : 'terrain curvature';
-  return { n, hist, worstAll, worst, ws, wlat, wny, minNy, float, p50: errs[Math.floor(errs.length * 0.5)], p95: errs[Math.floor(errs.length * 0.95)], within5: errs.filter(v => v <= 0.05).length / errs.length, cause, radius, wid };
+  return { pole, n, hist, worstAll, worst, ws, wlat, wny, minNy, float, p50: errs[Math.floor(errs.length * 0.5)], p95: errs[Math.floor(errs.length * 0.95)], within5: errs.filter(v => v <= 0.05).length / errs.length, cause, radius, wid };
 }
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const run = () => { const T = TM.buildTerrain(), out = {}; for (const seg of T.pistes.list) { if (seg.kind === 'tube' || (only && !only.includes(seg.id))) continue; out[seg.id] = measure(T, seg); } return { T, out }; };
@@ -69,6 +70,7 @@ for (const [id, r] of Object.entries(R)) {
   else check(`${id}: no ski corner more than 10 cm under the surface in ${r.n} skier-frames`, r.worst <= 0.1, { worstCm: +(r.worst * 100).toFixed(1), atS: Math.round(r.ws), lat: +r.wlat.toFixed(1), cause: r.cause });
   if (acc) check(`${id}: ACCEPTED LIMITATION, typical ski-ground error within 5 cm in >= ${acc.minWithin5 * 100} % of frames (strict runs: >= 99 %); highest float ${(r.float * 100).toFixed(1)} cm`, r.within5 >= acc.minWithin5, { within5: +r.within5.toFixed(4), p95Cm: +(r.p95 * 100).toFixed(2), floatCm: +(r.float * 100).toFixed(1) });
   else check(`${id}: typical ski-ground error within 5 cm (>= 99 % of frames, penetration or float; no ski floats more than 6 cm)`, r.within5 >= 0.99 && r.float <= 0.06, { within5: +r.within5.toFixed(4), p95Cm: +(r.p95 * 100).toFixed(2), floatCm: +(r.float * 100).toFixed(1) });
+  check(`${id}: no pole tip more than 10 cm under the surface`, r.pole <= 0.1, { poleCm: +(r.pole * 100).toFixed(1) });
   check(`${id}: no skiing over near-vertical ground (every skier frame on ground flatter than 60 deg; the steepest ground a skier crosses is reported)`, r.minNy >= NEAR_VERTICAL, { steepestDeg: +(Math.acos(r.minNy) * 57.2958).toFixed(1) });
 }
 // the route graph is still connected end to end: consecutive segments of every named route meet (position and height)
