@@ -51,13 +51,13 @@ export const PISTE_NODES = {
 export const PISTE_SEGS = [
   // west sector (Eagle Chair, Meadow Chair)
   { id: 'meadow', name: 'Sunny Meadow', grade: 'green', from: 'meadowTop', to: 'meadowBot', w: 20, pts: [[-86, 4], [-98, 18], [-96, 34], [-84, 46], [-64, 56]] },
-  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-87.5, -111.9], [-66.7, -109.3], [-60.2, -104.8], [-63.7, -96.9], [-63.2, -75.55], [-42, -50]] },
+  { id: 'eagle', name: 'Eagle Ridge', grade: 'red', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-87.5, -111.9], [-67.2, -108.8], [-60.2, -104.8], [-63.7, -98.4], [-64.2, -74.05], [-42, -50]] },
   { id: 'eagleWest', name: 'Eagle Traverse', grade: 'blue', from: 'eagleTop', to: 'eagleBot', w: 13, pts: [[-94, -112], [-107.9, -105.8], [-113.65, -90.9], [-97.8, -78.5], [-77, -83.2], [-94.95, -65.2], [-97.3, -60.1], [-88, -53], [-65.5, -54.9], [-47.3, -56.8], [-50.3, -52.8], [-42, -50]] },
   { id: 'eagleLower', name: 'Eagle Lower', grade: 'red', from: 'eagleBot', to: 'base', w: 13, pts: [[-42, -50], [-48, -30], [-42, -12], [-52, 6], [-46, 24], [-40, 38]] },
   { id: 'forest', name: 'Forest Trail', grade: 'green', from: 'eagleBot', to: 'base', w: 12, pts: [[-42, -50], [-86.7, -31.1], [-95.7, -15.3], [-70.1, 0.4], [-63.8, 30.6], [-40, 38]] },
   // central sector (gondola)
   { id: 'summit', name: 'Summit Face', grade: 'black', from: 'summit', to: 'mid', w: 11, closed: 'the chute below the summit and the central headwall are 45-75 deg: no ground a ski can follow', pts: [[6, -142], [-8, -144], [-20, -136], [-24, -120], [-26, -104], [-38, -94], [-22, -84], [-36, -72], [-20, -60], [-28, -52], [-24, -44]] },
-  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, edge: 0.3, pts: [[6, -142], [12.25, -145.25], [15.75, -144.15], [24.75, -144.75], [11.8, -155.25], [0.6, -153.9], [-18.5, -143.35], [-17.35, -125.85], [13.3, -127], [18.95, -116.65], [12.65, -111.9], [-4, -112]] },
+  { id: 'shoulder', name: 'Summit Shoulder', grade: 'red', from: 'summit', to: 'gully', w: 13, edge: 0.3, keepStart: true, pts: [[6, -142], [12.25, -145.25], [15.75, -144.15], [24.75, -144.75], [11.8, -155.25], [0.6, -153.9], [-18.5, -143.35], [-17.35, -125.85], [13.3, -127], [18.95, -116.65], [12.65, -111.9], [-4, -112]] },
   { id: 'couloir', name: 'Couloir', grade: 'black', from: 'gully', to: 'mid', w: 10, closed: 'it crosses the central headwall (50-65 deg rock); narrowing it to 6-8 m does not help', pts: [[-4, -112], [-10, -98], [2, -86], [-6, -74], [4, -62], [-12, -52], [-24, -44]] },
   { id: 'panorama', name: 'Panorama', grade: 'blue', from: 'gully', to: 'parkTop', w: 12, pts: [[-4, -112], [3.75, -105.5], [16, -108], [26, -104], [32, -98], [38, -92]] },
   { id: 'pine', name: 'Pine Valley', grade: 'blue', from: 'mid', to: 'base', w: 15, pts: [[-24, -44], [-12, -30], [-16, -12], [-10, 4], [-22, 22], [-40, 38]] },
@@ -205,7 +205,7 @@ export function buildPistes(T0) {
     let profMax = 0; for (let i = 1; i < N; i++) profMax = Math.max(profMax, (prof[i - 1] - prof[i]) / ds);
     // keep part of the natural cross-slope (a piste is not a flat road)
     const cs = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; return clamp((hAt(H, p[0] + nx * 5, p[1] + nz * 5) - hAt(H, p[0] - nx * 5, p[1] - nz * 5)) / 10 * 0.7, -0.45, 0.45); });
-    const si = list.length + 1, seg = { edge: def.edge || null, hw: s => 0.5 * w * widthVar(def.grade, s, si), id: def.id, name: def.name, grade: def.grade, w, from: def.from || null, to: def.to || null, path, prof, profMax, endHigh, kind: def.grade === "tube" ? "tube" : "piste", index: si, closed: def.closed || null };
+    const si = list.length + 1, seg = { keepStart: !!def.keepStart, edge: def.edge || null, hw: s => 0.5 * w * widthVar(def.grade, s, si), id: def.id, name: def.name, grade: def.grade, w, from: def.from || null, to: def.to || null, path, prof, profMax, endHigh, kind: def.grade === "tube" ? "tube" : "piste", index: si, closed: def.closed || null };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
     const pad = wd * 1.3 + 26, i0 = Math.max(0, Math.floor((x0 - pad - X0) / STEP)), i1 = Math.min(NX - 1, Math.ceil((x1 + pad - X0) / STEP)), j0 = Math.max(0, Math.floor((z0 - pad - Z0) / STEP)), j1 = Math.min(NZ - 1, Math.ceil((z1 + pad - Z0) / STEP));
     const step = path.len / (pts.length - 1);
@@ -230,7 +230,7 @@ export function buildPistes(T0) {
   // surface do not keep the twisted creases of the natural rock (a ski bridging a metre-deep crease cannot lie on the ground). Weight = the piste mask,
   // so banks and the surrounding mountain fade out untouched; station/junction heights are checked by tests/skiresort-ski-routes.mjs.
   if (opts_smooth(T0)) for (let pass = 0; pass < GROOM_PASSES; pass++) {
-    const H2 = H.slice(); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = idx(i, j), m = pst.mask[k]; if (m < 0.05) continue; let sum = 0, wt = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ww = a || b ? 1 : 2; sum += H[idx(i + a, j + b)] * ww; wt += ww; } H2[k] = lerp(H[k], sum / wt, Math.min(1, m * GROOM_K)); }
+    const H2 = H.slice(); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = idx(i, j), m = pst.mask[k]; if (m < 0.05 || (pst.seg[k] > 0 && list[pst.seg[k] - 1].keepStart && pst.s[k] < 6)) continue;  /* the first metres of a run keep their carved height: smoothing there blends in the higher ground uphill of the start (a knoll) */ let sum = 0, wt = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ww = a || b ? 1 : 2; sum += H[idx(i + a, j + b)] * ww; wt += ww; } H2[k] = lerp(H[k], sum / wt, Math.min(1, m * GROOM_K)); }
     H.set(H2); }
   // finish aprons: groomed, no grade, corduroy across the slope; visual only (they do not displace buildings)
   for (const A of APRONS) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * STEP, z = Z0 + j * STEP, d = Math.hypot(x - A.x, (z - A.z) * 1.15); if (d > A.r + 3) continue;
