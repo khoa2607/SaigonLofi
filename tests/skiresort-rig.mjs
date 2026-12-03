@@ -31,7 +31,7 @@ const above = (p, n) => p.dot(n);
     for (let side = 0; side < 2; side++) { soleAt(side, s); const h = above(s, nrm) / sc - lift; const stanceY = o.feet ? o.feet[side * 2 + 1] : 0; if (Math.abs(h - stanceY) > worst) { worst = Math.abs(h - stanceY); wInfo = [name, deg, k, side]; } n++; }
     if (POSE.skiOn) for (let side = 0; side < 2; side++) {
       const upv = V(0, 1, 0).transformDirection(POSE.ski[side]); worstUp = Math.max(worstUp, upv.angleTo(nrm));
-      for (const [x, z] of [[-0.055, -0.67], [0.055, -0.67], [-0.055, 0.88], [0.055, 0.88], [0, 0]]) { const p = at(POSE.ski[side], x, 0, z), h = above(p, nrm); if (x === 0 && z === 0) worstSki = Math.max(worstSki, Math.abs(h)); if (h < -0.005) below++; } }
+      for (const [x, z] of [[-0.055, -0.67], [0.055, -0.67], [-0.055, 0.88], [0.055, 0.88], [0, 0]]) { const p = at(z < 0 ? POSE.skiB[side] : POSE.ski[side], x, 0, z), h = above(p, nrm); if (x === 0 && z === 0) worstSki = Math.max(worstSki, Math.abs(h)); if (h < -0.005) below++; } }
     if (POSE.boardOn && o.gear === 'board') for (const [x, z] of [[-0.66, -0.16], [0.66, 0.16], [-0.66, 0.16], [0.66, -0.16]]) { const h = above(at(POSE.board, x, 0, z), nrm); if (h < -0.02 - 0.2 * 0.7) below++; }
   }
   check('terrain: soles rest on the ground plane (<= 5 mm) in 6 poses x 4 slopes (to 30 deg) x 8 directions', worst <= 0.005, { worstMm: +(worst * 1000).toFixed(2), n, wInfo });

@@ -23,6 +23,58 @@ Tests: `node tests/skiresort-browser.mjs [--shots=DIR]` (Node 22 + Chrome/Chromi
 **UI / audio** — the shared Lofi Worlds look (VI/EN), season/time/weather/sound/zoom/hide/fullscreen/back controls, mobile layout with touch orbit/pinch and an on-screen pad for skiing/walking. Alpine ambience on the shared radio (wind, pines, snow wind, water, rain, lift hum/clanks, skis, café chatter, crowd, campfire, birds, owl, crickets, chapel bell, firework bangs). No second music player.
 
 
+## Milestone 3.2 — completion pass (branch `fix/m3.2-completion`, from checkpoint `0b983da`)
+**Status: M3.2 INCOMPLETE — one automated criterion unmet (the 250-skier Node benchmark, see Performance); everything else passes. M3.3 to M3.6 not started.** Visual verification: real-game spot screenshots were captured and inspected (below), not an exhaustive visual sign-off.
+
+**Root causes found (measured, not guessed)**
+1. *Terrain sampling.* `T.Hs` was a bilinear patch, but the drawn ground is flat triangles split along a per-cell diagonal; they differ by up to a quarter of a cell's twist (tens of cm on steep rough ground). Every earlier penetration number was measured against a surface that is not the one on screen. `Hs` now returns the height of the drawn triangle (`sr-terrain.js`); the honest numbers were *worse* (Forest 89 cm) before the fixes below.
+2. *Rigid ski on a creased surface.* The ski fit used three centre-line samples and a rigid line. It now samples five stations (+ cross-slope edge) and the ski is **two hinged halves** (flex at the boot, bend limit 0.5 rad): a rigid ski floats on a crest or digs into a dip, which no route geometry can remove. The kit has one half-ski mesh; the rear half is the same mesh flipped/shortened in the instance matrix (`REAR_FLIP`), so the crowd keeps one ski mesh and its draw call count (15 for 10 designs).
+3. *Creased groomed corridor.* The carved 3 m cells kept the natural rock's twisted creases. Three mask-weighted 3x3 smoothing passes over the pist corridor (`sr-pistes.js` grooming pass) removed them (Forest 20 cm -> 1.8 cm, East Bowl 14.7 -> 2.7 ...). The first 6 m of Summit Shoulder are excluded (`keepStart`): smoothing blended in the higher summit ground and raised a knoll at the start.
+4. *Skiers on the banks.* The lateral weave could carry a skier onto the steep bank where the groomed width narrows. Lateral offset is now limited to 78 % of the local groomed half width (`seg.hw(s)`, `SKI_EDGE`), builds up over the first 12 m of a run (`SKI_PUSH`), and Summit Shoulder, a narrow traverse on a rock band, uses `edge: 0.3`. The route test mirrors these constants and asserts they equal the simulation's.
+5. *Route geometry.* Control points of `eagle`, `eagleWest`, `eastBowl`, `panorama` and `shoulder` were moved by measured searches (each candidate scored on penetration, float, within-5-cm share, slope, pole depth and *no worsening of any neighbouring run*, gully/station heights unchanged; <= 3 m per point). Candidate history: Shoulder was searched six times (rigid ski, then hinged ski, then with pole depth); the earlier "shoulder8" style candidates were not reused: the new route keeps the gully junction height (`endHigh` 0, node heights unchanged within 0.25 m by construction of the search) and leaves neighbours at <= their previous worst.
+6. *Queues.* The lift-queue picker demanded 48 m of clear line for a 48-place queue (50.4 m) and used the same limit for the 16-place top queue; a chalet then stood in the far slots. It now needs 52 m (bottom) / 18 m (top, ground >= 0.8) (`sr-npc.js`).
+7. *Civloop browser regression.* Not a game regression: the gallery ignores card clicks while it is still handing control back (`MENU.open`), and opens the frame after the zoom animation; with Tây Du Ký's frame alive under software rendering that takes ~7 s (the same at `398d8c4` with no Ski Resort frame loaded: reproduced). The test clicked blind and checked after 1.5 s. It now waits for `MENU.open` and for the frame to exist (up to 20 s). Other cards and civloop itself open correctly (also in `gallery-civloop.png`).
+
+**Summit Shoulder decision.** Neither earlier candidate was used. With the fixes above the committed geometry family was re-searched on the hinged-ski model: final Shoulder = 6.0 cm worst penetration (route test, 78.9 k skier-frames), 7.2 cm in the real simulation, ground <= 37 deg under skiers, float 5.0 cm, 0 frames over 10 cm, gully junction and all neighbouring runs unchanged or better. The old "ACCEPTED LIMITATION" bound (0.5 % of frames, 40 cm) was **removed** from both tests: Shoulder is held to the same strict 10 cm as every other run.
+
+**Closed runs (unchanged decision, documented):** Summit Face (93 cm worst, 62 deg) and Couloir (73 cm, 59 deg) stay closed to NPC skiing: their ground is 45-75 deg and no line within the authored identity is skiable. This pass did not change them. The summer circuit (`upper`: Shoulder -> Panorama) is skiable and unchanged in intent.
+
+**Route validation (`node tests/skiresort-ski-routes.mjs`, 120 skiers per run, ~0.84 M skier-frames; penetration = ski corner under the drawn surface)**
+| Run | Previous worst (checkpoint) | Final worst | Frames > 10 cm | Steepest ground | Max float | Within 5 cm | Pole tip worst | Result |
+|---|---|---|---|---|---|---|---|---|
+| meadow | 2.6 cm | 1.7 cm | 0 | 23 deg | 1.6 cm | 100 % | 0 | pass |
+| eagle | 17.4 cm | 4.9 cm | 0 | 47 deg | 5.7 cm | 99.91 % | 7.3 cm | pass |
+| eagleWest | 28.4 cm | 4.5 cm | 0 | 41 deg | 5.8 cm | 99.97 % | 0.9 cm | pass |
+| eagleLower | 14.0 cm | 2.3 cm | 0 | 26 deg | 2.6 cm | 100 % | 0 | pass |
+| forest | 20.2 cm | 2.0 cm | 0 | 41 deg | 5.8 cm | 99.97 % | 3.2 cm | pass |
+| shoulder | 49.7 cm | 6.0 cm | 0 | 37 deg | 5.0 cm | 99.97 % | 1.5 cm | pass |
+| panorama | 11.2 cm | 2.0 cm | 0 | 29 deg | 3.6 cm | 100 % | 0.2 cm | pass |
+| pine | 2.7 cm | 2.1 cm | 0 | 24 deg | 2.1 cm | 100 % | 0 | pass |
+| eastBowl | 14.7 cm | 3.0 cm | 0 | 38 deg | 4.7 cm | 100 % | 0.9 cm | pass |
+| park | 9.7 cm | 2.1 cm | 0 | 25 deg | 2.6 cm | 100 % | 0.1 cm | pass |
+| valley | 3.1 cm | 3.1 cm | 0 | 26 deg | 2.4 cm | 100 % | 0.1 cm | pass |
+| summit, couloir | 221 / 65 cm | 93 / 73 cm | closed | 62 / 59 deg | | | | closed, not skied |
+Previous values are the checkpoint's table, measured against the bilinear ground (not the drawn surface). Penetration limit 10 cm, float limit 6 cm, within-5-cm >= 99 %, pole tip <= 10 cm: unchanged, not loosened. The route test now also checks the pole tip (new assertion) and models the push-off (start heading up to 0.75 rad off the line, speed 1.2 m/s).
+**Real simulation (`tests/skiresort-ski-world.mjs`, 3 simulated minutes, ~69 k winter and ~15 k summer skier-frames, two fresh loads give identical hashes):** every open run <= 10 cm under the surface (worst Summit Shoulder 7.2 cm), poles <= 4 cm, ground <= 45 deg, summer pass Shoulder 7.3 cm / pole 3.6 cm, ground <= 37 deg, boots 0 mm off the skis. Terrain-park feature frames (kicker, box, rail: about 1 060 per 3 minutes) ride the feature, not the snow, and are counted and reported separately (info line) rather than in the snow-contact checks: a known, previously hidden limitation (skis do not follow park features).
+
+**Tests run on this tree**
+| Test | Result |
+|---|---|
+| `skiresort-ski-routes.mjs` | ALL CHECKS PASSED |
+| `skiresort-ski-world.mjs` | ALL CHECKS PASSED (winter + repeat + summer) |
+| `skiresort-rig.mjs` | ALL CHECKS PASSED |
+| `skiresort-anim.mjs` | ALL CHECKS PASSED (the instance-packing assertion now expects 48 ski instances for 12 skiers: 4 per skier, same draw calls: the only edited existing assertion, and only because the representation changed) |
+| `skiresort-queue.mjs` | ALL CHECKS PASSED |
+| `skiresort-browser.mjs` | ALL CHECKS PASSED, 52 checks incl. gallery, civloop, holdfast, tayduky |
+| `lofi-audio-browser.mjs` | PASS (42 checks) |
+| `skiresort-ski.mjs` | **all checks pass except the 250-skier benchmark** (see below) |
+
+**Performance (Node pose benchmark, 250 skiers).** On this Cloud machine the unmodified checkpoint `0b983da` measures 0.71-0.93 ms (median 0.78) against the 0.8 ms limit; this tree measures 0.82-0.93 ms (median 0.875), +12 %. The cost is the denser ground sampling (14 height reads per skier instead of 10 in this benchmark) and the hinge fit. The previous session measured 0.48 ms on its own faster machine, where this tree would be roughly 0.55 ms; here the assertion fails in most runs (and the checkpoint's fails in two of five). The per-frame allocation check is also noisy (1 to 38 B/skier against 32). Not loosened. Real-game cost is lower (the benchmark's analytic height function is slower than `T.Hs`). Browser scene: draw calls unchanged.
+
+**Screenshots (real game, headless Chrome, software GL; `docs/skiresort/screenshots/m3.2/`):** `winter-eagle`, `winter-eagle-west`, `winter-forest`, `winter-east-bowl`, `winter-summit-shoulder`, `winter-panorama`, `winter-turn-left`, `winter-turn-right`, `winter-pole-plant`, `summer-skiing-shoulder`, `summer-skiing-panorama`, `gallery`, `gallery-civloop`. Inspected: eagle, summit shoulder, pole plant (skis rest on the snow, pole tip on the surface) and the civloop gallery frame (opens and renders); the other views were captured but not individually reviewed, the summer Shoulder view is poorly framed (shadowed ground), and a Ski Resort gallery-frame screenshot timed out under software rendering (gallery navigation is covered by the browser test instead).
+
+**Remaining limitations:** the benchmark above; skis ignore terrain-park features (kickers, boxes, rails); Summit Face and Couloir remain closed; snowboarders keep the M3.0 pose (M3.3); visual review not exhaustive; machine-dependent timings.
+
 ## Milestone 3.2 — skiing animation (CHECKPOINT commit for review; NOT approved, tests still failing, see below)
 Autonomous NPC skiing on the existing runs. Animation only: the simulation's movement, routes and queues are untouched in this milestone (the M3.1 queue changes are the only simulation changes since M3.0). New file `skiresort/sr-skianim.js` (DOM-free, allocation-free, render-only); `sr-anim.js` calls it for a skier on a run; `sr-chars.js` gained the terrain fit; `sr-npc.js` passes the terrain height function.
 * **Signals used (all from the simulation, none invented).** Heading rate `d(ag.yaw)/dt` (low-passed 0.28 s, normalised by 0.65 rad/s, smoothed again) -> turn direction and sharpness `t` in [-1, 1] and its rate `ds` (a turn is about to start or end); speed `ag.vel`; acceleration `d(ag.vel)/dt`; the M3.1 filtered ground normal. A skier needs nothing else: `latPh`, `lat`, `roll` of the movement code are not read.

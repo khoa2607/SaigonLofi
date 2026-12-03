@@ -36,6 +36,8 @@ const CIRC = {
   summit: { grade: 'black', lifts: ['gA', 'gB'], route: 'summit', alt: 105, pick: 'adv' },
   // the snowfields below the summit station, the only snow outside winter: down to the Park Chair top, then back down by the chair (offseason: not offered in winter, where 'panorama' covers it)
   upper: { grade: 'red', lifts: ['gA', 'gB'], segs: ['shoulder', 'panorama'], alt: 105, pick: 'mid', offseason: true, after: 'parkChair' } };   // segs: a descent that ends at a lift TOP (the chair takes the skier down), so it is not a named route (named routes end at lift bottoms)
+// skiers keep inside the groomed surface: their lateral offset never exceeds this fraction of the local groomed half width (the carved surface narrows and widens along a run)
+const SKI_EDGE = 0.78, SKI_PUSH = 12;   // a skier pushes off straight: the lateral weave builds up over the first SKI_PUSH metres of a run
 const RUN_SPEED = { green: 4.8, blue: 7.6, red: 9.6, black: 12, park: 6.8, tube: 6.2 };
 
 export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
@@ -61,16 +63,17 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   // anchor and direction are chosen once at start-up (deterministic, no random numbers) so that the whole line (and its two lanes) is clear of every
   // building footprint (plus a 2.2 m margin for walls and plinths) and of steep ground. The authored anchor is kept when it already satisfies that.
   const inBld = (x, z, m) => { for (const b of B.list) { const dx = x - b.x, dz = z - b.z, cc = Math.cos(b.face), ss = Math.sin(b.face), lx = dx * cc - dz * ss, lz = dx * ss + dz * cc; if (Math.abs(lx) < b.size.w / 2 + m && Math.abs(lz) < b.size.d / 2 + m) return true; } return false; };
-  const QNEED = 48;
-  const clearLen = (a, dx, dz) => { for (let d = 0; d < 60; d += 1) { const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < 0.9) return d; } return 60; };
+  let QNY = 0.9;      // flattest-ground requirement of the line being picked: queues at the bottom want 0.9 (about 25 deg), the rare top queue of a mountain station 0.8 (37 deg)
+  const QNEED = 52, QNEED_TOP = 18;     // metres of clear line: 48 bottom places x 1.05 m = 50.4 m; 16 top places = 16.8 m
+  const clearLen = (a, dx, dz) => { for (let d = 0; d < 60; d += 1) { const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < QNY) return d; } return 60; };
   NP.queueClearLen = clearLen; NP.inBuilding = inBld;
-  const pickQueue = (center, anchor, pref) => {
-    if (clearLen(anchor, pref.x, pref.z) >= QNEED) return { anchor, dir: pref };
+  const pickQueue = (center, anchor, pref, need = QNEED, ny = 0.9) => { QNY = ny;
+    if (clearLen(anchor, pref.x, pref.z) >= need) return { anchor, dir: pref };
     let best = null, bs = -1e9;
     for (const r of [7, 9, 11, 13, 16, 19]) for (let k = 0; k < 24; k++) { const an = k * TAU / 24, ux = Math.cos(an), uz = Math.sin(an), a = { x: center.x + ux * r, z: center.z + uz * r };
-      if (inBld(a.x, a.z, 2.2) || T.normalAt(a.x, a.z).y < 0.9) continue;
+      if (inBld(a.x, a.z, 2.2) || T.normalAt(a.x, a.z).y < QNY) continue;
       for (let j = 0; j < 36; j++) { const t = j * TAU / 36, dx = Math.sin(t), dz = Math.cos(t), away = dx * ux + dz * uz; if (away < 0.3) continue;       // the line leads away from the station
-        const sc = -r * 0.6 + away * 5 + (dx * pref.x + dz * pref.z) * 2 - Math.hypot(a.x - anchor.x, a.z - anchor.z) * 0.1; if (sc <= bs || clearLen(a, dx, dz) < QNEED) continue; bs = sc; best = { anchor: a, dir: { x: dx, z: dz } }; } }
+        const sc = -r * 0.6 + away * 5 + (dx * pref.x + dz * pref.z) * 2 - Math.hypot(a.x - anchor.x, a.z - anchor.z) * 0.1; if (sc <= bs || clearLen(a, dx, dz) < need) continue; bs = sc; best = { anchor: a, dir: { x: dx, z: dz } }; } }
     if (best) return best;
     // nothing is clear for the whole line (a steep mountain station): take the longest clear run
     let bl = clearLen(anchor, pref.x, pref.z); best = { anchor, dir: pref };
@@ -80,7 +83,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   };
   for (const id of Object.keys(stations)) { const s = stations[id], Lf = lifts[id]; s.back0 = s.back;
     const pb = pickQueue({ x: Lf.A[0], z: Lf.A[1] }, s.bottomQ, s.back0); s.bottomQ = pb.anchor; s.back = pb.dir;
-    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
+    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }, QNEED_TOP, 0.8); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
   const QC = pickQueue({ x: LI.carpet.A[0], z: LI.carpet.A[1] }, { x: LI.carpet.A[0] - LI.carpet.ux * 6, z: LI.carpet.A[1] - LI.carpet.uz * 6 }, { x: 0, z: 1 }), QBACK = QC.dir, QANCHOR = QC.anchor;
   const Q = {}; for (const id of Object.keys(lifts)) Q[id] = { bottom: [], top: [] }; NP.queues = Q;
   // staff
@@ -203,7 +206,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (st.t === 'walk') { finish(ag); return; }
     if (st.t === 'ride' && ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; const q = Q[st.lift][ag.rdir === 'down' ? 'top' : 'bottom']; if (q.length && q[q.length - 1].qlane === ag.qlane) ag.qlane ^= 1; q.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; return; }
     if (st.t === 'ride' && ag.stage === 3) { finish(ag); return; }
-    if (st.t === 'ski' || st.t === 'tube') { if (ag.stage === 0) { ag.stage = 1; ag.mode = st.t === 'ski' ? 'ski' : 'tube'; ag.pose = st.t === 'ski' ? (ag.gear === 'board' ? 'board' : 'ski') : 'tube'; ag.sd = 0; ag.actKey = st.act; } else finish(ag); return; }
+    if (st.t === 'ski' || st.t === 'tube') { if (ag.stage === 0) { ag.stage = 1; { const q0 = T.runs[st.run].path.at(2); ag.yaw = Math.atan2(q0.dx, q0.dz); }   /* push off down the line */ ag.mode = st.t === 'ski' ? 'ski' : 'tube'; ag.pose = st.t === 'ski' ? (ag.gear === 'board' ? 'board' : 'ski') : 'tube'; ag.sd = 0; ag.actKey = st.act; } else finish(ag); return; }
     if (st.t === 'bike') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'bike'; ag.pose = 'bike'; ag.sd = 0; } else finish(ag); return; }
     if (st.t === 'carpet') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; NP.carpetQ = NP.carpetQ || []; if (NP.carpetQ.length && NP.carpetQ[NP.carpetQ.length - 1].qlane === ag.qlane) ag.qlane ^= 1; NP.carpetQ.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; } else if (ag.stage === 3) finish(ag); return; }
     finish(ag);
@@ -214,7 +217,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     const target = g * (0.6 + 0.5 * ag.skill) * (ag.child ? 0.7 : 1) * (c.storm > 0.7 ? 0.8 : 1) * (1 - smooth(0.92, 1, near) * 0.9) * (snowAt(ag.x, ag.z, c) ? 1 : 0.35);
     ag.vel += (target - ag.vel) * (1 - Math.exp(-dt * 0.7)); ag.sd += ag.vel * dt; if (!tube && c.season !== 'winter' && ag.sd > 14 && !snowAt(ag.x, ag.z, c)) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; ag.steps.unshift(walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 14 }, { act: 'walk', dst: 'Mid Station' })); finish(ag); return; } if (ag.sd >= len - 3) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; finish(ag); return; }
     const q = r.path.at(ag.sd), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; const wob = tube ? 0.18 : (ag.gear === 'board' ? 0.34 : 0.27); ag.latPh += dt * ag.vel * (tube ? 0.12 : 0.17);
-    const inPark = !tube && r.grade === 'park' && T.park && T.park.active, tl = inPark ? T.park.lanes[ag.id % 2 ? 'jump' : 'jib'] + Math.sin(ag.latPh) * 0.25 : Math.sin(ag.latPh) * r.w * wob + (ag.id % 5 - 2) * r.w * 0.05; const px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-dt * 2.4));
+    const inPark = !tube && r.grade === 'park' && T.park && T.park.active, tl = inPark ? T.park.lanes[ag.id % 2 ? 'jump' : 'jib'] + Math.sin(ag.latPh) * 0.25 : (Math.sin(ag.latPh) * r.w * wob + (ag.id % 5 - 2) * r.w * 0.05) * (r.hw ? Math.min(1, (r.edge || SKI_EDGE) * r.hw(ag.sd) / (r.w * (wob + 0.1))) : 1) * Math.min(1, ag.sd / SKI_PUSH); const px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-dt * 2.4));
     ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; place(ag); if (inPark) ag.y = T.park.groundY(ag.x, ag.z); heading(ag, ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz, dt, 6); const turn = Math.cos(ag.latPh) * 0.17 * ag.vel * 0.1; ag.roll += (turn * 2.2 - ag.roll) * (1 - Math.exp(-dt * 5)); ag.spd = ag.vel;
     if (!tube && ag.vel > 8 && rnd() < dt * 0.0016 * (1.4 - ag.skill)) { ag.mode = 'fall'; ag.fall = 2.6; ag.pose = 'fall'; ag.actKey = 'fall'; }
     if (tube) ag.spin = (ag.spin || 0) + dt * 0.5 * Math.sin(ag.latPh * 0.7);
