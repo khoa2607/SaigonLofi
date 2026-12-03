@@ -248,7 +248,10 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       if (ag.stage !== 3 && !ag.mnt) { const r = Math.hypot(lx, tt), R = t.R + 0.45; if (r < R && r > 1e-4) { lx *= R / r; tt *= R / r; ch = true; } }
       if (ch) { ag.x = t.cx + lx * t.d.z + tt * t.d.x; ag.z = t.cz - lx * t.d.x + tt * t.d.z; } } };
   // a run that starts at a lift's top terminal begins beyond the bullwheel circle (skiers never start under the swinging seats)
-  const runOff = r => { const q = r.path.at(0); for (const t of TERMS) if (Math.hypot(q.x - t.cx, q.z - t.cz) < t.R + 5) return 2 + Math.round(t.R + 4); return 2; };
+  const runOff = r => { const q = r.path.at(0); let off = 2; for (const t of TERMS) if (Math.hypot(q.x - t.cx, q.z - t.cz) < t.R + 5) off = 2 + Math.round(t.R + 4);
+    for (let k = 0; k < 8 && inColumn(r.path.at(off)); k++) off += 1.5;      // the start point never lies within reach of a column or booth (walkers there would be pushed back from it)
+    return off; };
+  const inColumn = q => { for (const t of TERMS) { const dx = q.x - t.cx, dz = q.z - t.cz; if (dx * dx + dz * dz > 400) continue; const lx = dx * t.d.z - dz * t.d.x, tt = dx * t.d.x + dz * t.d.z; for (const sd of t.solids) if ((sd.n === 'column' || sd.n === 'booth') && lx > sd.x0 - 0.8 && lx < sd.x1 + 0.8 && tt > sd.t0 - 0.8 && tt < sd.t1 + 0.8) return true; } return false; };
   // a navigation node that sits under a bullwheel (the mid station's walking-graph node) can never be reached once walkers are pushed out of the wheel: such interior waypoints are dropped
   const inWheel = (x, z) => { for (const t of TERMS) if (Math.hypot(x - t.cx, z - t.cz) < t.R + 0.45) return true; return false; };
   const wp = (ag, pts) => { if (pts.length > 1) pts = pts.filter((q, i) => i === pts.length - 1 || !inWheel(Array.isArray(q) ? q[0] : q.x, Array.isArray(q) ? q[1] : q.z)); ag.route = detour(ag, pts); ag.rp = 0; ag.mode = 'walk'; place(ag); };
@@ -444,7 +447,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     for (const k of Object.keys(M)) { M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   };
   // walkers close to a terminal never stand on one another (M3.7): people within 0.7 m are eased apart (family and friends who walk together are left alone)
-  NP.pushOut = pushOut; NP.TERMS = TERMS;
+
   const sepList = [];
   const separate = () => { sepList.length = 0; for (const ag of NP.agents) { if (ag.hid || ag.mode !== 'walk' || ag.mnt) continue; for (const t of TERMS) { const dx = ag.x - t.cx, dz = ag.z - t.cz; if (dx * dx + dz * dz < 400) { pushOut(ag); place(ag); sepList.push(ag); break; } } }
     for (let i = 0; i < sepList.length; i++) for (let j = i + 1; j < sepList.length; j++) { const a = sepList[i], b = sepList[j]; if (a.kid === b || b.kid === a || a.parent === b || b.parent === a || a.role === 'friend' || b.role === 'friend') continue;

@@ -126,8 +126,8 @@ export function buildBuildings(T, scene, rnd = mulberry32(777)) {
   const toward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   const faceP = (x, z) => toward(x, z, plaza.x, plaza.z);
   // the plaza ring: two hotels, the cafe, the lodge restaurant, the chapel
-  put(hotel(rnd), (globalThis.__HOTEL || [-44, 66])[0], (globalThis.__HOTEL || [-44, 66])[1], faceP(...(globalThis.__HOTEL || [-44, 66])) + 0, 'Hotel Edelweiss', { role: 'hotel' });
-  put(hotel(rnd), (globalThis.__ALP || [36, 62])[0], (globalThis.__ALP || [36, 62])[1], faceP(...(globalThis.__ALP || [36, 62])), 'Hotel Alpenglow', { role: 'hotel' });
+  put(hotel(rnd), -44, 66, faceP(-44, 66), 'Hotel Edelweiss', { role: 'hotel' });
+  put(hotel(rnd), 36, 62, faceP(36, 62), 'Hotel Alpenglow', { role: 'hotel' });
   put(cafe(rnd, 'cafe', false), -12, 92, faceP(-12, 92), 'Café Schneeflocke', { role: 'cafe' });
   put(cafe(rnd, 'lodge', true), 17, 94, faceP(17, 94), 'Bergstube Lodge', { role: 'restaurant' });
   put(chapel(rnd), 54, 98, toward(54, 98, 20, 80), 'Bergkapelle', { role: 'chapel' });
