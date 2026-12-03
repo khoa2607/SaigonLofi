@@ -2,8 +2,9 @@
 // (walls, roofs, roof snow, glowing windows, glass), so the whole village costs five draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { mulberry32, hash2, clamp, lerp, TAU } from './sr-util.js';
+import { mulberry32, hash2, clamp, lerp, smooth as smoothS, TAU } from './sr-util.js';
 import { LAYOUT } from './sr-terrain.js';
+import { STATION_Y } from './sr-lifts.js';
 
 const col = h => new THREE.Color(h);
 function paint(g, c, jit = 0, seed = 1) { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = col(c); for (let i = 0; i < n; i += 3) { const j = 1 + (hash2(i, seed, 5) - 0.5) * jit; for (let k = 0; k < 3 && i + k < n; k++) { a[(i + k) * 3] = cc.r * j; a[(i + k) * 3 + 1] = cc.g * j; a[(i + k) * 3 + 2] = cc.b * j; } } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
@@ -125,8 +126,8 @@ export function buildBuildings(T, scene, rnd = mulberry32(777)) {
   const toward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   const faceP = (x, z) => toward(x, z, plaza.x, plaza.z);
   // the plaza ring: two hotels, the cafe, the lodge restaurant, the chapel
-  put(hotel(rnd), -44, 66, faceP(-44, 66) + 0, 'Hotel Edelweiss', { role: 'hotel' });
-  put(hotel(rnd), 38, 58, faceP(38, 58), 'Hotel Alpenglow', { role: 'hotel' });
+  put(hotel(rnd), (globalThis.__HOTEL || [-44, 66])[0], (globalThis.__HOTEL || [-44, 66])[1], faceP(...(globalThis.__HOTEL || [-44, 66])) + 0, 'Hotel Edelweiss', { role: 'hotel' });
+  put(hotel(rnd), (globalThis.__ALP || [36, 62])[0], (globalThis.__ALP || [36, 62])[1], faceP(...(globalThis.__ALP || [36, 62])), 'Hotel Alpenglow', { role: 'hotel' });
   put(cafe(rnd, 'cafe', false), -12, 92, faceP(-12, 92), 'Café Schneeflocke', { role: 'cafe' });
   put(cafe(rnd, 'lodge', true), 17, 94, faceP(17, 94), 'Bergstube Lodge', { role: 'restaurant' });
   put(chapel(rnd), 54, 98, toward(54, 98, 20, 80), 'Bergkapelle', { role: 'chapel' });
@@ -139,17 +140,70 @@ export function buildBuildings(T, scene, rnd = mulberry32(777)) {
       // a chalet on a footprint that spans more than 2.4 m of height moves to the nearest spot (a few metres, no random numbers) where it spans less and nothing else is in the way
       const lines = [[Lo.gondola.bottom, Lo.gondola.mid], [Lo.gondola.mid, Lo.gondola.top], ...Object.values(Lo.chairs).map(c => [c.bottom, c.top]), [Lo.carpet.bottom, Lo.carpet.top]];
       const segD = (px, pz, A, Bq) => { const dx = Bq[0] - A[0], dz = Bq[1] - A[1], t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (pz - A[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(px - A[0] - dx * t, pz - A[1] - dz * t); };
+      // the queue corridor behind every lift bottom (48 m straight back from the line start) stays free of chalets
+      const qLanes = [[Lo.gondola.bottom, Lo.gondola.mid], ...Object.values(Lo.chairs).map(c => [c.bottom, c.top])].map(([a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [[a[0], a[1]], [a[0] - dx / l * 48, a[1] - dz / l * 48]]; });
       const pst = T.pistes && T.pistes.pst ? T.pistes.pst.mask : null, c0 = Math.cos(face), s0 = Math.sin(face);
       const free = (px, pz) => { for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const lx = (i / 6 - 0.5) * (k.size.w + 3), lz = (j / 6 - 0.5) * (k.size.d + 3), X = px + lx * c0 + lz * s0, Z = pz - lx * s0 + lz * c0, id = T.idx(Math.round((X - T.X0) / T.STEP), Math.round((Z - T.Z0) / T.STEP)); if (T.M.run[id] > 0.2 || (pst && pst[id] > 0.2)) return false; if (lines.some(([A, Bq]) => segD(X, Z, A, Bq) < 6)) return false; }
-        return B.list.every(b => Math.hypot(b.x - px, b.z - pz) > (b.size.w + 12) * 0.62 * 0.8 && satSep({ x: px, z: pz, face, w: k.size.w + 3, d: k.size.d + 3 }, { x: b.x, z: b.z, face: b.face, w: b.size.w + 3, d: b.size.d + 3 })) && T.riverPath.nearest(px, pz).d >= 14 && Math.hypot(px - Lo.lake.x, pz - Lo.lake.z) >= 52 && Math.hypot(px - plaza.x, pz - plaza.z) >= 30 && T.Hs(px, pz) >= 3.5 && (Lo.viewpoints || []).every(v => Math.hypot(px - v.x, pz - v.z) >= 12 + Math.max(k.size.w, k.size.d) / 2); };
+        return B.list.every(b => Math.hypot(b.x - px, b.z - pz) > (b.size.w + 12) * 0.62 * 0.8 && satSep({ x: px, z: pz, face, w: k.size.w + 3, d: k.size.d + 3 }, { x: b.x, z: b.z, face: b.face, w: b.size.w + 3, d: b.size.d + 3 })) && T.riverPath.nearest(px, pz).d >= 14 && Math.hypot(px - Lo.lake.x, pz - Lo.lake.z) >= 52 && Math.hypot(px - plaza.x, pz - plaza.z) >= 30 && T.Hs(px, pz) >= 3.5 && (Lo.viewpoints || []).every(v => Math.hypot(px - v.x, pz - v.z) >= 12 + Math.max(k.size.w, k.size.d) / 2) && qLanes.every(([A, Bq]) => segD(px, pz, A, Bq) >= 8 + Math.max(k.size.w, k.size.d) / 2); };
       let best = free(x, z) ? [x, z] : null, br = best ? footStats(x, z, face, k.size.w, k.size.d).range : 1e9;
       if (!best || br > 2.4) for (const r of [2.5, 5, 7.5, 10, 14, 19, 25]) { for (let a = 0; a < 12; a++) { const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r; if (!free(px, pz)) continue; const fr = footStats(px, pz, face, k.size.w, k.size.d).range; if (fr < br - 0.3) { br = fr; best = [px, pz]; } } if (best && br <= 1.6) break; }
       if (!best || br > 5.5) continue;      // nowhere clear of pistes, lifts and neighbours within 14 m: this chalet is not built (no random numbers are spent either way)
       x = best[0]; z = best[1];
       put(k, x, z, face, 'Chalet', { role: 'home' }); } }
   // stations
-  const g = Lo.gondola; for (const [id, p, big] of [['bottom', g.bottom, true], ['mid', g.mid, true], ['top', g.top, true]]) { const face = id === 'bottom' ? toward(p[0], p[1], 0, 76) : id === 'top' ? Math.PI : toward(p[0], p[1], g.top[0], g.top[1]) + Math.PI; B.extras['gondola_' + id] = put(station(id === 'top' ? 'summit' : 'gondola', big), p[0], p[1], face, 'Gondola ' + id, { role: 'station' }); }
-  for (const [id, c] of Object.entries(Lo.chairs)) for (const e of ['bottom', 'top']) put(station('chair', false), c[e][0], c[e][1], toward(c[e][0], c[e][1], ...(e === 'bottom' ? c.top : c.bottom)) + Math.PI, c.name + ' ' + e, { role: 'station' });
+  // ---- lift terminals (M3.7): open-air stations. A covered mechanical canopy on timber columns that stand outside the chair and cable envelope, a horizontal bullwheel on a drive pedestal under the cable,
+  // a motor housing, a snow-covered boarding deck carried on piers, orange safety rails, an operator booth and a funnel of queue rails that narrows to the loading line. Each terminal has its own frame:
+  // local z runs from the end of the line into the line (d), x = (d.z, -d.x), the queue lanes and the loading line lie at x < 0 and the unloading side at x > 0 (the same at every terminal).
+  B.terms = {}; B.decks = [];
+  const tcols = { rail: 0xd2483a, steel: 0x66788a, dark: 0x2f3a46, wood: 0x6a4a32, conc: 0x8f8a82, roof: 0x4c5662, lamp: 0xfff0c0 };
+  const terminal = (id, end, P, Q, type) => {
+    const dx = Q[0] - P[0], dz = Q[1] - P[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, face = Math.atan2(ux, uz), c = Math.cos(face), s = Math.sin(face), R = type === 'gondola' ? 1.9 : 1.7,
+      cx = P[0] + ux * R, cz = P[1] + uz * R, deckY = T.Hs(P[0], P[1]) + 0.4, cab = STATION_Y[type] - 0.4, W = (lx, t) => ({ x: cx + lx * c + t * s, z: cz - lx * s + t * c }),
+      gl = (lx, t) => { const p = W(lx, t); return T.Hs(p.x, p.z) - deckY; }, HW = 7.2, T0 = -3.8, T1 = type === 'gondola' ? 16 : 14, k = new Kit();
+    const slab = (cls, w, h, d, x, y, z, col, jit = 0.05) => k.box(cls, w, h, d, x, y, z, col, jit);
+    // deck: concrete slab, packed snow on top, piers down to the ground
+    slab('wall', HW * 2, 0.4, T1 - T0, 0, -0.4, (T0 + T1) / 2, tcols.conc, 0.08); slab('snow', HW * 2 - 0.4, 0.1, T1 - T0 - 0.4, 0, 0, (T0 + T1) / 2, 0xf1f6f9, 0.03);
+    for (let t = T0 + 0.7; t <= T1; t += 3.5) for (const x of [-HW + 0.6, 0, HW - 0.6]) { let lo = 1e9; for (const dx2 of [-0.4, 0.4]) for (const dt of [-0.4, 0.4]) lo = Math.min(lo, gl(x + dx2, t + dt)); const bot = lo - 0.35; if (-0.4 - bot > 0.15) slab('wall', 0.8, -0.4 - bot, 0.8, x, bot, t, 0x7c7a74, 0.1); }
+    // the ramp up to the deck from the approach (three low steps)
+    for (let i = 0; i < 3; i++) slab('wall', HW * 2, 0.1 * (i + 1) + 0.2, 1.0, 0, -0.6, T0 - 0.5 - (2 - i) * 1.0, tcols.conc, 0.08);
+    // the bullwheel hangs from the canopy on a drive shaft (nothing stands in the circle the chair seats sweep round), the motor and gearbox sit on the roof
+    const WR = R - 0.35; k.add('deco', new THREE.CylinderGeometry(WR, WR, 0.3, 20).translate(0, cab - 0.28, 0), tcols.dark, 0.04); k.add('deco', new THREE.CylinderGeometry(1.1, 1.1, 0.1, 20).translate(0, cab - 0.06, 0), tcols.steel, 0.04);
+    for (let i = 0; i < 3; i++) { const g = new THREE.BoxGeometry(2 * WR - 0.1, 0.08, 0.16).translate(0, cab - 0.06, 0); g.rotateY(i * Math.PI / 3); k.add('deco', g, 0xc8503c, 0.04); }
+    k.add('deco', new THREE.CylinderGeometry(0.28, 0.28, 1.5, 8).translate(0, cab + 0.2 + 0.6, 0), tcols.steel, 0.05);
+    // canopy: steel-blue roof slab with a thick snow cap and timber fascia, on five timber columns outside the carrier envelope
+    const roofY = cab + 1.15, ct0 = -4.2, ct1 = 7.8;
+    slab('roof', HW * 2 - 0.4, 0.34, ct1 - ct0, 0, roofY, (ct0 + ct1) / 2, tcols.roof, 0.05); slab('snow', HW * 2 - 0.9, 0.26, ct1 - ct0 - 0.6, 0, roofY + 0.34, (ct0 + ct1) / 2, 0xf6fafc, 0.03);
+    slab('deco', HW * 2, 0.3, 0.3, 0, roofY - 0.04, ct0, tcols.wood, 0.05); slab('deco', HW * 2, 0.3, 0.3, 0, roofY - 0.04, ct1, tcols.wood, 0.05); for (const x of [-1, 1]) slab('deco', 0.3, 0.3, ct1 - ct0, x * (HW - 0.3), roofY - 0.04, (ct0 + ct1) / 2, tcols.wood, 0.05);
+    slab('wall', 2.6, 1.3, 2.4, 0, roofY + 0.6, 0.0, 0xb8472f, 0.06); slab('deco', 2.9, 0.2, 2.7, 0, roofY + 1.9, 0.0, tcols.dark, 0.03); slab('snow', 2.6, 0.14, 2.3, 0, roofY + 2.1, 0.0, 0xf6fafc, 0.03); slab('deco', 0.5, 0.9, 0.5, 0.7, roofY + 2.1, -0.6, tcols.steel, 0.05);
+    for (const x of [-1, 1]) for (const t of [-3.2, 1.2, 6.0]) { if (x < 0 && t < 0) continue;      // no column where the queue lines run in (they may enter at an angle): the canopy cantilevers over the queue side
+      slab('deco', 0.5, roofY - 0.04, 0.5, x * (HW - 0.6), 0, t, tcols.wood, 0.05); slab('wall', 0.8, 0.3, 0.8, x * (HW - 0.6), 0, t, tcols.conc, 0.05); }
+    for (const t of [-2.6, 5.4]) for (const x of [-4.2, 4.2]) slab('deco', 0.34, 0.16, 0.34, x, roofY - 0.2, t, tcols.lamp, 0);
+    // operator booth with two lit windows facing the loading line
+    slab('wall', 1.6, 2.3, 1.7, -4.7, 0, 4.4, 0xdfd2b8, 0.05); slab('deco', 1.9, 0.2, 2.0, -4.7, 2.3, 4.4, tcols.dark, 0.03); k.windowAt(-3.88, 1.45, 4.4, 'r', 1.0, 0.9); k.windowAt(-4.7, 1.45, 5.3, 1, 0.9, 0.9);
+    // safety rails along the deck edges, and the queue funnel: lanes spread 0.95 m apart (0.52 at the head) around x = -3.2, rails 0.65 m beyond the outer lane
+    const post = (x, t, h = 1.05) => { const base = Math.max(-0.4, gl(x, t)), top = Math.max(base + h, 0.9); slab('deco', 0.1, top - base + 0.4, 0.1, x, base - 0.4, t, tcols.dark, 0.03); return top; };
+    const rail = (x0, t0, x1, t1, y) => { const L = Math.hypot(x1 - x0, t1 - t0); if (L < 0.01) return; const g = new THREE.BoxGeometry(0.07, 0.08, L + 0.05); g.rotateY(Math.atan2(x1 - x0, t1 - t0)); g.translate((x0 + x1) / 2, y, (t0 + t1) / 2); k.add('deco', g, tcols.rail, 0.03); };
+    for (const x of [-HW + 0.12, HW - 0.12]) { let prev = null; for (let t = T0; t <= T1 + 0.01; t += 2.0) { const top = post(x, t, 1.0); rail(x, t, x, Math.min(T1, t + 2.0), Math.max(0.2, top) - 0.1); rail(x, t, x, Math.min(T1, t + 2.0), 0.5); } }
+    const fl = i => 0.95 + 0.15 * smoothS(0, 6, i), half = t => fl(Math.max(0, (0.3 - t) / 1.05)) + 0.45, QX = -3.9;
+    for (const sd of [-1, 1]) { let prev = null; for (let t = 0.9; t >= -22.4; t -= 2.1) { const x = QX + sd * half(t), y = Math.max(0.1, gl(x, t)); const top = post(x, t, 1.0); if (prev) { rail(prev.x, prev.t, x, t, prev.top - 0.12); rail(prev.x, prev.t, x, t, 0.5 + Math.max(0, prev.base)); } prev = { x, t, top, base: Math.max(0, gl(x, t)) }; } }
+    // the controlled boarding line: two swing arms on posts at the head of the queue, and a yellow loading mark where the chairs come to the platform
+    for (const sd of [-1, 1]) { const x = QX + sd * 0.95; post(x, 0.9, 1.1); rail(x, 0.9, x - sd * 0.38, 0.9, 0.98); }
+    slab('deco', 1.5, 0.03, 1.2, -1.7, 0.02, 2.8, 0xf2c230, 0); slab('deco', 0.14, 0.03, 4.2, -2.9, 0.02, 2.4, 0xf2c230, 0);
+    // the solid parts (terminal frame: x lateral, y above the deck, t along the line) that the carriers must never touch; the test sweeps every carrier through them
+    const solids = [{ n: 'canopy', x0: -(HW - 0.2), x1: HW - 0.2, y0: roofY - 0.2, y1: roofY + 0.6, t0: ct0, t1: ct1 }, { n: 'shaft', x0: -0.3, x1: 0.3, y0: cab + 0.2, y1: roofY, t0: -0.3, t1: 0.3 }, { n: 'wheel', x0: -WR, x1: WR, y0: cab - 0.45, y1: cab - 0.1, t0: -WR, t1: WR },
+      { n: 'booth', x0: -5.6, x1: -3.8, y0: 0, y1: 2.6, t0: 3.5, t1: 5.3 }];
+    for (const x of [-1, 1]) for (const t of [-3.2, 1.2, 6.0]) if (!(x < 0 && t < 0)) solids.push({ n: 'column', x0: x * (HW - 0.6) - 0.3, x1: x * (HW - 0.6) + 0.3, y0: 0, y1: roofY, t0: t - 0.3, t1: t + 0.3 });
+    k.size = { w: 3.4, d: 3.4, h: cab + 1.6 }; k.kind = 'station';
+    const y = deckY; k.bake(cx, y, cz, face, out);
+    const rec = { kind: 'station', x: cx, z: cz, y, face, name: (id) + ' ' + end, size: { w: 1.4, d: 2.2, h: cab + 1.6 }, role: 'station', terminal: true, footDepth: 0.4 };
+    rec.door = W(-3.9, 7.5); rec.lamps = [[-4.2, -2.6], [4.2, -2.6], [-4.2, 5.4], [4.2, 5.4]].map(([lx, t]) => { const p = W(lx, t); return { x: p.x, y: y + roofY - 0.2, z: p.z }; });
+    rec.term = { id, end, W, solids, roofY, deckY, R, HW, T0, T1, cab, d: { x: ux, z: uz }, cx, cz, head: W(-3.9, 0.3), load: W(-1.7, 2.8), operator: W(-3.9, 3.0), unload: [W(1.7, 1.3), W(3.4, -0.9), W(3.6, -4.6)], exitPt: (id === 'gA' && end === 'top') || (id === 'gB' && end === 'bottom') ? W(HW + 3.5, 3.0) : W(5.0, -11), face };      // the mid station's two terminals stand end to end: their exits lead out sideways, not into the other terminal
+
+    rec.term.rec = rec; B.list.push(rec); B.terms[id + ':' + end] = rec.term; B.decks.push({ x: cx, z: cz, face, y, hw: HW, t0: T0, t1: T1, ramp: 3.0 });
+    return rec; };
+  B.groundAt = (x, z) => { let y = T.Hs(x, z); for (const d of B.decks) { const dx = x - d.x, dz = z - d.z, c = Math.cos(d.face), s = Math.sin(d.face), lx = dx * c - dz * s, lt = dx * s + dz * c; if (Math.abs(lx) > d.hw) continue; if (lt >= d.t0 && lt <= d.t1) y = Math.max(y, d.y); else if (lt < d.t0 && lt > d.t0 - d.ramp) y = Math.max(y, Math.min(d.y, y + (d.y - y) * (lt - d.t0 + d.ramp) / d.ramp)); } return y; };
+  { const g = Lo.gondola; for (const [id, end, P, Q, type] of [['gA', 'bottom', g.bottom, g.mid, 'gondola'], ['gA', 'top', g.mid, g.bottom, 'gondola'], ['gB', 'bottom', g.mid, g.top, 'gondola'], ['gB', 'top', g.top, g.mid, 'gondola']]) terminal(id, end, P, Q, type);
+    for (const [id, c] of Object.entries(Lo.chairs)) { terminal(id + 'Chair', 'bottom', c.bottom, c.top, 'chair'); terminal(id + 'Chair', 'top', c.top, c.bottom, 'chair'); } }
   // the summit restaurant: a big glazed lodge on the rim of the peak, looking down the valley
   { const q = Lo.summitLodge; B.extras.summit = put(cafe(rnd, 'summit', true), q.x, q.z, toward(q.x, q.z, 0, -60), 'Gipfel Restaurant', { role: 'restaurant' }); }     // on the east ridge, on a levelled terrace, facing the valley (M3.7: its old site straddled the Summit Shoulder piste and hung over a 26 m drop)
   // merged static meshes

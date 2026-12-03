@@ -31,18 +31,17 @@ export const LAYOUT = {
   carpet: { bottom: [64, 30], top: [67, -16] },
   paths: {
     main: [[0, 150], [0, 118], [2, 96], [0, 76]],
-    gondolaWalk: [[0, 76], [-14, 64], [-30, 50], [-40, 40]],
+    gondolaWalk: [[0, 76], [-14, 64], [-30, 54], [-46, 48]],                 // M3.7: ends beside the open gondola terminal (it used to end on the cable turn-around)
     east: [[0, 76], [20, 80], [44, 86], [60, 100]],
     west: [[0, 76], [-24, 82], [-48, 90], [-62, 106]],
     lakeTrail: [[0, 130], [30, 132], [64, 126], [96, 118]],
     bridge: [[58, 40], [80, 38], [96, 36], [112, 36]],
     hike: [[0, 76], [-8, 56], [18, 30], [44, 20], [58, 40], [84, 40]],
-    viewW: [[-40, 40], [-70, 20], [-100, -6], [-112, -22]],
+    viewW: [[-46, 48], [-70, 20], [-100, -6], [-112, -22]],
     forest: [[-62, 106], [-92, 112], [-120, 96], [-136, 70], [-120, 40]],
     summitWalk: [[6, -150], [12, -156], [14, -160]],
     ridgeWalk: [[6, -150], [24, -152], [44, -150], [60, -148]],
-    ridgeWalk: [[6, -150], [24, -152], [44, -150], [60, -148]],
-    meadowWalk: [[-40, 40], [-50, 46], [-58, 52], [-64, 56]],            // gondola base -> Meadow Chair (beginner slope)
+    meadowWalk: [[-46, 48], [-52, 50], [-58, 52], [-59, 53]],            // gondola base -> Meadow Chair (beginner slope)
     parkWalk: [[0, 60], [14, 52], [24, 46], [30, 30], [34, 18]],         // plaza -> ski school -> Park Chair
   },
   bike: [[-24, -46], [6, -36], [32, -22], [24, 0], [10, 20], [26, 46], [14, 66]],
@@ -147,7 +146,8 @@ function carveGullies(H) {
 
 export function padList() {
   const L = LAYOUT, g = L.gondola, P = [{ x: g.bottom[0], z: g.bottom[1], r: 11 }, { x: g.mid[0], z: g.mid[1], r: 11 }, { x: g.top[0], z: g.top[1], r: 12, dy: -1 }];
-  for (const c of Object.values(L.chairs)) P.push({ x: c.bottom[0], z: c.bottom[1], r: 7 }, { x: c.top[0], z: c.top[1], r: 7 });
+  for (const c of Object.values(L.chairs)) P.push({ x: c.bottom[0], z: c.bottom[1], r: 12 }, { x: c.top[0], z: c.top[1], r: 9 });      // M3.7: the open terminals need a levelled approach plaza
+  { const c = L.chairs.park, dx = c.top[0] - c.bottom[0], dz = c.top[1] - c.bottom[1], l = Math.hypot(dx, dz); P.push({ x: c.bottom[0] - dx / l * 16, z: c.bottom[1] - dz / l * 16, r: 18 }); }      // the park chair's queue approach (16 m back) needs level ground too
   P.push({ x: L.summitLodge.x, z: L.summitLodge.z, r: 14 });                                  // the summit lodge stands on a levelled terrace on the east ridge (M3.7)
   P.push({ x: L.carpet.bottom[0], z: L.carpet.bottom[1], r: 8 }, { x: L.carpet.top[0], z: L.carpet.top[1], r: 6 }, { x: L.camp.x, z: L.camp.z, r: 9 });
   for (const p of L.picnic) P.push({ x: p.x, z: p.z, r: 6 }); for (const v of L.viewpoints) P.push({ x: v.x, z: v.z, r: 5 }); return P;
@@ -334,8 +334,8 @@ export function waterY() { return WATER_Y; }
 export function terrainMaterial(opts = {}) {
   // M3.4 night lighting: uLightMap = a baked map of light pools (R: village lamps and doors, G: night-skiing floodlights, B: lift stations) over the rectangle uLightRect (x0, z0, 1/width, 1/depth);
   // uLvl = how bright each channel is right now (the schedule of sr-lights.js). No dynamic lights: the pools are added to the snow's own shading.
-  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 }, uPiste: { value: 1 }, uLightMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLightRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uLvl: { value: new THREE.Vector3() }, uWet: { value: 0 } };      // uWet (M3.5): how wet the ground is (rain, spring melt)   // uPiste: how groomed the pistes look (season)
-  U.uLightMap.value.needsUpdate = true;
+  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 }, uPiste: { value: 1 }, uLightMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLightRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uLvl: { value: new THREE.Vector3() }, uWet: { value: 0 }, uTrailMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLvlT: { value: 0 } };      // uTrailMap / uLvlT (M3.7): the coloured night-trail light map (RGB = colour x strength) and how bright it is now      // uWet (M3.5): how wet the ground is (rain, spring melt)   // uPiste: how groomed the pistes look (season)
+  U.uLightMap.value.needsUpdate = true; U.uTrailMap.value.needsUpdate = true;
   const { facets, ...mo } = opts, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
@@ -345,7 +345,7 @@ export function terrainMaterial(opts = {}) {
   { float sw = smoothstep(0.42, 0.7, min(color.r, min(color.g, color.b))); objectNormal = normalize(mix(objectNormal, fnormal, facet * (1.0 - 0.9 * sw))); }
 #endif`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef SR_FACETS\nvPst = pst;\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark; uniform float uPiste; uniform sampler2D uLightMap; uniform vec4 uLightRect; uniform vec3 uLvl; uniform float uWet;\n#ifdef SR_FACETS\nvarying vec4 vPst;\n#endif\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark; uniform float uPiste; uniform sampler2D uLightMap; uniform vec4 uLightRect; uniform vec3 uLvl; uniform float uWet; uniform sampler2D uTrailMap; uniform float uLvlT;\n#ifdef SR_FACETS\nvarying vec4 vPst;\n#endif\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
   float srPiste = 0.0; vec3 srTint = vec3(1.0);
 #ifdef SR_FACETS
@@ -376,6 +376,9 @@ export function terrainMaterial(opts = {}) {
     if (uLvl.x + uLvl.y + uLvl.z > 0.001) { vec3 lm = texture2D(uLightMap, (vWP.xz - uLightRect.xy) * uLightRect.zw).rgb; vec3 lc = lm.r * uLvl.x * vec3(1.0, 0.66, 0.32) + lm.g * uLvl.y * vec3(0.74, 0.86, 1.0) + lm.b * uLvl.z * vec3(1.0, 0.72, 0.38);
       float srUp = clamp(inverseTransformDirection(normal, viewMatrix).y, 0.0, 1.0);      // a pool of light lies on the ground: cliffs and steep rock do not catch it
       reflectedLight.indirectDiffuse += diffuseColor.rgb * lc * (0.2 + 0.8 * snowW) * srUp * srUp * 0.95; }
+    if (uLvlT > 0.001) { vec3 tm = texture2D(uTrailMap, (vWP.xz - uLightRect.xy) * uLightRect.zw).rgb;      // coloured night trails (M3.7): electric light that follows the piste, strongest on snow
+      float tUp = clamp(inverseTransformDirection(normal, viewMatrix).y, 0.0, 1.0);
+      reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.75 + 0.25) * tm * uLvlT * (0.25 + 0.75 * snowW) * tUp * tUp * 0.7; }
     float direct = dot(reflectedLight.directDiffuse, vec3(0.333)) / max(0.05, dot(diffuseColor.rgb, vec3(0.333)));
     vec3 cell = floor(vWP * 3.0); vec3 vd = normalize(cameraPosition - vWP);
     float tw = srH(cell + floor(vd * 9.0));

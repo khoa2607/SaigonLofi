@@ -63,38 +63,38 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const mk = (role, o = {}) => { const i = NP.agents.length, g = { id: i, role, gear: o.gear || 'none', name: NAMES[(i * 7 + (o.nm || 0)) % NAMES.length] + ' ' + String.fromCharCode(65 + ((i * 11) % 26)) + '.', x: 0, y: 0, z: 0, yaw: rnd() * TAU, scale: (o.child ? 0.72 : 0.94 + rnd() * 0.12), child: !!o.child, parent: o.parent || null, mode: 'inside', pose: 'stand', phase: rnd() * 10, spd: 0, steps: [], step: null, ring: 0, vis: false, hid: true, wsp: o.child ? 1.0 : 1.15 + rnd() * 0.35, th: i / N, skill: rnd(), c: { jack: JACK[(rnd() * JACK.length) | 0], pants: PANTS[(rnd() * PANTS.length) | 0], hat: HAT[(rnd() * HAT.length) | 0], skin: SKIN[(rnd() * SKIN.length) | 0] }, seat: 0, label: 'tourist', actKey: 'inside', dst: '', ride: null, lean: 0, roll: 0, fall: 0, t: 0, route: null, rp: 0, hasPack: rnd() < 0.35, inBld: null, ctrl: false, post: o.post || null, noct: !!o.noct, gearOn: {} };
     Object.assign(g, o); NP.agents.push(g); NP.byId[i] = g; return g; };
   const hotels = B.list.filter(b => b.role === 'hotel'), cafes = B.list.filter(b => b.seats), shops = B.list.filter(b => b.role === 'shop'), homes = B.list.filter(b => b.role === 'home'), chapel = B.list.find(b => b.role === 'chapel');
-  const stations = {}; for (const [id, Lf] of Object.entries(lifts)) { const ux = Lf.ux, uz = Lf.uz; stations[id] = { bottomQ: { x: Lf.A[0] - ux * 11, z: Lf.A[1] - uz * 11 }, exit: { x: Lf.B[0] + ux * 11 - Lf.nx * 5, z: Lf.B[1] + uz * 11 - Lf.nz * 5 }, topQ: { x: Lf.B[0] + ux * 11 + Lf.nx * 5, z: Lf.B[1] + uz * 11 + Lf.nz * 5 }, bottomExit: { x: Lf.A[0] - ux * 11 + Lf.nx * 5, z: Lf.A[1] - uz * 11 + Lf.nz * 5 }, back: { x: -ux, z: -uz } }; }
+  // lift stations (M3.7): the anchors come from the open-air terminals (sr-buildings.js): the queue head and the loading point beside the up line, the unloading path round the machinery and the exit
+  const stations = {}; for (const [id, Lf] of Object.entries(lifts)) { const ux = Lf.ux, uz = Lf.uz, tb = B.terms[id + ':bottom'], tt = B.terms[id + ':top'];
+    stations[id] = { bottomQ: { x: tb.head.x, z: tb.head.z }, topQ: { x: tt.head.x, z: tt.head.z }, exit: { x: tt.exitPt.x, z: tt.exitPt.z }, bottomExit: { x: tb.exitPt.x, z: tb.exitPt.z }, back: { x: -ux, z: -uz },
+      loadUp: tb.load, loadDown: tt.load, unloadUp: tt.unload, unloadDown: tb.unload, operator: tb.operator }; }
   // lift queues form a straight line that starts at the queue head ("anchor") and runs away from the lift. A busy lift has a line 30-45 places long, so the
   // anchor and direction are chosen once at start-up (deterministic, no random numbers) so that the whole line (and its two lanes) is clear of every
   // building footprint (plus a 2.2 m margin for walls and plinths) and of steep ground. The authored anchor is kept when it already satisfies that.
-  const inBld = (x, z, m) => { for (const b of B.list) { const dx = x - b.x, dz = z - b.z, cc = Math.cos(b.face), ss = Math.sin(b.face), lx = dx * cc - dz * ss, lz = dx * ss + dz * cc; if (Math.abs(lx) < b.size.w / 2 + m && Math.abs(lz) < b.size.d / 2 + m) return true; } return false; };
+  let QSKIP = null, QOWN = null;      // while a queue is being laid out its own terminal is not an obstacle (the queue starts at its loading point)
+  const inBld = (x, z, m) => { for (const b of B.list) { if (QSKIP && QSKIP.includes(b)) continue; const dx = x - b.x, dz = z - b.z, cc = Math.cos(b.face), ss = Math.sin(b.face), lx = dx * cc - dz * ss, lz = dx * ss + dz * cc; const mm = b.terminal ? (m > 1.5 ? 0.8 : Math.min(m, 0.9)) : m; if (Math.abs(lx) < b.size.w / 2 + mm && Math.abs(lz) < b.size.d / 2 + mm) return true;
+      if (b.terminal && m > 1.5 && QOWN && QOWN.length && !QOWN.includes(b) && Math.hypot(b.x - QOWN[0].x, b.z - QOWN[0].z) < 8) { const t = b.term, ex = x - t.cx, ez = z - t.cz, tl = ex * t.d.z - ez * t.d.x, tt = ex * t.d.x + ez * t.d.z; if (Math.abs(tl) < t.HW + 0.4 && tt > t.T0 - 0.4 && tt < t.T1 + 0.4) return true; } } return false; };      // at the gondola mid station (two terminals end to end) the platform of the other terminal is never part of a queue line
   let QNY = 0.9;      // flattest-ground requirement of the line being picked: queues at the bottom want 0.9 (about 25 deg), the rare top queue of a mountain station 0.8 (37 deg)
-  const QNEED = 52, QNEED_TOP = 18;     // metres of clear line: 48 bottom places x 1.05 m = 50.4 m; 16 top places = 16.8 m
-  const clearLen = (a, dx, dz) => { for (let d = 0; d < 60; d += 1) { const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < QNY) return d; } return 60; };
+  const QPITCH = 0.9, QNEED = 45, QNEED_TOP = 15;     // three lanes: a place every 0.9 m along the line (two places in the same lane are at least 1.8 m apart, skis are 1.55 m long); 48 bottom places = 43.2 m of clear line; 16 top places = 14.4 m
+  const clearLen = (a, dx, dz) => { const sk = QSKIP; try { for (let d = 0; d < 60; d += 1) { QSKIP = d < 0.5 ? sk : null; const x = a.x + dx * d, z = a.z + dz * d; if (inBld(x, z, 2.2) || inBld(x - dz * 1.2, z + dx * 1.2, 2.0) || inBld(x + dz * 1.2, z - dx * 1.2, 2.0) || T.normalAt(x, z).y < QNY) return d; } return 60; } finally { QSKIP = sk; } };
   NP.queueClearLen = clearLen; NP.inBuilding = inBld;
-  const pickQueue = (center, anchor, pref, need = QNEED, ny = 0.9) => { QNY = ny;
+  const pickQueue = (center, anchor, pref, need = QNEED, ny = 0.9) => { QNY = ny;      // the head of a lift queue is fixed by the terminal (next to the loading point); only the direction of the line may change
     if (clearLen(anchor, pref.x, pref.z) >= need) return { anchor, dir: pref };
-    let best = null, bs = -1e9;
-    for (const r of [7, 9, 11, 13, 16, 19]) for (let k = 0; k < 24; k++) { const an = k * TAU / 24, ux = Math.cos(an), uz = Math.sin(an), a = { x: center.x + ux * r, z: center.z + uz * r };
-      if (inBld(a.x, a.z, 2.2) || T.normalAt(a.x, a.z).y < QNY) continue;
-      for (let j = 0; j < 36; j++) { const t = j * TAU / 36, dx = Math.sin(t), dz = Math.cos(t), away = dx * ux + dz * uz; if (away < 0.3) continue;       // the line leads away from the station
-        const sc = -r * 0.6 + away * 5 + (dx * pref.x + dz * pref.z) * 2 - Math.hypot(a.x - anchor.x, a.z - anchor.z) * 0.1; if (sc <= bs || clearLen(a, dx, dz) < need) continue; bs = sc; best = { anchor: a, dir: { x: dx, z: dz } }; } }
-    if (best) return best;
-    // nothing is clear for the whole line (a steep mountain station): take the longest clear run
-    let bl = clearLen(anchor, pref.x, pref.z); best = { anchor, dir: pref };
-    for (const r of [0, 7, 11, 16]) for (let k = 0; k < (r ? 16 : 1); k++) { const an = k * TAU / 16, a = r ? { x: center.x + Math.cos(an) * r, z: center.z + Math.sin(an) * r } : anchor; if (inBld(a.x, a.z, 2.2)) continue;
-      for (let j = 0; j < 24; j++) { const t = j * TAU / 24, dx = Math.sin(t), dz = Math.cos(t), c = clearLen(a, dx, dz) + (dx * pref.x + dz * pref.z); if (c > bl) { bl = c; best = { anchor: a, dir: { x: dx, z: dz } }; } } }
-    return best;
+    let best = null, bs = -1e9, bl = -1, bd = pref;      // directions within 65 degrees of the straight line out of the terminal only (the rails run straight)
+    for (let j = 0; j < 72; j++) { const t = j * TAU / 72, dx = Math.sin(t), dz = Math.cos(t), dot = dx * pref.x + dz * pref.z; if (dot < 0.42) continue; const cl = clearLen(anchor, dx, dz); if (cl > bl + 0.01 && cl < need) { bl = cl; bd = { x: dx, z: dz }; } if (cl < need) continue; if (dot > bs) { bs = dot; best = { anchor, dir: { x: dx, z: dz } }; } }
+    return best || { anchor, dir: bd };       // nothing is clear for the whole line (a steep mountain station): take the longest clear run
   };
   for (const id of Object.keys(stations)) { const s = stations[id], Lf = lifts[id]; s.back0 = s.back;
+    QSKIP = QOWN = B.list.filter(b => b.terminal && Math.hypot(b.x - Lf.A[0], b.z - Lf.A[1]) < 9);
     const pb = pickQueue({ x: Lf.A[0], z: Lf.A[1] }, s.bottomQ, s.back0); s.bottomQ = pb.anchor; s.back = pb.dir;
-    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }, QNEED_TOP, 0.8); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
+    QSKIP = QOWN = B.list.filter(b => b.terminal && Math.hypot(b.x - Lf.B[0], b.z - Lf.B[1]) < 9);
+    const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }, QNEED_TOP, 0.55); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
+  QSKIP = QOWN = null;
   const QC = pickQueue({ x: LI.carpet.A[0], z: LI.carpet.A[1] }, { x: LI.carpet.A[0] - LI.carpet.ux * 6, z: LI.carpet.A[1] - LI.carpet.uz * 6 }, { x: 0, z: 1 }), QBACK = QC.dir, QANCHOR = QC.anchor;
   const Q = {}; for (const id of Object.keys(lifts)) Q[id] = { bottom: [], top: [] }; NP.queues = Q;
   const LF = buildLife(T, B, L, paths, stations); NP.life = LF;                    // resort life (M3.3): benches, look-outs, chat and photo spots, shop windows, the ski school
   // staff
   const post = (role, x, z, face, o = {}) => { const g = mk(role, { post: { x, z, face }, ...o }); g.label = role; g.c.jack = role === 'operator' ? 0xd2483a : role === 'barista' ? 0xf2f2f2 : role === 'patrol' ? 0xd2483a : 0x3a9a6a; g.c.hat = role === 'operator' ? 0xff7a1c : role === 'patrol' ? 0xf2f2f2 : 0x2a2a30; g.x = x; g.z = z; g.y = Hs(x, z); g.yaw = face; return g; };
-  for (const [id, s] of Object.entries(stations)) post('operator', s.bottomQ.x + 5 * s.back.z * 0 + 1.5, s.bottomQ.z + 3, Math.atan2(-s.back.x, -s.back.z), { lift: id });
+  for (const [id, s] of Object.entries(stations)) post('operator', s.operator.x, s.operator.z, Math.atan2(s.loadUp.x - s.operator.x, s.loadUp.z - s.operator.z), { lift: id });
   for (const c of cafes) for (let k = 0; k < (c.size.w > 14 ? 2 : 1); k++) { const cc = Math.cos(c.face), ss = Math.sin(c.face), lx = -c.size.w / 2 + 3.2 + k * 1.6, lz = -c.size.d / 2 + 2.0; post('barista', c.x + lx * cc + lz * ss, c.z - lx * ss + lz * cc, c.face, { cafe: c, inBld: c, noct: true }); }
   for (const s of shops.slice(0, 4)) post('shop', s.door.x, s.door.z, s.face + Math.PI, { noct: true });
   post('patrol', stations.gB.exit.x, stations.gB.exit.z, 0); post('patrol', -50, 36, 2);
@@ -114,12 +114,15 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const ctx = () => getCtx();
   const hotelFor = ag => hotels[ag.id % hotels.length] || hotels[0];
   const rr = (a, b) => a + rnd() * (b - a);
-  const place = ag => { ag.y = Hs(ag.x, ag.z); };
+  const place = ag => { ag.y = B.groundAt ? B.groundAt(ag.x, ag.z) : Hs(ag.x, ag.z); };
   // lift queues: place i of a line that runs away from the lift (back), in one of two lanes 0.7 m apart (a character keeps its lane, so the line
   // advances in straight lines and skis never cross); newcomers walk to the tail, not through the line to the front
-  const qSlot = (anc, back, down, i, lane, out) => { const sx = down ? -back.x : back.x, sz = down ? -back.z : back.z, o = lane * 0.7 - 0.35; out.x = anc.x + sx * i * 1.05 - sz * o; out.z = anc.z + sz * i * 1.05 + sx * o; return out; };
+  const qFun = i => 0.95 + 0.15 * smooth(0, 6, i), QLANES = 3;      // three lanes 0.95 m apart that narrow to 0.95 m at the head and merge into the single boarding line
+  const qSlot = (anc, back, down, i, lane, out, pitch = QPITCH) => { const sx = down ? -back.x : back.x, sz = down ? -back.z : back.z, o = (lane - 1) * qFun(i); out.x = anc.x + sx * i * pitch - sz * o; out.z = anc.z + sz * i * pitch + sx * o; return out; };
   const qTail = { x: 0, z: 0 };
-  const qLane = (list, ag) => { ag.qlane = list.length ? (list[list.length - 1].qlane ^ 1) : 0; };
+  const qFree = list => { const a = list.length ? list[list.length - 1].qlane : -1, b = list.length > 1 ? list[list.length - 2].qlane : -1; return [1, 0, 2].find(l => l !== a && l !== b); };      // a new place takes the lane that neither of the two places ahead uses: the same lane is never less than 3 places apart
+  const qLane = (list, ag) => { ag.qlane = list.length ? ((list[list.length - 1].qlane + 1) % QLANES) : 1; };
+  NP.queueSlot = (anc, back, down, i, lane) => qSlot(anc, back, down, i, lane, { x: 0, z: 0 }); NP.QPITCH = QPITCH;
   function snowAt(x, z, c) { return c.season === 'winter' || Hs(x, z) > c.snowLine; }
   const walkTo = (to, o = {}) => ({ t: 'walk', to, ...o });
   const doorOf = b => b.door;
@@ -229,7 +232,26 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     ag.steps = S;
   }
   // ------------------------------------------------------------------- step execution
-  const wp = (ag, pts) => { ag.route = pts; ag.rp = 0; ag.mode = 'walk'; };
+  // walkers never cross the circle under a bullwheel (the seats sweep round it): a leg that would is bent round the circle by one waypoint (M3.7)
+  const WHEELS = B.list.filter(b => b.terminal).map(b => ({ x: b.x, z: b.z, r: b.term.R + 1.0 }));
+  const detour = (ag, pts) => { const out = [];      // every leg is checked against every obstacle; a leg that cuts one is split at a waypoint beside it and both halves are checked again
+    const leg = (ax, az, bx, bz, depth, side) => { if (depth < 6) { let bw = null, bt = 2, bsg = 1; for (const w of WHEELS) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; if (L2 < 1e-6) continue; const t = ((w.x - ax) * dx + (w.z - az) * dz) / L2; if (t <= 0.02 || t >= 0.98) continue; const px = ax + dx * t - w.x, pz = az + dz * t - w.z; if (Math.hypot(px, pz) < w.r && t < bt) { bt = t; bw = w; bsg = side || ((dx * (w.z - az) - dz * (w.x - ax)) > 0 ? -1 : 1); } }
+        if (bw) { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), wx = bw.x - dz / L * bsg * (bw.r + 0.7), wz = bw.z + dx / L * bsg * (bw.r + 0.7); leg(ax, az, wx, wz, depth + 1, bsg); leg(wx, wz, bx, bz, depth + 1, bsg); return; } }
+      out.push([bx, bz]); };
+    let cx = ag.x, cz = ag.z; for (const p of pts) { leg(cx, cz, p[0], p[1], 0, 0); cx = p[0]; cz = p[1]; } return out; };
+  // local avoidance (M3.7): walkers are kept out of the columns and the booth of a terminal (0.5 m margin) and, on their way to a queue, out of the circle under the bullwheel
+  const TERMS = B.list.filter(b => b.terminal).map(b => b.term);
+  const pushOut = ag => { for (const t of TERMS) { const dx = ag.x - t.cx, dz = ag.z - t.cz; if (dx * dx + dz * dz > 400) continue; let lx = dx * t.d.z - dz * t.d.x, tt = dx * t.d.x + dz * t.d.z, ch = false;
+      for (const sd of t.solids) { if (sd.n !== 'column' && sd.n !== 'booth') continue; const m = 0.5; if (lx > sd.x0 - m && lx < sd.x1 + m && tt > sd.t0 - m && tt < sd.t1 + m) { const a = lx - (sd.x0 - m), b = sd.x1 + m - lx, c = tt - (sd.t0 - m), d = sd.t1 + m - tt; let tx = 0, tz = 0; { const r = ag.route && ag.route[ag.rp]; if (r) { tx = r[0] - ag.x; tz = r[1] - ag.z; } } const wl = tx * t.d.z - tz * t.d.x, wt = tx * t.d.x + tz * t.d.z, tl = Math.hypot(wl, wt) + 1e-6, es = [[a, -1, 0], [b, 1, 0], [c, 0, -1], [d, 0, 1]];      // the walker leaves by the nearest edge that does not lead away from its target
+        let e = null; for (const q of es) if ((q[1] * wl + q[2] * wt) / tl > -0.2 && (!e || q[0] < e[0])) e = q; if (!e) for (const q of es) if (!e || q[0] < e[0]) e = q;
+        if (e[1] < 0) lx = sd.x0 - m; else if (e[1] > 0) lx = sd.x1 + m; else if (e[2] < 0) tt = sd.t0 - m; else tt = sd.t1 + m; ch = true; } }
+      if (ag.stage !== 3 && !ag.mnt) { const r = Math.hypot(lx, tt), R = t.R + 0.45; if (r < R && r > 1e-4) { lx *= R / r; tt *= R / r; ch = true; } }
+      if (ch) { ag.x = t.cx + lx * t.d.z + tt * t.d.x; ag.z = t.cz - lx * t.d.x + tt * t.d.z; } } };
+  // a run that starts at a lift's top terminal begins beyond the bullwheel circle (skiers never start under the swinging seats)
+  const runOff = r => { const q = r.path.at(0); for (const t of TERMS) if (Math.hypot(q.x - t.cx, q.z - t.cz) < t.R + 5) return 2 + Math.round(t.R + 4); return 2; };
+  // a navigation node that sits under a bullwheel (the mid station's walking-graph node) can never be reached once walkers are pushed out of the wheel: such interior waypoints are dropped
+  const inWheel = (x, z) => { for (const t of TERMS) if (Math.hypot(x - t.cx, z - t.cz) < t.R + 0.45) return true; return false; };
+  const wp = (ag, pts) => { if (pts.length > 1) pts = pts.filter((q, i) => i === pts.length - 1 || !inWheel(Array.isArray(q) ? q[0] : q.x, Array.isArray(q) ? q[1] : q.z)); ag.route = detour(ag, pts); ag.rp = 0; ag.mode = 'walk'; place(ag); };
   function walkRoute(ag, to) { const d = Math.hypot(to.x - ag.x, to.z - ag.z); wp(ag, d < 24 ? [[to.x, to.z]] : nav.route(ag, to)); }
   function begin(ag, st) {
     ag.step = st; labelStep(ag, st); ag.t = 0; ag.hid = false;
@@ -244,11 +266,11 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       case 'enter': ag.mode = 'inside'; ag.t = st.dur; ag.hid = true; ag.inBld = st.bld; ag.holdHome = !!st.hold; break;
       case 'out': ag.hid = false; ag.x = st.bld.door.x; ag.z = st.bld.door.z; place(ag); ag.holdHome = false; ag.mode = 'idle'; ag.t = 0.1; ag.pose = 'stand'; break;
       case 'cafe': { const b = st.cafe, free = b.seats.map((s, i) => i).filter(i => !(b.used || (b.used = {}))[i]); if (!free.length) { ag.mode = 'inside'; ag.hid = true; ag.t = st.dur * 0.4; ag.inBld = b; break; } const si = free[(rnd() * free.length) | 0]; b.used[si] = ag.id; ag.seat = si; ag.seatB = b; const s = b.seats[si]; ag.mode = 'sit'; ag.x = s.x; ag.z = s.z; ag.y = s.y - 0.15; ag.yaw = s.face; ag.pose = 'sit'; ag.t = st.dur; ag.hid = false; ag.sitY = s.y; break; }
-      case 'ride': { const Lf = lifts[st.lift]; ag.stage = 0; const dir = st.dir || 'up'; ag.rdir = dir; const anchor = dir === 'up' ? stations[st.lift].bottomQ : stations[st.lift].topQ; ag.anchor = anchor; ag.pose = 'walk'; { const list = Q[st.lift][dir === 'down' ? 'top' : 'bottom']; qLane(list, ag);   /* walk to a point beside the tail, not through the line */  walkRoute(ag, qSlot(anchor, dir === 'down' ? stations[st.lift].backDown : stations[st.lift].back, dir === 'down', list.length, ag.id % 2 ? 4 : -3, { x: 0, z: 0 })); } break; }
-      case 'ski': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const p0 = r.path.at(2); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = 0; ag.vel = 1.2; ag.lat = 0; ag.latPh = rnd() * 6; break; }
-      case 'tube': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const p0 = r.path.at(2); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = 0; ag.vel = 0.8; ag.lat = 0; ag.latPh = rnd() * 6; break; }
+      case 'ride': { const Lf = lifts[st.lift]; ag.stage = 0; const dir = st.dir || 'up'; ag.rdir = dir; const anchor = dir === 'up' ? stations[st.lift].bottomQ : stations[st.lift].topQ; ag.anchor = anchor; ag.pose = 'walk'; { const list = Q[st.lift][dir === 'down' ? 'top' : 'bottom']; qLane(list, ag);   /* walk to a point beside the tail, not through the line */  const bk = dir === 'down' ? stations[st.lift].backDown : stations[st.lift].back, sd = ag.id % 2 ? 12.4 : -3.6, A1 = qSlot(anchor, bk, dir === 'down', 0, sd, { x: 0, z: 0 }), A2 = qSlot(anchor, bk, dir === 'down', Math.max(list.length + 2, 7), sd, { x: 0, z: 0 }), A3 = qSlot(anchor, bk, dir === 'down', Math.max(list.length + 2, 7), 1, { x: 0, z: 0 }); walkRoute(ag, A1); ag.route = detour(ag, ag.route.concat([[A2.x, A2.z], [A3.x, A3.z]])); } break; }      /* newcomers walk round the outside of the rails to the tail */
+      case 'ski': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const off = runOff(r), p0 = r.path.at(off); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = off; ag.vel = 1.2; ag.lat = 0; ag.latPh = rnd() * 6; break; }
+      case 'tube': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const off = runOff(r), p0 = r.path.at(off); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = off; ag.vel = 0.8; ag.lat = 0; ag.latPh = rnd() * 6; break; }
       case 'bike': { const P = paths[st.path]; ag.stage = 0; ag.pose = 'walk'; const q = P.at(1); walkRoute(ag, { x: q.x, z: q.z }); ag.sd = 0; ag.vel = 2; ag.lat = 0; break; }
-      case 'carpet': { const cp = LI.carpet; ag.stage = 0; ag.pose = 'walk'; const q = QANCHOR; ag.anchor = q; { const list = NP.carpetQ || []; qLane(list, ag); walkRoute(ag, qSlot(q, QBACK, false, list.length, ag.id % 2 ? 4 : -3, { x: 0, z: 0 })); } break; }
+      case 'carpet': { const cp = LI.carpet; ag.stage = 0; ag.pose = 'walk'; const q = QANCHOR; ag.anchor = q; { const list = NP.carpetQ || []; qLane(list, ag); walkRoute(ag, qSlot(q, QBACK, false, list.length, ag.id % 2 ? 4 : -3, { x: 0, z: 0 }, 1.05)); } break; }
       case 'skate': ag.mode = 'skate'; ag.pose = 'skate'; ag.t = st.dur; ag.sa = rnd() * TAU; ag.sdir = rnd() < 0.5 ? 1 : -1; ag.sr = rr(3, L.rink.r - 2); break;
       default: ag.mode = 'idle'; ag.t = 1;
     }
@@ -259,17 +281,17 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     const r = ag.route; if (!r || ag.rp >= r.length) { ag.spd = 0; stepArrive(ag); return; }
     const tx = r[ag.rp][0], tz = r[ag.rp][1]; let dx = tx - ag.x, dz = tz - ag.z; const d = Math.hypot(dx, dz), slope = T.normalAt(ag.x, ag.z).y;
     let sp = ag.wsp * (ag.step && ag.step.run ? 1.4 : 1) * (c.storm > 0.6 ? 1.15 : 1) * (0.7 + 0.3 * slope) * (snowAt(ag.x, ag.z, c) && c.season !== 'winter' ? 0.85 : 1); if (ag.hurry) sp *= 1.3;
-    const mv = Math.min(d, sp * dt); if (d > 1e-4) { ag.x += dx / d * mv; ag.z += dz / d * mv; } heading(ag, dx, dz, dt); ag.spd = sp; ag.phase += sp * dt * 2.3; place(ag); if (d < 0.35 || (ag.rp < r.length - 1 && d < 1.4)) ag.rp++;
+    const mv = Math.min(d, sp * dt); if (d > 1e-4) { ag.x += dx / d * mv; ag.z += dz / d * mv; } heading(ag, dx, dz, dt); ag.spd = sp; ag.phase += sp * dt * 2.3; pushOut(ag); place(ag); if (d < 0.35 || (ag.rp < r.length - 1 && d < 1.4)) ag.rp++;
     if (ag.rp >= r.length) { ag.spd = 0; stepArrive(ag); }
   }
   function stepArrive(ag) {
     const st = ag.step; if (!st) { finish(ag); return; }
     if (st.t === 'walk') { finish(ag); return; }
-    if (st.t === 'ride' && ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; const q = Q[st.lift][ag.rdir === 'down' ? 'top' : 'bottom']; if (q.length && q[q.length - 1].qlane === ag.qlane) ag.qlane ^= 1; q.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; return; }
+    if (st.t === 'ride' && ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; const q = Q[st.lift][ag.rdir === 'down' ? 'top' : 'bottom']; ag.qlane = qFree(q); q.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; return; }
     if (st.t === 'ride' && ag.stage === 3) { finish(ag); return; }
-    if (st.t === 'ski' || st.t === 'tube') { if (ag.stage === 0) { ag.stage = 1; { const q0 = T.runs[st.run].path.at(2); ag.yaw = Math.atan2(q0.dx, q0.dz); }   /* push off down the line */ ag.mode = st.t === 'ski' ? 'ski' : 'tube'; ag.pose = st.t === 'ski' ? (ag.gear === 'board' ? 'board' : 'ski') : 'tube'; ag.sd = 0; ag.actKey = st.act; } else finish(ag); return; }
+    if (st.t === 'ski' || st.t === 'tube') { if (ag.stage === 0) { ag.stage = 1; { const q0 = T.runs[st.run].path.at(runOff(T.runs[st.run])); ag.yaw = Math.atan2(q0.dx, q0.dz); }   /* push off down the line */ ag.mode = st.t === 'ski' ? 'ski' : 'tube'; ag.pose = st.t === 'ski' ? (ag.gear === 'board' ? 'board' : 'ski') : 'tube'; ag.sd = runOff(T.runs[st.run]); ag.y = Hs(ag.x, ag.z); ag.actKey = st.act; } else finish(ag); return; }
     if (st.t === 'bike') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'bike'; ag.pose = 'bike'; ag.sd = 0; } else finish(ag); return; }
-    if (st.t === 'carpet') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; NP.carpetQ = NP.carpetQ || []; if (NP.carpetQ.length && NP.carpetQ[NP.carpetQ.length - 1].qlane === ag.qlane) ag.qlane ^= 1; NP.carpetQ.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; } else if (ag.stage === 3) finish(ag); return; }
+    if (st.t === 'carpet') { if (ag.stage === 0) { ag.stage = 1; ag.mode = 'queue'; ag.pose = 'stand'; NP.carpetQ = NP.carpetQ || []; ag.qlane = qFree(NP.carpetQ); NP.carpetQ.push(ag); ag.qset = false; ag.qu = undefined; ag.actKey = 'queue'; } else if (ag.stage === 3) finish(ag); return; }
     finish(ag);
   }
   // ---- follow a run centre line downhill
@@ -279,43 +301,45 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     ag.vel += (target - ag.vel) * (1 - Math.exp(-dt * 0.7)); ag.sd += ag.vel * dt; if (!tube && c.season !== 'winter' && ag.sd > 14 && !snowAt(ag.x, ag.z, c)) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; ag.steps.unshift(walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 14 }, { act: 'walk', dst: 'Mid Station' })); finish(ag); return; } if (ag.sd >= len - 3) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; finish(ag); return; }
     const q = r.path.at(ag.sd), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; const wob = tube ? 0.18 : (ag.gear === 'board' ? 0.34 : 0.27); ag.latPh += dt * ag.vel * (tube ? 0.12 : 0.17);
     const inPark = !tube && r.grade === 'park' && T.park && T.park.active, tl = inPark ? T.park.lanes[ag.id % 2 ? 'jump' : 'jib'] + Math.sin(ag.latPh) * 0.25 : (Math.sin(ag.latPh) * r.w * wob + (ag.id % 5 - 2) * r.w * 0.05) * (r.hw ? Math.min(1, (r.edge || SKI_EDGE) * r.hw(ag.sd) / (r.w * (wob + 0.1))) : 1) * Math.min(1, ag.sd / SKI_PUSH); const px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-dt * 2.4));
-    ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; place(ag); if (inPark) ag.y = T.park.groundY(ag.x, ag.z); heading(ag, ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz, dt, 6); const turn = Math.cos(ag.latPh) * 0.17 * ag.vel * 0.1; ag.roll += (turn * 2.2 - ag.roll) * (1 - Math.exp(-dt * 5)); ag.spd = ag.vel;
+    ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; ag.y = Hs(ag.x, ag.z); if (inPark) ag.y = T.park.groundY(ag.x, ag.z); heading(ag, ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz, dt, 6); const turn = Math.cos(ag.latPh) * 0.17 * ag.vel * 0.1; ag.roll += (turn * 2.2 - ag.roll) * (1 - Math.exp(-dt * 5)); ag.spd = ag.vel;
     if (!tube && ag.vel > 8 && rnd() < dt * 0.0016 * (1.4 - ag.skill) * (1 + 0.8 * c.storm)) { ag.mode = 'fall'; ag.fall = 2.6; ag.pose = 'fall'; ag.actKey = 'fall'; }
     if (tube) ag.spin = (ag.spin || 0) + dt * 0.5 * Math.sin(ag.latPh * 0.7);
   }
   function updateBike(ag, dt, c) {
     const st = ag.step, P = paths[st.path], len = P.len, slope = clamp((Hs(P.at(ag.sd).x, P.at(ag.sd).z) - Hs(P.at(Math.min(len, ag.sd + 6)).x, P.at(Math.min(len, ag.sd + 6)).z)) / 6, -0.2, 0.5);
     const target = 3.5 + slope * 16 + ag.skill * 2; ag.vel += (target - ag.vel) * (1 - Math.exp(-dt * 0.8)); ag.sd += ag.vel * dt; if (ag.sd >= len - 2) { ag.mode = 'walk'; ag.stage = 2; finish(ag); return; }
-    const q = P.at(ag.sd), px = ag.x, pz = ag.z, l = Math.hypot(q.dx, q.dz) || 1; ag.x = q.x + (-q.dz / l) * Math.sin(ag.sd * 0.08) * 0.5; ag.z = q.z + (q.dx / l) * Math.sin(ag.sd * 0.08) * 0.5; place(ag); heading(ag, ag.x - px, ag.z - pz, dt, 6); ag.spd = ag.vel; ag.phase += ag.vel * dt * 1.4; ag.roll += (Math.sin(ag.sd * 0.08) * 0.12 - ag.roll) * (1 - Math.exp(-dt * 4));
+    const q = P.at(ag.sd), px = ag.x, pz = ag.z, l = Math.hypot(q.dx, q.dz) || 1; ag.x = q.x + (-q.dz / l) * Math.sin(ag.sd * 0.08) * 0.5; ag.z = q.z + (q.dx / l) * Math.sin(ag.sd * 0.08) * 0.5; ag.y = Hs(ag.x, ag.z); heading(ag, ag.x - px, ag.z - pz, dt, 6); ag.spd = ag.vel; ag.phase += ag.vel * dt * 1.4; ag.roll += (Math.sin(ag.sd * 0.08) * 0.12 - ag.roll) * (1 - Math.exp(-dt * 4));
   }
   // ---- lifts
   const seatPos = (Lf, c, ag, out) => { const n = c.occ.indexOf(ag); out.x = c.x; out.z = c.z; out.y = c.y; if (Lf.type === 'chair') { const k = n - (Lf.cap - 1) / 2, rx = c.hz, rz = -c.hx; out.x += rx * k * 0.95; out.z += rz * k * 0.95; } return out; };
   const tp = {};
+  const unSp = { x: 0, y: 0, z: 0 };
   function updateLifts(dt) {
     for (const [id, Lf] of Object.entries(lifts)) { const q = Q[id], st = stations[id];
       for (const c of Lf.carriers) {
         const prev = c.prev === undefined ? c.u : c.prev;
         // arrivals
-        if (c.occ.length) for (let i = c.occ.length - 1; i >= 0; i--) { const ag = c.occ[i], r = ag.ride; if (!r) { c.occ.splice(i, 1); continue; } const upEnd = r.dir === 'up' && c.u >= Lf.len - 3 && c.u < Lf.len + 2, downEnd = r.dir === 'down' && (c.u < prev || c.u >= 2 * Lf.len - 2); if (upEnd || downEnd) { c.occ.splice(i, 1); ag.ride = null; ag.mode = 'walk'; ag.pose = 'walk'; ag.hid = false; ag.stage = 3; const ex = upEnd ? st.exit : st.bottomExit; ag.x = (upEnd ? Lf.B[0] : Lf.A[0]) + (ex.x - (upEnd ? Lf.B[0] : Lf.A[0])) * 0.55; ag.z = (upEnd ? Lf.B[1] : Lf.A[1]) + (ex.z - (upEnd ? Lf.B[1] : Lf.A[1])) * 0.55; place(ag); wp(ag, [[ex.x, ex.z]]); ag.actKey = ag.step ? ag.step.act : 'walk'; if (ag.kid) releaseKid(ag); } }
+        if (c.occ.length) for (let n0 = c.occ.length, i = n0 - 1; i >= 0; i--) { const ag = c.occ[i], r = ag.ride; if (!r) { c.occ.splice(i, 1); continue; } const upEnd = r.dir === 'up' && c.u >= Lf.len - Lf.uT(3.2) && c.u < Lf.len + 2, downEnd = r.dir === 'down' && (c.u < prev || c.u >= 2 * Lf.len - Lf.uT(3.2)); if (upEnd || downEnd) { c.occ.splice(i, 1); ag.ride = null; ag.mnt = null; ag.mode = 'walk'; ag.pose = 'walk'; ag.hid = false; ag.stage = 3; const ex = upEnd ? st.exit : st.bottomExit, un = upEnd ? st.unloadUp : st.unloadDown; seatPos(Lf, c, ag, unSp); const k = i - (n0 - 1) / 2, ddx = un[1].x - unSp.x, ddz = un[1].z - unSp.z, dl = Math.hypot(ddx, ddz) || 1, ox = -ddz / dl * k * 0.8, oz = ddx / dl * k * 0.8;      // everyone leaving one cabin walks on a lane of their own (0.8 m apart)
+          ag.x = unSp.x + (Lf.type === 'gondola' ? ox : 0); ag.z = unSp.z + (Lf.type === 'gondola' ? oz : 0); place(ag); wp(ag, [[un[1].x + ox, un[1].z + oz], [un[2].x + ox, un[2].z + oz], [ex.x + ox * 0.6, ex.z + oz * 0.6]]); ag.actKey = ag.step ? ag.step.act : 'walk'; if (ag.kid) releaseKid(ag); } }
         c.prev = c.u;
         // boarding
-        if (q.bottom.length && Lf.boardable(c)) while (c.occ.length < Lf.cap && q.bottom.length) { const ag = q.bottom[0]; if (Math.hypot(ag.x - st.bottomQ.x, ag.z - st.bottomQ.z) > 4.2) break; q.bottom.shift(); board(Lf, c, ag, 'up'); }
-        if (q.top.length && c.u > Lf.len + 2 && c.u < Lf.len + Lf.boardLen + 3 && c.occ.length < Lf.cap) while (c.occ.length < Lf.cap && q.top.length) { const ag = q.top[0]; if (Math.hypot(ag.x - st.topQ.x, ag.z - st.topQ.z) > 4.2) break; q.top.shift(); board(Lf, c, ag, 'down'); }
+        if (q.bottom.length && Lf.boardable(c) && c.u > Lf.uT(1.7) && c.u < Lf.uT(3.9)) while (c.occ.length < Lf.cap && q.bottom.length) { const ag = q.bottom[0]; if (Math.hypot(ag.x - st.bottomQ.x, ag.z - st.bottomQ.z) > 4.2) break; q.bottom.shift(); board(Lf, c, ag, 'up'); }
+        if (q.top.length && c.u > Lf.len + Lf.uT(1.7) && c.u < Lf.len + Lf.uT(3.9) && c.occ.length < Lf.cap) while (c.occ.length < Lf.cap && q.top.length) { const ag = q.top[0]; if (Math.hypot(ag.x - st.topQ.x, ag.z - st.topQ.z) > 4.2) break; q.top.shift(); board(Lf, c, ag, 'down'); }
       } }
   }
-  function board(Lf, c, ag, dir) { ag.ride = { lift: Lf, c, dir }; ag.mode = 'ride'; c.occ.push(ag); ag.pose = Lf.type === 'chair' ? 'sit' : 'stand'; ag.hid = Lf.type === 'gondola'; ag.actKey = Lf.type === 'gondola' ? 'gondola' : 'chair'; if (ag.kid && c.occ.length < Lf.cap) { const k = ag.kid; k.ride = { lift: Lf, c, dir }; k.mode = 'ride'; c.occ.push(k); k.pose = ag.pose; k.hid = ag.hid; } }
-  function releaseKid(p) { const k = p.kid; if (!k || !k.ride) return; const c = k.ride.c, i = c.occ.indexOf(k); if (i >= 0) c.occ.splice(i, 1); k.ride = null; k.mode = 'follow'; k.hid = false; k.x = p.x; k.z = p.z; place(k); }
+  function board(Lf, c, ag, dir) { ag.ride = { lift: Lf, c, dir }; ag.mode = 'ride'; ag.mnt = ag.parent ? null : { x: ag.x, z: ag.z, y: ag.y, t: 0, dur: clamp(Math.hypot(ag.x - c.x, ag.z - c.z) / 1.8, 1.7, 4.6) }; c.occ.push(ag); ag.pose = Lf.type === 'chair' ? 'sit' : 'stand'; ag.hid = false; ag.actKey = Lf.type === 'gondola' ? 'gondola' : 'chair'; if (ag.kid && c.occ.length < Lf.cap) { const k = ag.kid; k.ride = { lift: Lf, c, dir }; k.mode = 'ride'; k.mnt = { x: k.x, z: k.z, y: k.y, t: 0, dur: clamp(Math.hypot(k.x - c.x, k.z - c.z) / 1.8, 1.7, 4.6) }; c.occ.push(k); k.pose = ag.pose; k.hid = ag.hid; } }
+  function releaseKid(p) { const k = p.kid; if (!k || !k.ride) return; const c = k.ride.c, i = c.occ.indexOf(k); if (i >= 0) c.occ.splice(i, 1); k.ride = null; k.mnt = null; k.mode = 'follow'; k.hid = false; k.x = p.x; k.z = p.z; place(k); }
   function updateQueue(ag, dt) {
     const st = ag.step; let list, anc;
     if (st.t === 'carpet') { list = NP.carpetQ; anc = ag.anchor; } else { const id = st.lift; list = Q[id][ag.rdir === 'down' ? 'top' : 'bottom']; anc = ag.anchor; const s = stations[id]; ag.qback = ag.rdir === 'down' ? s.backDown : s.back; }
-    const i = list.indexOf(ag), back = ag.qback || QBACK;
-    if (i < 0) return; const t = qSlot(anc, back, ag.rdir === 'down', i, ag.qlane, qTail), sx = ag.rdir === 'down' ? -back.x : back.x, sz = ag.rdir === 'down' ? -back.z : back.z, tx0 = t.x, tz0 = t.z;
-    // never close up on the skier ahead (whose place may still be moving up the line): keep 1.05 m behind it along the line
-    let tx = tx0, tz = tz0; if (i > 0) { const pr = list[i - 1]; { const up = pr.qset || pr.qu === undefined ? (pr.x - anc.x) * sx + (pr.z - anc.z) * sz : pr.qu, ub = up + 1.05, ut = (tx0 - anc.x) * sx + (tz0 - anc.z) * sz; if (ub > ut) { tx += (ub - ut) * sx; tz += (ub - ut) * sz; } } }
+    const i = list.indexOf(ag), back = ag.qback || QBACK, pitch = st.t === 'carpet' ? 1.05 : QPITCH;
+    if (i < 0) return; const t = qSlot(anc, back, ag.rdir === 'down', i, ag.qlane, qTail, pitch), sx = ag.rdir === 'down' ? -back.x : back.x, sz = ag.rdir === 'down' ? -back.z : back.z, tx0 = t.x, tz0 = t.z;
+    // never close up on the skier ahead (whose place may still be moving up the line): keep one pitch behind it along the line
+    let tx = tx0, tz = tz0; if (i > 0) { const pr = list[i - 1]; { const up = pr.qset || pr.qu === undefined ? (pr.x - anc.x) * sx + (pr.z - anc.z) * sz : pr.qu, ub = up + pitch, ut = (tx0 - anc.x) * sx + (tz0 - anc.z) * sz; if (ub > ut) { tx += (ub - ut) * sx; tz += (ub - ut) * sz; } } }
     ag.qu = (tx - anc.x) * sx + (tz - anc.z) * sz;                           // where this skier is heading along the line (a skier still walking in is not yet where it is going)
     const dx = tx - ag.x, dz = tz - ag.z, d = Math.hypot(dx, dz);
     if (!ag.qset && d < 0.12) ag.qset = true;                                   // render hint: skis go on once the skier has reached its place in line (they stay on as the line advances)
-    if (d > 0.05) { const mv = Math.min(d, 1.1 * dt); ag.x += dx / d * mv; ag.z += dz / d * mv; ag.pose = 'walk'; ag.phase += dt * 3; place(ag); } else ag.pose = ag.fidget ? 'look' : 'stand'; heading(ag, -sx, -sz, dt, 3);
+    if (d > 0.05) { const mv = Math.min(d, 1.1 * dt); ag.x += dx / d * mv; ag.z += dz / d * mv; ag.pose = 'walk'; ag.phase += dt * 3; if (!ag.qset) pushOut(ag); place(ag); } else ag.pose = ag.fidget ? 'look' : 'stand'; heading(ag, -sx, -sz, dt, 3);
     if (st.t === 'carpet' && i === 0 && d < 0.4) { list.shift(); ag.mode = 'carpet'; ag.cs = 0; ag.pose = 'stand'; ag.actKey = 'carpet'; }
   }
   function updateCarpet(ag, dt) { const cp = LI.carpet; ag.cs += cp.speed * dt; const q = cp.at(clamp(ag.cs, 0, cp.len)); ag.x = q.x + 0.3 * ((ag.id % 3) - 1); ag.z = q.z; ag.y = q.y; heading(ag, cp.ux, cp.uz, dt, 4); ag.pose = 'stand'; ag.spd = 0; if (ag.cs >= cp.len) { ag.mode = 'walk'; ag.stage = 3; ag.x = cp.B[0] + cp.ux * 3; ag.z = cp.B[1] + cp.uz * 3; wp(ag, [[ag.x + cp.ux * 4, ag.z + cp.uz * 4]]); } }
@@ -333,7 +357,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       case 'meet': updateMeet(ag, dt); break;
       case 'rest': updateRest(ag, dt); break;
       case 'queue': updateQueue(ag, dt); break;
-      case 'ride': { const r = ag.ride; if (!r) { ag.mode = 'idle'; break; } seatPos(r.lift, r.c, ag, sp); ag.x = sp.x; ag.z = sp.z; ag.y = sp.y - 0.35; ag.yaw = Math.atan2(r.c.hx, r.c.hz); ag.spd = 0; ag.phase += dt; break; }
+      case 'ride': { const r = ag.ride; if (!r) { ag.mode = 'idle'; break; } seatPos(r.lift, r.c, ag, sp); ag.x = sp.x; ag.z = sp.z; ag.y = sp.y - 0.35; ag.yaw = Math.atan2(r.c.hx, r.c.hz); ag.spd = 0; ag.phase += dt; if (ag.mnt) { const m = ag.mnt; m.t += dt; const f = Math.min(1, m.t / m.dur), e = f * f * (3 - 2 * f); ag.x = m.x + (sp.x - m.x) * e; ag.z = m.z + (sp.z - m.z) * e; ag.y = m.y + (sp.y - 0.35 - m.y) * e; if (f < 1) { ag.pose = 'walk'; ag.spd = 1.3; ag.phase += dt * 3; } else { ag.mnt = null; ag.pose = r.lift.type === 'chair' ? 'sit' : 'stand'; ag.hid = r.lift.type === 'gondola'; } } break; }
       case 'ski': updateRun(ag, dt, c, false); break;
       case 'tube': updateRun(ag, dt, c, true); break;
       case 'bike': updateBike(ag, dt, c); break;
@@ -419,7 +443,13 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     CROWD.near.end(); CROWD.far.end(); M.tube.count = nt; M.bike.count = nb;
     for (const k of Object.keys(M)) { M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   };
-  NP.update = (dt, c) => { NP.season = c.season; NP.windClosed = NP.windClosed ? c.wind > 0.7 : c.wind > 0.88; if (lifts.gB) lifts.gB.closed = NP.windClosed; LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
+  // walkers close to a terminal never stand on one another (M3.7): people within 0.7 m are eased apart (family and friends who walk together are left alone)
+  NP.pushOut = pushOut; NP.TERMS = TERMS;
+  const sepList = [];
+  const separate = () => { sepList.length = 0; for (const ag of NP.agents) { if (ag.hid || ag.mode !== 'walk' || ag.mnt) continue; for (const t of TERMS) { const dx = ag.x - t.cx, dz = ag.z - t.cz; if (dx * dx + dz * dz < 400) { pushOut(ag); place(ag); sepList.push(ag); break; } } }
+    for (let i = 0; i < sepList.length; i++) for (let j = i + 1; j < sepList.length; j++) { const a = sepList[i], b = sepList[j]; if (a.kid === b || b.kid === a || a.parent === b || b.parent === a || a.role === 'friend' || b.role === 'friend') continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= 0.7) continue; const nx = d > 1e-4 ? dx / d : (a.id % 2 ? 1 : -1), nz = d > 1e-4 ? dz / d : 0, pu = (0.7 - d) * 0.5; const fa = b.role === 'child' ? 2 : a.role === 'child' ? 0 : 1, fb = a.role === 'child' ? 2 : b.role === 'child' ? 0 : 1; a.x -= nx * pu * fa; a.z -= nz * pu * fa; b.x += nx * pu * fb; b.z += nz * pu * fb; place(a); place(b); } };
+  NP.update = (dt, c) => { NP.season = c.season; NP.windClosed = NP.windClosed ? c.wind > 0.7 : c.wind > 0.88; if (lifts.gB) lifts.gB.closed = NP.windClosed; LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); separate(); };
   // ------------------------------------------------------------------- pick / highlight
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthTest: false })); ring.renderOrder = 20; ring.visible = false; scene.add(ring);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffe08a, depthTest: false })); arrow.renderOrder = 21; arrow.visible = false; scene.add(arrow);

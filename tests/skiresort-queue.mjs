@@ -21,11 +21,11 @@ await withChrome(1366, 800, async ({ base, send, ev, on }) => {
   })()`, true);
   console.log('queue found:', JSON.stringify(r));
   check('a lift queue of at least 5 skiers forms in the simulation', r.best.n >= 5, r);
-  // regression: no queue place (48 places x 2 lanes at the bottom queue, 16 at the top queue of every lift) lies inside a building footprint or on steep
+  // regression: no queue place (48 places x 3 lanes at the bottom queue, 16 at the top queue of every lift) lies inside a building footprint or on steep
   // ground, and no queued skier is ever inside a building (footprint + 0.5 m) or under a roof
   const geo = await ev(`(() => { const NP = SR.NP, T = SR.T, bad = [], st = NP.helpers.stations; let n = 0;
-    const slot = (anc, bk, i, lane) => ({ x: anc.x + bk.x * i * 1.05 - bk.z * (lane * 0.7 - 0.35), z: anc.z + bk.z * i * 1.05 + bk.x * (lane * 0.7 - 0.35) });
-    for (const [id, s] of Object.entries(st)) for (const [k, anc, bk] of [['bottom', s.bottomQ, s.back], ['top', s.topQ, { x: -s.backDown.x, z: -s.backDown.z }]]) for (let i = 0; i < (k === 'top' ? 16 : 48); i++) for (const lane of [0, 1]) { const p = slot(anc, bk, i, lane); n++; if (NP.inBuilding(p.x, p.z, 0.8) || (k === 'bottom' && T.normalAt(p.x, p.z).y < 0.85)) bad.push(id + '.' + k + '#' + i); }
+    const slot = (anc, bk, i, lane) => NP.queueSlot(anc, bk, false, i, lane);
+    for (const [id, s] of Object.entries(st)) for (const [k, anc, bk] of [['bottom', s.bottomQ, s.back], ['top', s.topQ, { x: -s.backDown.x, z: -s.backDown.z }]]) for (let i = 0; i < (k === 'top' ? 16 : 48); i++) for (const lane of [0, 1, 2]) { const p = slot(anc, bk, i, lane); n++; if (NP.inBuilding(p.x, p.z, 0.8) || (k === 'bottom' && T.normalAt(p.x, p.z).y < 0.85)) bad.push(id + '.' + k + '#' + i); }
     return { places: n, bad: bad.slice(0, 12), nbad: bad.length }; })()`);
   check('queue layout: every queue place of every lift (48 at the bottom, 16 at the top) lies clear of all building footprints (0.8 m margin); bottom queues also of steep ground', geo.nbad === 0, geo);
   // measure: for the next 3 simulated minutes (30 fps) compare every queued skier's skis with every other's

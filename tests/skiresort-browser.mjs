@@ -44,13 +44,13 @@ try {
     for (let t = 0; t < T.ntri; t += 97) for (let v = 0; v < 3; v++) { const k = T.tc.vi[t * 3 + v]; meshErr = Math.max(meshErr, Math.abs(p[t * 9 + v * 3 + 1] - T.H[k])); }
     let inErr = 0; for (let i = 0; i < 300; i++) { const x = T.X0 + ((i * 7919) % 1000) / 1000 * (T.X1 - T.X0), z = T.Z0 + ((i * 104729) % 1000) / 1000 * (T.Z1 - T.Z0); inErr = Math.max(inErr, Math.abs(T.Hview(x, z) - T.Hs(x, z))); }
     let seam = 0, seamMesh = 0; for (let i = 0; i <= 160; i++) { const x = T.X0 + i * 3; for (const [ex, ez] of [[x, T.Z0], [x, T.Z1]]) { const o = ez === T.Z0 ? -0.5 : 0.5; seam = Math.max(seam, Math.abs(T.Hview(ex, ez + o) - T.Hs(ex, ez))); seamMesh = Math.max(seamMesh, Math.abs(SR.W.backdropH(ex, ez + o * 24) - T.Hview(ex, ez + o * 24))); } }
-    let npcErr = 0, npcN = 0; for (const a of SR.NP.agents) if (a.mode === 'walk' && !a.inBld) { npcErr = Math.max(npcErr, Math.abs(a.y - T.Hs(a.x, a.z))); npcN++; }
-    let sunk = 0; for (const b of SR.B.list) if (b.y < T.Hs(b.x, b.z) - 0.05) sunk++;
+    let npcErr = 0, npcN = 0; for (const a of SR.NP.agents) if (a.mode === 'walk' && !a.inBld) { npcErr = Math.max(npcErr, Math.abs(a.y - (SR.B.groundAt ? SR.B.groundAt(a.x, a.z) : T.Hs(a.x, a.z)))); npcN++; }
+    let sunk = 0; for (const b of SR.B.list) if (b.y < (b.foot ? b.foot.lo : T.Hs(b.x, b.z) - 0.5) - 0.05) sunk++;   /* M3.7 A: a building's floor sits between its footprint's lowest and highest ground (footings and skirts reach the ground; tests/skiresort-buildings.mjs measures gap/burial), so the floor may be below the centre sample but never below the whole footprint */
     const o = SR.OC, save = o.snapshot(); let camBelow = 0;
     for (let k = 0; k < 24; k++) { o.t = { ...o.t, yaw: k / 24 * Math.PI * 2, pitch: 0.06, dist: 700 }; o.c = { ...o.t }; o.fly = null; o.update(0.016); const c = SR.cam.position; if (c.y < T.Hview(c.x, c.z) + 3.4) camBelow++; }
     o.t = save.t; o.c = save.c; o.update(0.016);
     return { meshErr, inErr, seam: +seam.toFixed(2), seamMesh: +seamMesh.toFixed(2), npcErr: +npcErr.toFixed(3), npcN, sunk, camBelow }; })()`);
-  check('terrain: one ground truth (mesh = grid, Hview = Hs inside, continuous backdrop seam, NPCs/buildings/camera on the ground)', tq.meshErr < 1e-4 && tq.inErr < 1e-6 && tq.seam < 1 && tq.seamMesh < 6 && tq.npcErr < 0.05 && tq.npcN > 10 && tq.sunk === 0 && tq.camBelow === 0, tq);
+  check('terrain: one ground truth (mesh = grid, Hview = Hs inside, continuous backdrop seam, NPCs (on a terminal platform: the platform) / buildings / camera on the ground)', tq.meshErr < 1e-4 && tq.inErr < 1e-6 && tq.seam < 1 && tq.seamMesh < 6 && tq.npcErr < 0.05 && tq.npcN > 10 && tq.sunk === 0 && tq.camBelow === 0, tq);
 
   // the piste network: a connected route graph with grade-appropriate gradients, lift access, towers clear of pistes
   const net = await B.ev(`(() => { const P = SR.T.pistes, segs = P.list, N = P.nodes, H = SR.T.Hs, bad = [];
@@ -104,7 +104,7 @@ try {
   check('winter day: no NaN, people ski, queue and ride the lifts', stW.nan === 0 && stW.skiing >= 5 && stW.riding >= 8 && stW.queue >= 5, stW);
   check('winter people mix: skiers, snowboarders, tourists, staff, children', (stW.labels.skier || 0) > 5 && (stW.labels.board || 0) > 3 && (stW.labels.tourist || 0) > 3 && (stW.labels.operator || 0) >= 5 && (stW.labels.child || 0) > 3, stW.labels);
   await B.ev('document.querySelector(\'[data-season="summer"]\').click(); document.querySelector(\'[data-time="noon"]\').click()'); await B.ev('for (let i = 0; i < 9000; i++) { SR.LI.update(0.1, i * 0.1); SR.NP.update(0.1, SR.getCtx()); }');
-  const stS = await B.ev('(() => { let labels = {}, nan = 0, onSnow = 0; for (const a of SR.NP.agents) { if (!isFinite(a.x + a.z)) nan++; if (!a.hid) labels[a.label] = (labels[a.label] || 0) + 1; if (a.mode === "ski" && SR.T.Hs(a.x, a.z) < 76) onSnow++; } return { labels, nan, onSnow }; })()');
+  const stS = await B.ev('(() => { let labels = {}, modes = {}, nan = 0, onSnow = 0; for (const a of SR.NP.agents) { if (!isFinite(a.x + a.z)) nan++; if (!a.hid) { labels[a.label] = (labels[a.label] || 0) + 1; if (a.label === "skier" || a.label === "board") { const k = a.mode + "/" + a.actKey; modes[k] = (modes[k] || 0) + 1; } } if (a.mode === "ski" && SR.T.Hs(a.x, a.z) < 76) onSnow++; } return { labels, nan, onSnow, modes }; })()');
   check('summer: hikers and bikers instead of skiers; skiing only above the summer snow line', (stS.labels.hiker || 0) > 5 && (stS.labels.biker || 0) > 1 && (stS.labels.skier || 0) + (stS.labels.board || 0) < (stW.labels.skier + stW.labels.board) / 3 && stS.onSnow === 0 && stS.nan === 0, stS);
   await B.ev('document.querySelector(\'[data-time="night"]\').click(); __step(200,0.05); for (let i = 0; i < 3000; i++) { SR.LI.update(0.1, i * 0.1); SR.NP.update(0.1, SR.getCtx()); }');
   const nightHid = await B.ev('SR.NP.stats()'); check('night: most guests are indoors', nightHid.hidden > nightHid.total * 0.5, nightHid);

@@ -27,7 +27,7 @@ const rows = []; let worstGap = -1e9, worstGapB = '', worstBury = 0, worstBuryB 
 for (const b of homes) {
   const c = Math.cos(b.face), s = Math.sin(b.face), w = b.size.w + 0.3 + 0.2, d = b.size.d + 0.3 + 0.2; let gap = -1e9, sink = 0;
   const pts = []; for (let t = 0; t <= 1.0001; t += 1.4 / Math.max(w, d)) { pts.push([-w / 2 + t * w, -d / 2], [-w / 2 + t * w, d / 2], [-w / 2, -d / 2 + t * d], [w / 2, -d / 2 + t * d]); }
-  for (const [lx, lz] of pts) { const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c, g = T.Hs(x, z), lo = Math.min(lowestNear(x, z, 0.9), b.y - (b.footDepth || 1));   /* where no skirt was needed the footing box bottom is the lowest solid */ if (lo - g > gap) { gap = lo - g; b._dbg = [x.toFixed(1), z.toFixed(1), g.toFixed(2), lo.toFixed(2)]; } sink = Math.max(sink, g - lo); maxSkirt = Math.max(maxSkirt, b.y - 0.95 - lo); }
+  for (const [lx, lz] of pts) { const x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c, g = T.Hs(x, z), lo = Math.min(lowestNear(x, z, 0.9), b.y - (b.footDepth || 1));   /* where no skirt was needed the footing box bottom is the lowest solid */ if (lo - g > gap) { gap = lo - g; b._dbg = [x.toFixed(1), z.toFixed(1), g.toFixed(2), lo.toFixed(2)]; } sink = Math.max(sink, g - lo); { const sk = b.y - 0.95 - lo; if (sk > maxSkirt) { maxSkirt = sk; globalThis.__sk = b.name + "@" + b.x.toFixed(0) + "," + b.z.toFixed(0); } } }
   const fs = b.foot || B.footStats(b.x, b.z, b.face, b.size.w, b.size.d), bury = fs.hi - b.y, gd = T.Hs(b.door.x, b.door.z), drop = b.y - gd;
   if (gap > worstGap) { worstGap = gap; worstGapB = b.name + '@' + b.x.toFixed(0) + ',' + b.z.toFixed(0); } if (bury > worstBury) { worstBury = bury; worstBuryB = b.name; } worstSink = Math.max(worstSink, sink);
   if (drop < -0.02) doorBelow++; if (drop > 0.3 && !b.steps) doorHigh++; if (b.steps) nSteps++;
@@ -36,7 +36,7 @@ for (const b of homes) {
 console.log('worst gap sample', worstGapB, JSON.stringify((homes.find(h => h.name + '@' + h.x.toFixed(0) + ',' + h.z.toFixed(0) === worstGapB) || {})._dbg));
 check(`${homes.length} buildings (chalets, hotels, cafés, shops, chapel, lodge): no floating foundation, every perimeter sample's lowest solid vertex reaches the ground (gap <= 10 cm)`, worstGap <= 0.1, { worstGapCm: +(worstGap * 100).toFixed(1), at: worstGapB });
 check('no excessive burial: the uphill side of every building is cut into the slope by at most 1.6 m (the hidden footing box below that is not counted)', worstBury <= 1.6, { worstBuryM: +worstBury.toFixed(2), at: worstBuryB, worstSinkM: +worstSink.toFixed(2) });
-check('plinth skirts stay modest (a stone cellar wall at most 3.6 m above the lowest ground it meets)', maxSkirt <= 3.6, { maxSkirtM: +maxSkirt.toFixed(2) });
+check('plinth skirts stay modest (a stone cellar wall at most 3.6 m above the lowest ground it meets)', maxSkirt <= 3.6, { maxSkirtM: +maxSkirt.toFixed(2), at: globalThis.__sk });
 check('entrances: no threshold below the ground in front of the door; steps wherever the threshold stands more than 0.3 m above it', doorBelow === 0 && doorHigh === 0, { doorBelow, doorHigh, withSteps: nSteps });
 // ---- footprint overlaps (oriented rectangles, separating-axis test)
 const rect = (b, m = 0) => { const c = Math.cos(b.face), s = Math.sin(b.face); return { x: b.x, z: b.z, ax: [[c, -s], [s, c]], h: [b.size.w / 2 + m, b.size.d / 2 + m] }; };
