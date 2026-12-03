@@ -50,7 +50,7 @@ export const LAYOUT = {
   picnic: [{ x: -92, z: 120 }, { x: 40, z: 138 }, { x: -50, z: 140 }],
   viewpoints: [{ x: -112, z: -22, name: 'West Viewpoint' }, { x: 84, z: 40, name: 'River Bridge' }, { x: 14, z: -160, name: 'Summit Terrace' }],
   summitLodge: { x: 64, z: -149 },
-  rink: { x: 34, z: 76, r: 13 },
+  rink: { x: 38, z: 93, r: 9 },       // M3.9: moved clear of Hotel Alpenglow (M3.7 had put the hotel on the old rink at 34,76 r13)
 };
 
 // ---------------------------------------------------------------- mountain formations
