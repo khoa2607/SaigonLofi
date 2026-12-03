@@ -55,7 +55,7 @@ async function boot() {
   T = buildTerrain(); const terr = new THREE.Mesh(T.geo, terrainMaterial()); T.mat = terr.material; terr.receiveShadow = true; terr.castShadow = true; scene.add(terr); setLoad('sr.l.world', 0.22); await nextFrame();
   paths = buildPaths(T); W = buildWorld(T, paths, scene); setLoad('sr.l.village', 0.5); await nextFrame();
   B = buildBuildings(T, scene); LI = buildLifts(T, scene); PR = buildProps(T, paths, scene, B); E = buildEnv(T, scene, renderer, W, B, { quality: cfg.shadow }); E.lampMat = PR.lampMat; E.onSeason = s => PR.applySeason(s); setLoad('sr.l.people', 0.75); await nextFrame();
-  nav = buildNav(T, paths, B, LI); NP = buildNPC(T, paths, B, LI, nav, scene, getCtx, { count: cfg.npc, cam });
+  nav = buildNav(T, paths, B, LI); NP = buildNPC(T, paths, B, LI, nav, scene, getCtx, { count: cfg.npc, cam, season: () => E.season });
   if (Q.get('proto') === 'char') window.__proto = (await import('./sr-chars.js')).placePrototypes(scene, T, 'all', NP);   // dev only: plush character prototype beside the NPCs
   OC = new OrbitCam(cam, $('c'), T);
   // initial preferences / URL

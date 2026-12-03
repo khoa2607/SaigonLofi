@@ -1,5 +1,5 @@
-// Dev-only (char-preview.html ?view=seasons): PROPOSED seasonal outfits for all ten characters, for the owner's visual review.
-// Nothing here is used by the world; the winter looks are the approved designs (VARIANTS). Seasonal parts for the live world come in M3.6.
+// The approved seasonal outfits of all ten characters (spring, summer, autumn; winter is the approved design in VARIANTS). Shown by char-preview.html ?view=seasons and,
+// since M3.6, worn by the crowd in the world (sr-npc.js passes this module to buildCrowd; the data below is unchanged from the approved preview).
 // Same kit conventions as sr-chars.js (zones 0..3 = palette, 4 = baked colour; hip-relative; the character faces +z). The plush bean body is never
 // changed (round, chubby); the season changes sleeves, legs, footwear, hats, collars, hems, patterns and accessories.
 import * as THREE from 'three';
@@ -11,8 +11,8 @@ const ring = (y, extra, tube, zone, baked) => Z(new THREE.TorusGeometry(beanR(y)
 const dot = (x, y, r, zone, baked) => Z(ell(r, r, r * 0.5, 6, 4).translate(x, y, frontZ(y, x) + r * 0.2), zone, baked);
 const flower = (x, y, r = 0.045) => [dot(x, y, r, 1), dot(x, y, r * 0.45, 2)];
 
-export function seasonalKit() {
-  const K = buildKit('near');
+export function seasonalKit(lod = 'near') {
+  const K = buildKit(lod);
   // ---- sleeves (shoulder pivot at the arm origin; the hand is bare skin)
   const hand = Z(ell(0.095, 0.095, 0.09, 8, 5).translate(0, -0.39, 0.01), 4, SKIN), shoulder = Z(ell(0.12, 0.12, 0.12, 8, 5).translate(-0.05, -0.04, 0), 0);
   K.arm_sleeve = merge([shoulder, Z(cap(0.11, 0.15, -0.18), 0), Z(new THREE.TorusGeometry(0.095, 0.022, 3, 8).rotateX(PI / 2).translate(0, -0.29, 0), 1), Z(cap(0.075, 0.03, -0.33), 4, SKIN), hand]);
@@ -26,7 +26,7 @@ export function seasonalKit() {
   K.shin_sandal = merge([Z(cap(0.085, 0.09, -0.07), 4, SKIN), Z(ell(0.115, 0.05, 0.17, 8, 4).translate(0, -0.195, 0.04), 4, SKIN), Z(new THREE.TorusGeometry(0.1, 0.018, 3, 10).rotateX(PI / 2).translate(0, -0.175, 0.04), 1), Z(new THREE.BoxGeometry(0.1, 0.012, 0.045).translate(0, -0.185, 0.1), 1), Z(ell(0.135, 0.022, 0.19, 8, 3).translate(0, -0.222, 0.04), 2)]);
   K.shin_boot = merge([Z(cap(0.12, 0.03, -0.05), 0), Z(cap(0.13, 0.08, -0.12), 1), Z(new THREE.TorusGeometry(0.13, 0.03, 3, 10).rotateX(PI / 2).translate(0, -0.045, 0), 2), shoe(0.085, -0.15, 1), Z(ell(0.14, 0.03, 0.19, 8, 3).translate(0, -0.205, 0.04), 2)]);
   K.shin_rain = merge([Z(cap(0.12, 0.03, -0.05), 0), Z(cap(0.133, 0.1, -0.12), 1), Z(new THREE.TorusGeometry(0.135, 0.022, 3, 10).rotateX(PI / 2).translate(0, -0.035, 0), 1), shoe(0.085, -0.15, 1), Z(ell(0.145, 0.03, 0.19, 8, 3).translate(0, -0.205, 0.04), 2)]);
-  K.body_plain = bodyGeo('near', false);                                                     // tee, polo, hoodie, sweater, cardigan: no zipper, collar or piping
+  K.body_plain = bodyGeo(lod, false);                                                     // tee, polo, hoodie, sweater, cardigan: no zipper, collar or piping
   // ---- hair for characters whose winter head shell is a hood or helmet
   K.fringe = Z(new THREE.SphereGeometry(1, 10, 3, 0, PI * 2, 0, PI * 0.45).scale(FACE_RX * 0.95, 0.16, 0.1).rotateX(0.35).translate(0, FACE_Y + FACE_RY - 0.08, FZ + 0.06), 0).translate(0, H, 0);
   // ---- garment details on the body (palette per part, see LOOKS)

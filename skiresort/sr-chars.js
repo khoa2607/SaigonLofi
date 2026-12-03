@@ -442,8 +442,8 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 // Every frame the visible characters are packed into consecutive instances (begin / add / end): no slots for absent characters, no zero
 // matrices, and a palette is rewritten only when a different design lands on an instance. Draw calls: 10 shells + 3 limbs + the gear in use.
 const GEAR_PARTS = ['ski', 'pole', 'board'];
-function shellGeo(kit, key) {
-  const V = VARIANTS[key], parts = ['body'];
+function shellGeo(kit, V) {
+  const parts = ['body'];
   if (kit[V.eyes]) parts.push(V.eyes);
   for (const k of Object.keys(V)) if (kit[k] && Array.isArray(V[k]) && k !== 'body' && !LIMB.includes(k) && !GEAR_PARTS.includes(k) && !k.startsWith('eyes')) parts.push(k);
   const fitM = new THREE.Matrix4(), sM = new THREE.Matrix4(), cc = new THREE.Color();
@@ -465,34 +465,71 @@ function palettes() {
     return out; });
   return PALS;
 }
+// Seasonal outfits (M3.6). opts.outfits = { kit(lod), look(character, season) } (char-seasons.js): the approved spring / summer / autumn looks. Winter is the base look above.
+// A season gets, lazily and once, its own shell per design, one arm mesh (the sleeve of the season) and one shin mesh per shoe type in use (sneaker, boot, rain boot, sandal, bare);
+// the thigh mesh is shared (the colour is the trousers, skirt or shorts). The meshes of the other seasons stay invisible (count 0), so a season change is only a switch of the
+// current season (C.setSeason): nothing is rebuilt and no outfit state is kept. A character with snow gear (skis, board, tube) wears its winter look in every season (it dresses for the
+// activity), so C.add(v, pose, winterLook) takes a flag; the world passes it for gear 'ski' / 'board' / 'tube'.
+const SEASONS = ['spring', 'summer', 'fall'];
+// The approved seasonal shoes are drawn on a floor strip in the preview, which hid that some reach below the sole plane of the rig (rain boot shaft 7.8 cm, boots 6.5 cm, sandal 2 cm): on terrain
+// they would sink into the snow or grass. The vertices below the winter foot's lowest point are flattened onto it (the part that was under the ground); nothing else changes.
+function soleClamp(g, winterShin) { winterShin.computeBoundingBox(); const y0 = winterShin.boundingBox.min.y, p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < y0) p.setY(i, y0); p.needsUpdate = true; g.computeBoundingBox(); return g; }
 export function buildCrowd(cap, opts = {}) {
   const lod = opts.lod || 'near', kit = opts.kit || buildKit(lod), mat = opts.mat || plushMaterial(), P = palettes();
-  const C = { cap, lod, group: new THREE.Group(), shells: [], mesh: {}, triangles: {} };
+  const C = { cap, lod, group: new THREE.Group(), shells: [], mesh: {}, triangles: {}, season: 'winter', seasonTriangles: {} };
   const mk = (g, n, pal) => {
     if (pal) for (let k = 0; k < 4; k++) g.setAttribute('iC' + k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3));
     const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = opts.shadows !== false;
     m.userData.owner = new Int16Array(n).fill(-1); m.userData.dirty = false; C.group.add(m); return m; };
-  VARIANT_KEYS.forEach(k => { const g = shellGeo(kit, k); C.triangles[k] = g.attributes.position.count / 3; C.shells.push(mk(g, cap, false)); });
+  VARIANT_KEYS.forEach(k => { const g = shellGeo(kit, VARIANTS[k]); C.triangles[k] = g.attributes.position.count / 3; C.shells.push(mk(g, cap, false)); });
   for (const p of ['arm', 'thigh', 'shin', 'ski', 'pole']) if (kit[p]) C.mesh[p] = mk(kit[p].clone(), cap * (p === 'ski' ? 4 : 2), true);
   C.mesh.board = mk(kit.board.clone(), cap, true);
   for (const p of LIMB) C.triangles[p] = kit[p].attributes.position.count / 3 * 2;
-  const shellN = new Int32Array(VARIANT_KEYS.length), N = { limb: 0, ski: 0, pole: 0, board: 0 };
+  const shellN = new Int32Array(VARIANT_KEYS.length), N = { thigh: 0, arm: 0, shin: 0, ski: 0, pole: 0, board: 0 };
   const pal = (m, idx, v, a) => { if (m.userData.owner[idx] === v) return; m.userData.owner[idx] = v; const at = m.geometry.attributes; at.iC0.setXYZ(idx, a[0], a[1], a[2]); at.iC1.setXYZ(idx, a[3], a[4], a[5]); at.iC2.setXYZ(idx, a[6], a[7], a[8]); at.iC3.setXYZ(idx, a[9], a[10], a[11]); m.userData.dirty = true; };
-  C.begin = () => { shellN.fill(0); N.limb = N.ski = N.pole = N.board = 0; };
-  // add one character of design v (index into VARIANT_KEYS) in pose Pz; returns false when the set is full
-  C.add = (v, Pz) => {
-    if (N.limb >= cap) return false; computePose(Pz);
-    C.shells[v].setMatrixAt(shellN[v]++, POSE.body);
-    const k = N.limb++, Pv = P[v];
-    for (let side = 0; side < 2; side++) { const j = k * 2 + side;
-      C.mesh.arm.setMatrixAt(j, POSE.arm[side]); pal(C.mesh.arm, j, v, Pv.arm); C.mesh.thigh.setMatrixAt(j, POSE.thigh[side]); pal(C.mesh.thigh, j, v, Pv.thigh); C.mesh.shin.setMatrixAt(j, POSE.shin[side]); pal(C.mesh.shin, j, v, Pv.shin); }
+  const rgb = (list) => { const cc = new THREE.Color(), a = new Float32Array(12); for (let z = 0; z < 4; z++) { cc.set(list[Math.min(z, list.length - 1)]); a[z * 3] = cc.r; a[z * 3 + 1] = cc.g; a[z * 3 + 2] = cc.b; } return a; };
+  // ---- the seasonal sets
+  const SET = {}; let sk = null, cur = null;
+  const seasonSet = season => {
+    if (SET[season]) return SET[season];
+    const K = opts.outfits.kit(lod), ks = { ...K, body: K.body_plain }, S = { season, shells: [], pal: [], shinType: [], shin: {}, shinN: {}, arm: null, shellN: new Int32Array(VARIANT_KEYS.length), armN: 0, tri: 0 };
+    let armType = null;
+    VARIANT_KEYS.forEach((ch, v) => {
+      const L = opts.outfits.look(null, ch, season, VARIANTS), V = L.V, [, a, sh] = L.set.split('/');
+      if (armType && armType !== a) throw new Error('seasonal looks of one season must share one sleeve type');
+      armType = a; const g = shellGeo(ks, V); S.tri += g.attributes.position.count / 3; S.shells.push(mk(g, cap, false));
+      S.pal.push({ arm: rgb(V.arm), thigh: rgb(V.thigh), shin: rgb(V.shin) }); S.shinType.push(sh);
+      if (!S.shin[sh]) { S.shin[sh] = mk(soleClamp(K['shin_' + sh].clone(), kit.shin), cap * 2, true); S.shinN[sh] = 0; S.tri += K['shin_' + sh].attributes.position.count / 3 * 2; }
+    });
+    S.arm = mk(K['arm_' + armType].clone(), cap * 2, true); S.tri += K['arm_' + armType].attributes.position.count / 3 * 2; C.seasonTriangles[season] = S.tri;
+    return SET[season] = S;
+  };
+  // switch the season (the world's one season: E.season); 'winter' = the approved winter looks for everybody. Idempotent.
+  C.sets = SET;                                                  // season -> { shells, arm, shin: { type: mesh }, shinType, tri } (built lazily; review and tests)
+  C.setSeason = season => { if (season === C.season) return; C.season = season; sk = season !== 'winter' && opts.outfits ? seasonSet(season) : null; };
+  C.begin = () => { shellN.fill(0); N.thigh = N.arm = N.shin = N.ski = N.pole = N.board = 0; if (sk) { sk.shellN.fill(0); sk.armN = 0; for (const t in sk.shinN) sk.shinN[t] = 0; } };
+  // add one character of design v (index into VARIANT_KEYS) in pose Pz; returns false when the set is full. winterLook: wear the winter outfit whatever the season.
+  C.add = (v, Pz, winterLook) => {
+    if (N.thigh >= cap) return false; computePose(Pz);
+    const S = winterLook ? null : sk, Pv = P[v], t = N.thigh++;
+    if (S) {
+      S.shells[v].setMatrixAt(S.shellN[v]++, POSE.body); const a = S.armN++, ty = S.shinType[v], sh = S.shin[ty], si = S.shinN[ty]++, id = v + 64 * (SEASONS.indexOf(S.season) + 1), Ps = S.pal[v];
+      for (let side = 0; side < 2; side++) { S.arm.setMatrixAt(a * 2 + side, POSE.arm[side]); pal(S.arm, a * 2 + side, v, Ps.arm); C.mesh.thigh.setMatrixAt(t * 2 + side, POSE.thigh[side]); pal(C.mesh.thigh, t * 2 + side, id, Ps.thigh); sh.setMatrixAt(si * 2 + side, POSE.shin[side]); pal(sh, si * 2 + side, v, Ps.shin); }
+    } else {
+      C.shells[v].setMatrixAt(shellN[v]++, POSE.body); const a = N.arm++, si = N.shin++;
+      for (let side = 0; side < 2; side++) { C.mesh.arm.setMatrixAt(a * 2 + side, POSE.arm[side]); pal(C.mesh.arm, a * 2 + side, v, Pv.arm); C.mesh.thigh.setMatrixAt(t * 2 + side, POSE.thigh[side]); pal(C.mesh.thigh, t * 2 + side, v, Pv.thigh); C.mesh.shin.setMatrixAt(si * 2 + side, POSE.shin[side]); pal(C.mesh.shin, si * 2 + side, v, Pv.shin); }
+    }
     if (POSE.skiOn) { const j = N.ski++; for (let side = 0; side < 2; side++) { C.mesh.ski.setMatrixAt(j * 4 + side, POSE.ski[side]); pal(C.mesh.ski, j * 4 + side, v, Pv.ski); tRear.multiplyMatrices(POSE.skiB[side], REAR_FLIP); C.mesh.ski.setMatrixAt(j * 4 + 2 + side, tRear); pal(C.mesh.ski, j * 4 + 2 + side, v, Pv.ski); } }
     if (POSE.poleOn && C.mesh.pole) { const j = N.pole++; for (let side = 0; side < 2; side++) { C.mesh.pole.setMatrixAt(j * 2 + side, POSE.pole[side]); pal(C.mesh.pole, j * 2 + side, v, Pv.pole); } }
     if (POSE.boardOn) { const j = N.board++; C.mesh.board.setMatrixAt(j, POSE.board); pal(C.mesh.board, j, v, Pv.board); }
     return true;
   };
   const fin = (m, n) => { m.count = n; m.visible = n > 0; if (n > 0) m.instanceMatrix.needsUpdate = true; if (m.userData.dirty) { const a = m.geometry.attributes; a.iC0.needsUpdate = a.iC1.needsUpdate = a.iC2.needsUpdate = a.iC3.needsUpdate = true; m.userData.dirty = false; } };
-  C.end = () => { C.shells.forEach((m, v) => fin(m, shellN[v])); for (const p of LIMB) fin(C.mesh[p], N.limb * 2); fin(C.mesh.ski, N.ski * 4); if (C.mesh.pole) fin(C.mesh.pole, N.pole * 2); fin(C.mesh.board, N.board); C.count = N.limb; };
+  C.end = () => {
+    C.shells.forEach((m, v) => fin(m, shellN[v])); fin(C.mesh.arm, N.arm * 2); fin(C.mesh.shin, N.shin * 2); fin(C.mesh.thigh, N.thigh * 2); fin(C.mesh.ski, N.ski * 4); if (C.mesh.pole) fin(C.mesh.pole, N.pole * 2); fin(C.mesh.board, N.board);
+    for (const key in SET) { const S = SET[key], on = S === sk; S.shells.forEach((m, v) => fin(m, on ? S.shellN[v] : 0)); fin(S.arm, on ? S.armN * 2 : 0); for (const t in S.shin) fin(S.shin[t], on ? S.shinN[t] * 2 : 0); }
+    C.count = N.thigh;
+  };
   C.drawn = () => { let calls = 0; C.group.children.forEach(m => { if (m.visible) calls++; }); return calls; };
   return C;
 }

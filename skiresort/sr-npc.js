@@ -6,6 +6,7 @@ import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { LAYOUT } from './sr-terrain.js';
 import { mulberry32, clamp, lerp, smooth, hash2, TAU, angDiff } from './sr-util.js';
 import { buildCrowd, plushMaterial, VARIANTS, VARIANT_KEYS } from './sr-chars.js';
+import { seasonalKit, lookFor } from './char-seasons.js';
 import { newAnim, poseFromAgent } from './sr-anim.js';
 import { buildLife, golden, lunch, lessonHours } from './sr-life.js';
 
@@ -56,7 +57,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     bike: mergeGeometries([paint(new THREE.TorusGeometry(0.34, 0.05, 4, 8).translate(0, 0.34, 0.55), 0x1f2428), paint(new THREE.TorusGeometry(0.34, 0.05, 4, 8).translate(0, 0.34, -0.55), 0x1f2428), box(0.06, 0.06, 1.0, 0, 0.62, 0, 0xd2483a), box(0.46, 0.05, 0.05, 0, 1.0, 0.5, 0x1f2428), box(0.05, 0.4, 0.05, 0, 0.8, 0.5, 0x1f2428)]) };
   const Mmat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const M = {}; for (const k of Object.keys(GEO)) { M[k] = new THREE.InstancedMesh(GEO[k], Mmat, N); M[k].frustumCulled = false; M[k].count = 0; M[k].castShadow = true; M[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); group.add(M[k]); }
-  const plush = plushMaterial(), NEAR_CAP = Math.min(48, N), CROWD = { near: buildCrowd(NEAR_CAP, { lod: 'near', mat: plush }), far: buildCrowd(N, { lod: 'far', mat: plush }) };
+  const plush = plushMaterial(), NEAR_CAP = Math.min(48, N), OUTFITS = { kit: seasonalKit, look: lookFor }, CROWD = { near: buildCrowd(NEAR_CAP, { lod: 'near', mat: plush, outfits: OUTFITS }), far: buildCrowd(N, { lod: 'far', mat: plush, outfits: OUTFITS }) };
   group.add(CROWD.near.group, CROWD.far.group); NP.crowd = CROWD;
   // ------------------------------------------------------------------- roles and appearance
   const mk = (role, o = {}) => { const i = NP.agents.length, g = { id: i, role, gear: o.gear || 'none', name: NAMES[(i * 7 + (o.nm || 0)) % NAMES.length] + ' ' + String.fromCharCode(65 + ((i * 11) % 26)) + '.', x: 0, y: 0, z: 0, yaw: rnd() * TAU, scale: (o.child ? 0.72 : 0.94 + rnd() * 0.12), child: !!o.child, parent: o.parent || null, mode: 'inside', pose: 'stand', phase: rnd() * 10, spd: 0, steps: [], step: null, ring: 0, vis: false, hid: true, wsp: o.child ? 1.0 : 1.15 + rnd() * 0.35, th: i / N, skill: rnd(), c: { jack: JACK[(rnd() * JACK.length) | 0], pants: PANTS[(rnd() * PANTS.length) | 0], hat: HAT[(rnd() * HAT.length) | 0], skin: SKIN[(rnd() * SKIN.length) | 0] }, seat: 0, label: 'tourist', actKey: 'inside', dst: '', ride: null, lean: 0, roll: 0, fall: 0, t: 0, route: null, rp: 0, hasPack: rnd() < 0.35, inBld: null, ctrl: false, post: o.post || null, noct: !!o.noct, gearOn: {} };
@@ -406,10 +407,10 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     }
     if (nc > NEAR_CAP) { keys.fill(Infinity, nc); keys.sort(); nc = NEAR_CAP; }
     for (let i = 0; i < nc; i++) NP.agents[keys[i] % 1024].near = true;
-    CROWD.near.begin(); CROWD.far.begin(); let nt = 0, nb = 0; frame++;
+    const season = opts.season ? opts.season() : NP.season || 'winter'; CROWD.near.setSeason(season); CROWD.far.setSeason(season); CROWD.near.begin(); CROWD.far.begin(); let nt = 0, nb = 0; frame++;
     for (const ag of NP.agents) {
       if (!ag.vis) { ag.anim.px = NaN; continue; }
-      const P = poseFromAgent(ag, dt, ag.near || !ag.anim.seen || (ag.id + frame) % 3 === 0 ? T.normalAt(ag.x, ag.z, nrm) : null, Hs); (ag.near ? CROWD.near : CROWD.far).add(ag.look, P);
+      const P = poseFromAgent(ag, dt, ag.near || !ag.anim.seen || (ag.id + frame) % 3 === 0 ? T.normalAt(ag.x, ag.z, nrm) : null, Hs); (ag.near ? CROWD.near : CROWD.far).add(ag.look, P, ag.gear === 'ski' || ag.gear === 'board' || ag.gear === 'tube');      // snow gear = the winter outfit in every season
       // interim props: the tube under a tuber (on the run, the carpet and in its queue), the bike under a rider
       const mode = ag.mode, tube = ag.gear === 'tube' && (mode === 'tube' || mode === 'carpet' || mode === 'queue' || (mode === 'walk' && ag.step && (ag.step.t === 'carpet' || ag.step.t === 'tube'))), bike = ag.gear === 'bike' && mode === 'bike';
       if (tube || bike) { const sc = ag.scale; e1.set(0, ag.yaw + (ag.pose === 'tube' ? ag.spin || 0 : 0), ag.roll || 0, 'YXZ'); tQ.setFromEuler(e1); tM.compose(v1.set(ag.x, ag.y, ag.z), tQ, tube ? tS.set(1.45 * sc, 1.1 * sc, 1.45 * sc) : tS.set(sc, sc, sc));
@@ -418,7 +419,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     CROWD.near.end(); CROWD.far.end(); M.tube.count = nt; M.bike.count = nb;
     for (const k of Object.keys(M)) { M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   };
-  NP.update = (dt, c) => { NP.windClosed = NP.windClosed ? c.wind > 0.7 : c.wind > 0.88; if (lifts.gB) lifts.gB.closed = NP.windClosed; LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
+  NP.update = (dt, c) => { NP.season = c.season; NP.windClosed = NP.windClosed ? c.wind > 0.7 : c.wind > 0.88; if (lifts.gB) lifts.gB.closed = NP.windClosed; LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
   // ------------------------------------------------------------------- pick / highlight
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthTest: false })); ring.renderOrder = 20; ring.visible = false; scene.add(ring);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffe08a, depthTest: false })); arrow.renderOrder = 21; arrow.visible = false; scene.add(arrow);
