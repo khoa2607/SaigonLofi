@@ -45,7 +45,7 @@ const SKI_EDGE = 0.78, SKI_PUSH = 12;   // a skier pushes off straight: the late
 const RUN_SPEED = { green: 4.8, blue: 7.6, red: 9.6, black: 12, park: 6.8, tube: 6.2 };
 
 export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
-  const NP = { agents: [], byId: {}, hover: null, selected: null, rnd: mulberry32(424242), counts: {} }, L = LAYOUT, lifts = LI.lifts, rnd = NP.rnd, Hs = T.Hs, N = opts.count || 250;
+  const NP = { agents: [], byId: {}, hover: null, selected: null, rnd: mulberry32(424242), counts: {}, windClosed: false }, L = LAYOUT, lifts = LI.lifts, rnd = NP.rnd, Hs = T.Hs, N = opts.count || 250;
   const group = new THREE.Group(); scene.add(group); NP.group = group;
   // ------------------------------------------------------------------- geometry
   // the people are plush characters (sr-chars.js): a near set (full detail, the closest characters) and a far set (light detail), each one rigid
@@ -127,9 +127,9 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const dstOfPoi = (n) => n;
   // ------------------------------------------------------------------- plan generation
   const circuitSegs = C => C.segs || T.pistes.routes[C.route].segs;
-  function circuitAvail(c, name) { const C = CIRC[name]; if (circuitSegs(C).some(id => T.runs[id].closed)) return false; if (C.offseason && c.season === 'winter') return false; return c.season === 'winter' ? true : C.alt > c.snowLine + 6; }   // a route over a closed piste (no skiable ground) is never planned
+  function circuitAvail(c, name) { const C = CIRC[name]; if (circuitSegs(C).some(id => T.runs[id].closed)) return false; if (NP.windClosed && C.lifts.includes('gB')) return false; if (C.offseason && c.season === 'winter') return false; return c.season === 'winter' ? true : C.alt > c.snowLine + 6; }   // a route over a closed piste (no skiable ground) is never planned
   // ---- M3.3 resort life: activities at real places (sr-life.js); a conversation, a group photo, a lesson or a look-out slot is reserved at planning time and released when the step ends
-  const bad0 = c => c.storm > 0.55 || c.rain > 0.5;
+  const bad0 = c => c.storm > 0.55 || c.rain > 0.5 || c.fog > 0.6 || c.wind > 0.85;      // rain, a storm, dense fog (nothing to see) or a gale: no sightseeing, photography or outdoor chat
   const pickW = (items, wts) => { let tot = 0; for (const w of wts) tot += w; if (!(tot > 0)) return null; let r = rnd() * tot; for (let i = 0; i < items.length; i++) { r -= wts[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; };
   const distTo = (ag, s) => Math.hypot(ag.x - s.x, ag.z - s.z);
   function planChat(ag, c, S) {
@@ -168,6 +168,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     else if (c.season === 'summer' && wsAct < 0.55 && !night) kind = 'bike'; else if (!night) kind = c.season === 'fall' && wsAct > 0.75 ? 'photo' : 'hike'; else kind = 'night';
     if (kind === 'tube' && c.season === 'winter') kind = 'snow';
     if (kind === 'snow' && !snowOK.length) kind = 'hike';
+    if ((kind === 'hike' || kind === 'photo' || kind === 'bike') && bad0(c)) { ag.gear = 'none'; ag.label = 'tourist'; const cf = cafes[(rnd() * cafes.length) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(50, 120), act: 'cafe', dst: cf.name }); return S; }      // no hiking, trail photography or mountain biking in rain, dense fog or a gale
     if (kind === 'snow') {
       ag.gear = gearSki ? 'ski' : 'board'; ag.label = gearSki ? 'skier' : 'board'; const names = snowOK;
       if (gearSki && ag.skill < 0.4 && lessonHours(c) && rnd() < 0.55) { const r = LF.joinLesson(ag); if (r) S.push(walkTo({ x: r.x, z: r.z }, { act: 'walk', dst: 'Ski school' }), { t: 'meet', kind: 'lesson', role: 'student', meet: r.meet, slot: r.slot, dur: rr(70, 140), act: 'lesson', dst: 'Ski school' }); } let w = names.map(n => { const C = CIRC[n]; const f = C.pick === 'beg' ? (1 - ag.skill) * 1.4 : C.pick === 'park' ? (ag.pref > 0.25 && ag.pref < 0.4 || !gearSki ? 1.2 : 0.3) : C.pick === 'adv' ? ag.skill * 1.2 : 0.7; return 0.1 + f; }); let r = rnd() * w.reduce((a, b) => a + b, 0), pick = names[0]; for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { pick = names[i]; break; } }
@@ -184,7 +185,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   }
   function planCasualNight(ag, c) { const S = []; const r = rnd(); if (r < 0.4) { const cf = cafes[(rnd() * cafes.length) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(70, 160), act: 'cafe', dst: cf.name }); } else if (c.season === 'winter' && r < 0.7) { S.push(walkTo({ x: L.rink.x + rr(-5, 5), z: L.rink.z + rr(-5, 5) }, { act: 'walk', dst: 'Ice rink' }), { t: 'skate', dur: rr(40, 90), act: 'skate', dst: 'Ice rink' }); } else { S.push(walkTo(plazaPt(), { act: c.season === 'winter' || c.season === 'fall' ? 'market' : 'plaza', dst: c.season === 'winter' ? 'Christmas market' : 'Plaza' }), { t: 'idle', dur: rr(10, 30), pose: 'look', act: c.season === 'winter' || c.season === 'fall' ? 'market' : 'plaza' }); } return S; }
   function planCasual(ag, c, fam) {
-    const S = [], bad = c.storm > 0.55 || c.rain > 0.5; ag.gear = 'none'; ag.label = fam ? 'parent' : 'tourist'; const night = c.night > 0.5;
+    const S = [], bad = bad0(c); ag.gear = 'none'; ag.label = fam ? 'parent' : 'tourist'; const night = c.night > 0.5;
     if (night) return planCasualNight(ag, c);
     const gold = golden(c), lun = lunch(c) ? 1.8 : 1, w = { chat: bad ? 0.8 : 2.8, rest: bad ? 0.2 : 1.8, stroll: bad ? 0.6 : 2.6, photo: bad ? 0 : 0.7 + (gold ? 3 : 0) + (ag.look === PHOTOG ? 2.5 : 0), plaza: 1.2, shop: 1.4, cafe: 2.0 * lun, gondola: bad ? 0 : 2.2, view: bad ? 0 : 1.0 + (gold ? 1.5 : 0), lake: bad || c.season === 'winter' ? 0 : 1.2, church: 0.5, skate: c.season === 'winter' ? 1.5 : 0, snow: (c.season === 'winter' || c.season === 'spring') && !bad ? 1.5 : 0, picnic: bad || c.season === 'winter' || c.season === 'fall' ? 0 : 1.2, camp: c.season === 'summer' || c.season === 'fall' ? 0.6 : 0, tube: (c.season === 'winter' || c.season === 'spring') && !bad ? (fam ? 2.2 : 0.9) : 0 };
     let tot = 0; for (const k in w) tot += w[k]; let r = rnd() * tot, kind = 'plaza'; for (const k in w) { r -= w[k]; if (r <= 0) { kind = k; break; } }
@@ -193,7 +194,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     else if (kind === 'plaza') { const p = plazaPt(); S.push(walkTo(p, { act: c.season === 'winter' ? 'market' : 'plaza', dst: c.season === 'winter' ? 'Christmas market' : 'Plaza' }), { t: 'idle', dur: rr(8, 22), pose: 'look', act: c.season === 'winter' || c.season === 'fall' ? 'market' : 'plaza' }); const q = plazaPt(); S.push(walkTo(q, { act: 'plaza', dst: 'Plaza' })); }
     else if (kind === 'shop') { const s = shops[(rnd() * shops.length) | 0]; S.push(walkTo(s.door, { act: 'walk', dst: s.name }), { t: 'enter', bld: s, dur: rr(20, 55), act: 'shop', dst: s.name }); }
     else if (kind === 'cafe') { const cf = cafes[(rnd() * (bad ? 2 : 3)) % cafes.length | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(60, 150), act: 'cafe', dst: cf.name }); }
-    else if (kind === 'gondola') { S.push({ t: 'ride', lift: 'gA', act: 'gondola', dst: lifts.gA.name }, walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 16 }, { act: 'view', dst: 'Mid Station' }), { t: 'idle', dur: rr(8, 16), pose: 'photo', act: 'photo' }); if (rnd() < 0.7) { S.push({ t: 'ride', lift: 'gB', act: 'gondola', dst: lifts.gB.name }, walkTo({ x: L.gondola.top[0] + 6, z: L.gondola.top[1] - 8 }, { act: 'view', dst: 'Summit Terrace' }), { t: 'idle', dur: rr(14, 30), pose: 'photo', act: 'photo', dst: 'Summit Terrace' }); if (rnd() < 0.5) { const sr = B.extras.summit; S.push(walkTo(sr.door, { act: 'walk', dst: sr.name }), { t: 'cafe', cafe: sr, dur: rr(70, 140), act: 'cafe', dst: sr.name }); } S.push({ t: 'ride', lift: 'gB', dir: 'down', act: 'gondola', dst: lifts.gB.name }); } S.push({ t: 'ride', lift: 'gA', dir: 'down', act: 'gondola', dst: lifts.gA.name }); }
+    else if (kind === 'gondola') { S.push({ t: 'ride', lift: 'gA', act: 'gondola', dst: lifts.gA.name }, walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 16 }, { act: 'view', dst: 'Mid Station' }), { t: 'idle', dur: rr(8, 16), pose: 'photo', act: 'photo' }); if (rnd() < 0.7 && !NP.windClosed) { S.push({ t: 'ride', lift: 'gB', act: 'gondola', dst: lifts.gB.name }, walkTo({ x: L.gondola.top[0] + 6, z: L.gondola.top[1] - 8 }, { act: 'view', dst: 'Summit Terrace' }), { t: 'idle', dur: rr(14, 30), pose: 'photo', act: 'photo', dst: 'Summit Terrace' }); if (rnd() < 0.5) { const sr = B.extras.summit; S.push(walkTo(sr.door, { act: 'walk', dst: sr.name }), { t: 'cafe', cafe: sr, dur: rr(70, 140), act: 'cafe', dst: sr.name }); } S.push({ t: 'ride', lift: 'gB', dir: 'down', act: 'gondola', dst: lifts.gB.name }); } S.push({ t: 'ride', lift: 'gA', dir: 'down', act: 'gondola', dst: lifts.gA.name }); }
     else if (kind === 'lake') { const q = paths.lakeTrail.at(paths.lakeTrail.len * rr(0.5, 1)); S.push(walkTo({ x: q.x, z: q.z }, { act: 'lake', dst: 'Lake shore' }), { t: 'idle', dur: rr(14, 30), pose: 'look', act: 'view', dst: 'Lake' }); }
     else if (kind === 'church') { S.push(walkTo(chapel.door, { act: 'walk', dst: chapel.name }), { t: 'enter', bld: chapel, dur: rr(20, 50), act: 'church', dst: chapel.name }); }
     else if (kind === 'skate') { S.push(walkTo({ x: L.rink.x + rr(-6, 6), z: L.rink.z + rr(-6, 6) }, { act: 'walk', dst: 'Ice rink' }), { t: 'skate', dur: rr(50, 110), act: 'skate', dst: 'Ice rink' }); }
@@ -273,12 +274,12 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   // ---- follow a run centre line downhill
   function updateRun(ag, dt, c, tube) {
     const st = ag.step, r = T.runs[st.run], len = r.path.len, g = RUN_SPEED[r.grade] * (tube ? 0.9 : 1), near = ag.sd / len;
-    const target = g * (0.6 + 0.5 * ag.skill) * (ag.child ? 0.7 : 1) * (c.storm > 0.7 ? 0.8 : 1) * (1 - smooth(0.92, 1, near) * 0.9) * (snowAt(ag.x, ag.z, c) ? 1 : 0.35);
+    const target = g * (0.6 + 0.5 * ag.skill) * (ag.child ? 0.7 : 1) * (c.storm > 0.7 ? 0.8 : 1) * (1 - 0.12 * (c.fog || 0)) * (1 - smooth(0.92, 1, near) * 0.9) * (snowAt(ag.x, ag.z, c) ? 1 : 0.35);
     ag.vel += (target - ag.vel) * (1 - Math.exp(-dt * 0.7)); ag.sd += ag.vel * dt; if (!tube && c.season !== 'winter' && ag.sd > 14 && !snowAt(ag.x, ag.z, c)) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; ag.steps.unshift(walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 14 }, { act: 'walk', dst: 'Mid Station' })); finish(ag); return; } if (ag.sd >= len - 3) { ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; finish(ag); return; }
     const q = r.path.at(ag.sd), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; const wob = tube ? 0.18 : (ag.gear === 'board' ? 0.34 : 0.27); ag.latPh += dt * ag.vel * (tube ? 0.12 : 0.17);
     const inPark = !tube && r.grade === 'park' && T.park && T.park.active, tl = inPark ? T.park.lanes[ag.id % 2 ? 'jump' : 'jib'] + Math.sin(ag.latPh) * 0.25 : (Math.sin(ag.latPh) * r.w * wob + (ag.id % 5 - 2) * r.w * 0.05) * (r.hw ? Math.min(1, (r.edge || SKI_EDGE) * r.hw(ag.sd) / (r.w * (wob + 0.1))) : 1) * Math.min(1, ag.sd / SKI_PUSH); const px = ag.x, pz = ag.z; ag.lat += (tl - ag.lat) * (1 - Math.exp(-dt * 2.4));
     ag.x = q.x + nx * ag.lat; ag.z = q.z + nz * ag.lat; place(ag); if (inPark) ag.y = T.park.groundY(ag.x, ag.z); heading(ag, ag.x - px + 1e-6 * q.dx, ag.z - pz + 1e-6 * q.dz, dt, 6); const turn = Math.cos(ag.latPh) * 0.17 * ag.vel * 0.1; ag.roll += (turn * 2.2 - ag.roll) * (1 - Math.exp(-dt * 5)); ag.spd = ag.vel;
-    if (!tube && ag.vel > 8 && rnd() < dt * 0.0016 * (1.4 - ag.skill)) { ag.mode = 'fall'; ag.fall = 2.6; ag.pose = 'fall'; ag.actKey = 'fall'; }
+    if (!tube && ag.vel > 8 && rnd() < dt * 0.0016 * (1.4 - ag.skill) * (1 + 0.8 * c.storm)) { ag.mode = 'fall'; ag.fall = 2.6; ag.pose = 'fall'; ag.actKey = 'fall'; }
     if (tube) ag.spin = (ag.spin || 0) + dt * 0.5 * Math.sin(ag.latPh * 0.7);
   }
   function updateBike(ag, dt, c) {
@@ -417,7 +418,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     CROWD.near.end(); CROWD.far.end(); M.tube.count = nt; M.bike.count = nb;
     for (const k of Object.keys(M)) { M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   };
-  NP.update = (dt, c) => { LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
+  NP.update = (dt, c) => { NP.windClosed = NP.windClosed ? c.wind > 0.7 : c.wind > 0.88; if (lifts.gB) lifts.gB.closed = NP.windClosed; LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
   // ------------------------------------------------------------------- pick / highlight
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthTest: false })); ring.renderOrder = 20; ring.visible = false; scene.add(ring);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffe08a, depthTest: false })); arrow.renderOrder = 21; arrow.visible = false; scene.add(arrow);

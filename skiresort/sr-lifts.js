@@ -29,7 +29,7 @@ function makeLine(T, id, name, type, A, B, o) {
   L.at = (u, out) => { const up = u < len, s = up ? u : 2 * len - u, e = Math.min(s, len - s), w = smooth(0, 7, e), lat = o.lat * (up ? 1 : -1) * w; out.x = A[0] + ux * s + nx * lat; out.z = A[1] + uz * s + nz * lat; out.y = L.cableY(s); out.hx = up ? ux : -ux; out.hz = up ? uz : -uz; out.s = s; out.up = up; return out; };
   L.speedAt = u => { const s = u < len ? u : 2 * len - u, e = Math.min(s, len - s); return o.speed * (o.slow + (1 - o.slow) * smooth(1, 16, e)); };
   const n = Math.max(2, Math.round(2 * len / o.pitch)); for (let i = 0; i < n; i++) L.carriers.push({ u: i * (2 * len / n), occ: [], i });
-  L.update = dt => { for (const c of L.carriers) { c.u = (c.u + L.speedAt(c.u) * dt) % (2 * len); } };
+  L.update = dt => { if (L.closed && !L.carriers.some(c => c.occ && c.occ.length)) return; for (const c of L.carriers) { c.u = (c.u + L.speedAt(c.u) * dt) % (2 * len); } };
   L.boardable = c => c.u < L.boardLen + 3 && c.u > 1.5 && c.occ.length < L.cap;
   L.cabinY = o.hang;
   return L;

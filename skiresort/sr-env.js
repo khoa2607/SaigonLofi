@@ -12,6 +12,10 @@ const SNOWLIMIT = { spring: 48, summer: 98, fall: 66, winter: -80 };
 const C = h => new THREE.Color(h);
 const KEY = { night: { top: C(0x040a1c), hor: C(0x142040), sun: C(0x0) }, blue: { top: C(0x172a60), hor: C(0x5876ae) }, tw: { top: C(0x2c3b72), hor: C(0xf2a275) }, day: { top: C(0x3e8ad8), hor: C(0xbfe1f4) } };
 const GRAY = { top: C(0x8795a5), hor: C(0xb8c2ca) };
+// M3.5: the atmosphere of each season, applied on top of the clock-driven sky and lights (eased when the season changes): sun colour, ambient colour, a sky tint (rgb, weight by day),
+// visibility (fog distance factor) and how much morning mist forms. Spring: fresh and soft; summer: warm, deep blue, clear; autumn: golden low sun, cooler hazier air, more mist; winter: cold and crisp.
+const GRADE = { spring: { sun: [1.0, 1.0, 0.97], hemi: [0.97, 1.03, 1.0], sky: [0.36, 0.62, 0.9], skyW: 0.14, fog: 1.0, mist: 1.0 }, summer: { sun: [1.04, 1.0, 0.92], hemi: [1.02, 1.0, 0.97], sky: [0.18, 0.47, 0.84], skyW: 0.2, fog: 1.15, mist: 0.7 },
+  fall: { sun: [1.06, 0.98, 0.87], hemi: [1.0, 0.97, 0.98], sky: [0.44, 0.56, 0.74], skyW: 0.26, fog: 0.78, mist: 1.6 }, winter: { sun: [0.96, 1.0, 1.06], hemi: [0.95, 1.0, 1.08], sky: [0.33, 0.56, 0.84], skyW: 0.1, fog: 1.0, mist: 1.0 } };
 
 const skyVS = `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
 const skyFS = `varying vec3 vD; uniform vec3 top, hor, bot, sunDir, sunCol, moonDir; uniform float night, time, gray;
@@ -37,6 +41,7 @@ const leafFS = `varying vec3 vC; uniform float lit; void main(){ gl_FragColor = 
 
 export function buildEnv(T, scene, renderer, W, B, opts = {}) {
   const E = { season: 'summer', timeMode: 'auto', wxMode: 'auto', hour: 13, hourTarget: null, cloud: 0.15, precip: 0, fog: 0, wind: 0.25, mist: 0, snowAdd: 0, night: 0, sunE: 1, limitY: 98, kind: 'rain', tgt: { ...WX.clear, mist: 0 }, autoT: 40, auto: 'clear', center: new THREE.Vector3(0, 30, 0), time: 0, seasonT: 0, quality: opts.quality || 1 };
+  E.wet = 0; E.fresh = 0; E.gust = 0.5; E.windNow = 0.25; E.grade = { sun: [1, 1, 1], hemi: [1, 1, 1], sky: [0.3, 0.55, 0.85], skyW: 0, fog: 1, mist: 1 };       // wet ground 0..1, fresh snow 0..1 (winter snowfall), gust 0..1, the wind with gusts
   const rnd = mulberry32(99), root = new THREE.Group(); scene.add(root);
   // ---- lights
   const hemi = new THREE.HemisphereLight(0xdcecff, 0x7d8a70, 1.0), sun = new THREE.DirectionalLight(0xfff0d8, 2.2); root.add(hemi, sun, sun.target);
@@ -70,7 +75,7 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
   // ---- season, time, weather API
   E.hourFor = (mode, season) => mode === 'dusk' ? SUN[season][1] - 1.0 : PRESET[mode];
   E.setSeason = (s, immediate) => { if (!SEASONS.includes(s)) return; E.season = s; E.seasonT = 0; E.snowAdd = s === 'winter' ? 0 : Math.min(E.snowAdd, 0.1); E.limitY = SNOWLIMIT[s]; E.applySeason(); setFlutter(s); if (E.timeMode !== 'auto') E.setTime(E.timeMode); };
-  E.applySeason = () => { const s = E.season; if (T.mat) T.mat.userData.U.uPiste.value = s === 'winter' ? 1 : s === 'spring' ? 0.6 : 0;   // groomed look only while the pistes are groomed
+  E.applySeason = () => { const s = E.season; E.pisteBase = s === 'winter' ? 1 : s === 'spring' ? 0.6 : 0; if (T.mat) T.mat.userData.U.uPiste.value = E.pisteBase;   // groomed look only while the pistes are groomed
     E.recolorNow(); W.applySeason(s, s === 'winter' ? 1 : clamp(E.snowAdd, 0.12, 1)); const wm = B.mesh.snow; if (wm) wm.visible = s === 'winter'; if (E.onSeason) E.onSeason(s); };
   E.recolorNow = () => { recolor(T, E.season, E.snowAdd * 40, T.geo.attributes.color.array); T.geo.attributes.color.needsUpdate = true; if (W.recolorBackdrop) W.recolorBackdrop(E.season, E.snowAdd * 40); E._rcSnow = E.snowAdd; };
   E.setTime = (mode) => { E.timeMode = mode; if (mode === 'auto') { E.hourTarget = null; return; } let h = E.hourFor(mode, E.season), d = ((h - E.hour + 36) % 24) - 12; E.hourTarget = h; E.hourStep = d; };
@@ -87,10 +92,17 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
     if (E.wxMode === 'auto') { E.autoT -= dt; if (E.autoT <= 0) { E.auto = autoPick(); E.tgt = { ...WX[E.auto], mist: 0 }; E.autoT = 110 + rnd() * 140; } }
     const hr = E.hour, [sr, ss] = SUN[E.season], f = (hr - sr) / (ss - sr), day = f > 0 && f < 1;
     const morning = smooth(3.5, 6.5, hr) * (1 - smooth(8.5, 11, hr)); const wantMist = E.wxMode === 'auto' ? (E.season === 'winter' ? 0.3 : 1) * morning * 0.75 + (E.auto === 'fog' ? 0.8 : 0) + (E.auto === 'rain' ? 0.25 : 0) : (E.auto === 'fog' ? 0.9 : E.auto === 'rain' ? 0.25 : 0); const tg = E.tgt;
-    const k = 1 - Math.exp(-dt * 0.45); E.cloud += (tg.cloud - E.cloud) * k; E.precip += (tg.precip - E.precip) * k; E.fog += (tg.fog - E.fog) * k; E.wind += (tg.wind - E.wind) * k; E.mist += (clamp(wantMist, 0, 1) - E.mist) * k;
+    const k = 1 - Math.exp(-dt * 0.45); E.cloud += (tg.cloud - E.cloud) * k; E.precip += (tg.precip - E.precip) * k; E.fog += (tg.fog - E.fog) * k; E.wind += (tg.wind - E.wind) * k; E.mist += (clamp(wantMist * E.grade.mist, 0, 1) - E.mist) * k;
     const snowing = E.auto === 'snow', raining = E.auto === 'rain', limit = snowing ? (E.season === 'winter' ? -80 : 4) : (E.season === 'winter' ? -80 : SNOWLIMIT[E.season]); E.limitY += (limit - E.limitY) * (1 - Math.exp(-dt * 0.6)); E.kind = E.precip > 0.05 ? (E.limitY < 10 ? 'snow' : 'rain') : 'none';
     // snow cover on warm-season ground: accumulates in snowfall, melts otherwise
     if (E.season !== 'winter') { const sn = snowing ? E.precip : 0; E.snowAdd = clamp(E.snowAdd + (sn * 0.012 - (1 - sn) * 0.0035) * dt * (E.season === 'summer' ? 1.8 : 1), 0, 1); if (Math.abs(E.snowAdd - E._rcSnow) > 0.06 || (E.snowAdd < 0.01 && E._rcSnow > 0.01)) { E.recolorNow(); W.applySeason(E.season, clamp(E.snowAdd, 0.12, 1)); } }
+    // M3.5 state that follows the weather: the season's grade (eased), wet ground (rain wets it in about half a minute, it dries over minutes; spring melt keeps it damp), fresh snow
+    // (a winter snowfall piles up over a few minutes and settles slowly), and wind gusts (a fixed sum of slow waves, so it is deterministic)
+    { const gt = GRADE[E.season], gk = 1 - Math.exp(-dt * 0.7), g = E.grade; for (let i = 0; i < 3; i++) { g.sun[i] += (gt.sun[i] - g.sun[i]) * gk; g.hemi[i] += (gt.hemi[i] - g.hemi[i]) * gk; g.sky[i] += (gt.sky[i] - g.sky[i]) * gk; } g.skyW += (gt.skyW - g.skyW) * gk; g.fog += (gt.fog - g.fog) * gk; g.mist += (gt.mist - g.mist) * gk;
+      const wetT = Math.max(E.kind === 'rain' ? E.precip : 0, E.season === 'spring' ? 0.3 : E.season === 'fall' ? 0.12 : 0); E.wet += (wetT - E.wet) * (1 - Math.exp(-dt * (wetT > E.wet ? 0.08 : 0.012)));
+      const sf = E.season === 'winter' && E.kind === 'snow' ? E.precip : 0; E.fresh = clamp(E.fresh + (sf * 0.012 - (1 - sf) * 0.0012) * dt, 0, 1);
+      if (W.setStreams) W.setStreams(E.season === 'winter' ? 0 : Math.max(E.season === 'spring' ? 1 : E.season === 'fall' ? 0.12 : 0, clamp((E.wet - 0.35) * 1.8, 0, 1)));
+      E.gust = 0.5 + 0.5 * (Math.sin(time * 0.37) * 0.5 + Math.sin(time * 0.91 + 1.3) * 0.3 + Math.sin(time * 2.3 + 0.4) * 0.2); E.windNow = E.wind * (0.55 + 0.9 * E.gust); if (W.wind) { W.wind.uT.value = time; W.wind.uW.value = E.windNow; } }
     // sun & moon
     // a continuous sun path (M3.4: so that dusk, the blue hour and dawn exist): by day the sun climbs and falls on a sine of the day length; by night it carries on below the horizon on a sine of the
     // night length with the same slope at the horizon, and its bearing carries on from west through north to east. Nothing jumps at sunrise or sunset.
@@ -103,20 +115,21 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
     const bl1 = smooth(-0.24, -0.11, e), bl2 = smooth(-0.11, 0.0, e), blueT = bl1 * (1 - bl2);           // blueT: the blue hour (sun 6-13 deg below the horizon), peaks near e = -0.11
     topC.copy(KEY.night.top).lerp(KEY.blue.top, bl1).lerp(KEY.tw.top, bl2).lerp(KEY.day.top, dayT); horC.copy(KEY.night.hor).lerp(KEY.blue.hor, bl1).lerp(KEY.tw.hor, bl2 * (1 - dayT * 0.9)).lerp(KEY.day.hor, dayT);
     tmpA.copy(GRAY.top).multiplyScalar(0.1 + 0.9 * (0.3 + 0.7 * dayT + twT * 0.6)); tmpB.copy(GRAY.hor).multiplyScalar(0.1 + 0.9 * (0.3 + 0.7 * dayT + twT * 0.5)); topC.lerp(tmpA, gray * 0.85); horC.lerp(tmpB, gray * 0.85);
+    topC.lerp(tmpA.setRGB(E.grade.sky[0], E.grade.sky[1], E.grade.sky[2]), E.grade.skyW * dayT * (1 - gray * 0.7));        // the season's sky tint (by day, less under cloud)
     U.top.value.copy(topC); U.hor.value.copy(horC); U.bot.value.copy(horC).multiplyScalar(0.9); U.sunDir.value.copy(E.sunVec); U.moonDir.value.copy(E.moonVec); U.night.value = E.night; U.time.value = time; U.gray.value = gray; U.sunCol.value.setRGB(1, 0.78 + 0.2 * dayT, 0.5 + 0.45 * dayT).multiplyScalar(1 - E.night);
     // fog
     if (W.sea) W.sea.material.color.copy(horC).lerp(tmpA.set(0xffffff), 0.12).multiplyScalar(0.96);
-    const fogK = clamp(E.fog * 0.9 + E.precip * 0.35 + E.mist * 0.25, 0, 1); scene.fog.color.copy(horC).lerp(tmpB.set(0xdde4ea).multiplyScalar(0.15 + 0.85 * (dayT + twT * 0.5)), fogK * 0.6); scene.fog.near = lerp(260, 28, Math.pow(fogK, 0.8)); scene.fog.far = lerp(1300, 240, Math.pow(fogK, 0.75));
+    const fogK = clamp(E.fog * 0.9 + E.precip * 0.35 + E.mist * 0.25, 0, 1); scene.fog.color.copy(horC).lerp(tmpB.set(0xdde4ea).multiplyScalar(0.15 + 0.85 * (dayT + twT * 0.5)), fogK * 0.6); scene.fog.near = lerp(260, 28, Math.pow(fogK, 0.8)); scene.fog.far = lerp(1300, 240, Math.pow(fogK, 0.75)); scene.fog.near *= E.grade.fog; scene.fog.far *= E.grade.fog;
     // lights
     // the key light cross-fades from the sun to the moon through the blue hour (direction, colour and intensity), so nothing flips at dusk or dawn
     const mw = 1 - smooth(-0.12, 0.0, e), sunI = 2.3 * smooth(0.0, 0.3, e) + 0.25 * smooth(-0.1, 0.05, e), moonI = 0.5 * E.night;
-    sc2.copy(C(0xfff1da)).lerp(C(0xff9a58), twT * 0.9).lerp(C(0x7f9ad6), mw); sun.color.copy(sc2);
+    sc2.copy(C(0xfff1da)).lerp(C(0xff9a58), twT * 0.9).lerp(C(0x7f9ad6), mw); sc2.r *= E.grade.sun[0]; sc2.g *= E.grade.sun[1]; sc2.b *= E.grade.sun[2]; sun.color.copy(sc2);
     const elS = Math.asin(clamp(E.sunVec.y, -1, 1)), elM = Math.asin(clamp(E.moonVec.y, -1, 1)), azS = Math.atan2(E.sunVec.x, E.sunVec.z), azM = Math.atan2(E.moonVec.x, E.moonVec.z), daz = ((azM - azS) % TAU + TAU) % TAU, el = elS + (elM - elS) * mw, az = azS + daz * mw;      // the moon is opposite the sun: blend elevation and bearing (a straight blend of the two vectors passes through zero and flips)
     const dir = tmpDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)); sun.intensity = (sunI * (1 - mw) + moonI * mw) * (1 - 0.7 * gray) + 0.02;
     sun.position.copy(E.center).addScaledVector(dir, 380); sun.target.position.copy(E.center); sun.target.updateMatrixWorld(); sun.castShadow = E.quality > 0 && sun.intensity > 0.06 && E.precip < 0.9; sun.shadow.intensity = clamp(sun.intensity / 0.45, 0, 1);   // shadows fade with the light instead of popping at a threshold
-    hemi.color.copy(topC).lerp(C(0xffffff), 0.45 * dayT).multiplyScalar(0.5 + 0.7 * dayT + 0.45 * twT); hemi.groundColor.copy(horC).multiplyScalar(0.4).lerp(C(0x5d6a55), dayT * 0.5); hemi.color.lerp(C(0x86a2e0), 0.5 * blueT); hemi.intensity = (0.36 + 0.95 * dayT + 0.75 * twT + 0.22 * blueT) * (1 - 0.18 * gray) + 0.2 * E.night;
+    hemi.color.copy(topC).lerp(C(0xffffff), 0.45 * dayT).multiplyScalar(0.5 + 0.7 * dayT + 0.45 * twT); hemi.groundColor.copy(horC).multiplyScalar(0.4).lerp(C(0x5d6a55), dayT * 0.5); hemi.color.lerp(C(0x86a2e0), 0.5 * blueT); hemi.color.r *= E.grade.hemi[0]; hemi.color.g *= E.grade.hemi[1]; hemi.color.b *= E.grade.hemi[2]; hemi.intensity = (0.36 + 0.95 * dayT + 0.75 * twT + 0.22 * blueT) * (1 - 0.18 * gray) + 0.2 * E.night;
     // snow shading: blue-tinted ambient in shade (neutral at night and under heavy cloud), sparkle only in direct sun
-    if (T.mat) { const TU = T.mat.userData.U, cool = clamp((dayT + twT * 0.5 + blueT * 0.7) * (1 - 0.6 * gray), 0, 1); TU.uCool.value.setRGB(lerp(0.95, 0.8, cool), lerp(0.98, 0.9, cool), lerp(1.04, 1.14, cool)); TU.uSpark.value = dayT * (1 - gray) * (1 - E.precip); }
+    if (T.mat) { const TU = T.mat.userData.U, cool = clamp((dayT + twT * 0.5 + blueT * 0.7) * (1 - 0.6 * gray), 0, 1); TU.uCool.value.setRGB(lerp(0.95, 0.8, cool), lerp(0.98, 0.9, cool), lerp(1.04, 1.14, cool)); TU.uSpark.value = dayT * (1 - gray) * (1 - E.precip); TU.uWet.value = E.wet; TU.uPiste.value = (E.pisteBase === undefined ? TU.uPiste.value : E.pisteBase * (1 - 0.4 * E.fresh)); }
     // clouds
     cloudMat.color.copy(C(0xffffff)).lerp(C(0xffc2a0), twT * 0.8).lerp(C(0x2a3550), E.night * 0.85).lerp(C(0x77818e), clamp(E.precip * 0.8 + gray * 0.25, 0, 1)); cloudMat.emissive.copy(cloudMat.color).multiplyScalar(0.22 * (0.2 + dayT));
     const want = clamp(E.cloud, 0, 1) * 1.0; for (let i = 0; i < NC; i++) { const c = CL[i]; c.x += (0.7 + E.wind * 5) * dt * 1.2; if (c.x > 640) c.x = -640; const tgtS = c.k < want + 0.02 ? c.s * (0.5 + 0.5 * want) : 0; c.sc += (tgtS - c.sc) * (1 - Math.exp(-dt * 0.8)); dummy.position.set(c.x + E.center.x * 0.3, c.y - E.fog * 25, c.z + E.center.z * 0.3); dummy.rotation.set(0, c.rot, 0); dummy.scale.setScalar(Math.max(0.0001, c.sc)); dummy.updateMatrix(); clouds.setMatrixAt(i, dummy.matrix); } clouds.instanceMatrix.needsUpdate = true;

@@ -40,6 +40,13 @@ function ribbon(T, pl, w, lift, uvScale = 0.1) {
 
 export function buildWorld(T, paths, scene) {
   const W = { group: new THREE.Group(), season: 'winter', treeList: [], blockers: [] };
+  // wind (M3.5): one pair of shared uniforms (time, wind strength with gusts; written by the environment every frame) and one patch for every swaying material: foliage and trunks lean with height squared,
+  // each tree with its own phase from its position; flowers sway a little. No extra geometry, no per-tree objects.
+  W.wind = { uT: { value: 0 }, uW: { value: 0.25 } };
+  const swayMat = (m, amp) => { m.onBeforeCompile = sh => { sh.uniforms.uT = W.wind.uT; sh.uniforms.uW = W.wind.uW; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform float uW;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  { float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17; float hh = max(transformed.y, 0.0); float a = ${amp.toFixed(3)} * uW * hh * hh * 0.004; float sw = sin(uT * 1.9 + ph) * 0.65 + sin(uT * 3.1 + ph * 1.7) * 0.35; transformed.x += sw * a; transformed.z += cos(uT * 1.4 + ph) * a * 0.6; }
+#endif`); }; m.customProgramCacheKey = () => 'sr-sway' + amp; return m; };
   scene.add(W.group);
   const rnd = mulberry32(20261201);
 
@@ -90,7 +97,7 @@ export function buildWorld(T, paths, scene) {
     treeSpots.push({ x, y, z, v, s: (leafy ? 0.9 : 0.75) + rnd() * 0.75 + (1 - alt) * 0.1 * 0, r: rnd() * TAU, j: rnd(), lean: (rnd() - 0.5) * 0.1 }); }
   W.trees = []; W.treeSpots = treeSpots;
   for (const V0 of VARS) {
-    const list = treeSpots.filter(s => s.v === VARS.indexOf(V0)); const fol = new THREE.InstancedMesh(V0.fol, mat(), list.length), tr = new THREE.InstancedMesh(V0.tr, mat(), list.length);
+    const list = treeSpots.filter(s => s.v === VARS.indexOf(V0)); const fol = new THREE.InstancedMesh(V0.fol, swayMat(mat(), 1), list.length), tr = new THREE.InstancedMesh(V0.tr, swayMat(mat(), 1), list.length);
     fol.frustumCulled = tr.frustumCulled = false; fol.castShadow = true; tr.castShadow = false; W.group.add(fol, tr); W.trees.push({ v: V0, list, fol, tr });
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler();
     list.forEach((t, i) => { e.set(t.lean, t.r, t.lean * 0.7); q.setFromEuler(e); p.set(t.x, t.y - 0.25, t.z); s.setScalar(t.s); m.compose(p, q, s); tr.setMatrixAt(i, m); t.im = m.clone(); fol.setMatrixAt(i, m); }); tr.instanceMatrix.needsUpdate = true; fol.instanceMatrix.needsUpdate = true;
@@ -106,7 +113,7 @@ export function buildWorld(T, paths, scene) {
       const gx = (BH(x + 3, z) - BH(x - 3, z)) / 6, gz = (BH(x, z + 3) - BH(x, z - 3)) / 6; if (Math.hypot(gx, gz) > 0.8) continue;
       const dens = fbm(x / 70, z / 70, 41, 3); if (r2() > (0.15 + dens * 1.2) * (0.25 + smooth(80, 18, y)) * smooth(320, 140, out)) continue;
       spots.push({ x, y, z, s: 0.8 + r2() * 0.7, r: r2() * TAU, j: r2() }); }
-    const geo = VARS[2].fol.clone().translate(0, -1.3, 0), fm = new THREE.InstancedMesh(geo, mat(), spots.length), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const geo = VARS[2].fol.clone().translate(0, -1.3, 0), fm = new THREE.InstancedMesh(geo, swayMat(mat(), 1), spots.length), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     spots.forEach((t, i) => { e.set(0, t.r, 0); q.setFromEuler(e); p.set(t.x, t.y - 0.4, t.z); sc.setScalar(t.s); mm.compose(p, q, sc); fm.setMatrixAt(i, mm); });
     fm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(spots.length * 3), 3); fm.frustumCulled = false; W.group.add(fm); W.farTrees = { mesh: fm, spots }; }
 
@@ -120,7 +127,7 @@ export function buildWorld(T, paths, scene) {
   // ---- wildflowers (spring/summer), fallen leaf patches (autumn)
   const fSpots = []; for (let n = 0; n < 9000 && fSpots.length < 1800; n++) { const x = X0 + 6 + rnd() * (X1 - X0 - 12), z = Z0 + 6 + rnd() * (Z1 - Z0 - 12), y = T.Hs(x, z); if (y < WATER_Y + 0.8 || y > 62 || T.normalAt(x, z).y < 0.85) continue; if (fbm(x / 22, z / 22, 51, 2) < 0.5 && rnd() < 0.8) continue; if (runD(x, z) < 1 || near(x, z) < 1.4) continue; fSpots.push({ x, y, z, c: rnd(), s: 0.5 + rnd() * 0.7 }); }
   const fg = flat(new THREE.OctahedronGeometry(0.42, 0)).translate(0, 0.45, 0); paint(fg, 0xffffff, 0.2, 8);
-  W.flowers = new THREE.InstancedMesh(fg, mat(), fSpots.length); W.flowers.frustumCulled = false; W.flowers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(fSpots.length * 3), 3); W.fSpots = fSpots; W.group.add(W.flowers);
+  W.flowers = new THREE.InstancedMesh(fg, swayMat(mat(), 14), fSpots.length); W.flowers.frustumCulled = false; W.flowers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(fSpots.length * 3), 3); W.fSpots = fSpots; W.group.add(W.flowers);
 
   // ---- river (flowing ribbon) and lake
   const cv = document.createElement('canvas'); cv.width = 32; cv.height = 128; { const g = cv.getContext('2d'); g.fillStyle = '#5aa6cc'; g.fillRect(0, 0, 32, 128); g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { const y = (i * 14.2) | 0; g.fillRect(4 + (i * 7) % 18, y, 8 + (i % 3) * 4, 3); } }
@@ -132,6 +139,19 @@ export function buildWorld(T, paths, scene) {
     for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); W.river.geometry = g; };
   W.setRiver(4.2);
+  // ---- spring melt streams (M3.5): small streams that come down from the snow line. Each starts at a fixed seed on a gentle slope around the valley and follows the steepest descent
+  // (smoothed) until it reaches the lake or the river, the village, a run or flat ground. Drawn as flowing ribbons on the same texture as the river; their visibility follows the season and the wet ground.
+  W.streams = []; { const R = mulberry32(2105), cands = [];
+    for (let n = 0; n < 6000 && cands.length < 80; n++) { const x = X0 + 8 + R() * (X1 - X0 - 16), z = Z0 + 8 + R() * (Z1 - Z0 - 16), y = T.Hs(x, z); if (y < 36 || y > 78) continue; const nm = T.normalAt(x, z); if (nm.y < 0.8 || nm.y > 0.97) continue; if (runD(x, z) < 8 || near(x, z) < 6) continue; if (Math.hypot((x - V.x) * 0.85, z - V.z - 12) < 70 || Math.hypot(x - lk.x, z - lk.z) < lk.r) continue; cands.push([x, z]); }
+    const hg = (x, z) => { const e = 2; return [(T.Hs(x + e, z) - T.Hs(x - e, z)) / (2 * e), (T.Hs(x, z + e) - T.Hs(x, z - e)) / (2 * e)]; };
+    for (const [sx, sz] of cands) { if (W.streams.length >= 6) break; if (W.streams.some(s => Math.hypot(s.p[0][0] - sx, s.p[0][1] - sz) < 55)) continue;
+      const p = [[sx, sz]]; let x = sx, z = sz, dx = 0, dz = 0, ok = false;
+      for (let i = 0; i < 160; i++) { const g = hg(x, z), gl = Math.hypot(g[0], g[1]); if (gl < 0.02) break; dx = dx * 0.7 - g[0] / gl * 0.3; dz = dz * 0.7 - g[1] / gl * 0.3; const dl = Math.hypot(dx, dz) || 1; x += dx / dl * 3; z += dz / dl * 3; p.push([x, z]);
+        const y = T.Hs(x, z); if (y < WATER_Y + 0.9 || Math.hypot(x - lk.x, z - lk.z) < lk.r * 0.9 || T.riverPath.nearest(x, z).d < 3.5) { ok = true; break; } if (runD(x, z) < 1.5 || Math.hypot((x - V.x) * 0.85, z - V.z - 12) < 52) break; }
+      if (!ok || p.length < 14) continue; const sm = p.map((q, i) => { let a = 0, b = 0, c = 0; for (let k = -2; k <= 2; k++) { const r = p[clamp(i + k, 0, p.length - 1)]; a += r[0]; b += r[1]; c++; } return [a / c, b / c]; }); sm[0] = p[0]; sm[sm.length - 1] = p[p.length - 1]; W.streams.push({ p: sm, len: sm.length * 3 }); }
+    W.streamMat = new THREE.MeshLambertMaterial({ map: W.flowTex, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, depthWrite: false });
+    W.streamMesh = []; for (const s of W.streams) { const m = new THREE.Mesh(ribbon(T, s.p, 1.5, 0.14, 0.2), W.streamMat); m.visible = false; m.frustumCulled = false; W.group.add(m); W.streamMesh.push(m); }
+    W.streamVis = 0; W.setStreams = v => { if (Math.abs(v - W.streamVis) < 0.015 && !(v === 0 && W.streamVis !== 0)) return; W.streamVis = v; W.streamMat.opacity = 0.92 * Math.pow(clamp(v, 0, 1), 0.7); for (const m of W.streamMesh) m.visible = v > 0.02; }; }
   const lg = new THREE.CircleGeometry(lk.r * 1.5, 40).rotateX(-Math.PI / 2); W.lakeBase = Float32Array.from(lg.attributes.position.array);
   W.lakeMat = new THREE.MeshLambertMaterial({ color: 0x4a9bc4, transparent: true, opacity: 0.88, flatShading: true }); W.lake = new THREE.Mesh(lg, W.lakeMat); W.lake.position.set(lk.x, WATER_Y, lk.z); W.group.add(W.lake);
   // a wider water sheet to hide the carved basin edges outside the lake; it stays below every other surface (terrain is >= WATER_Y there)

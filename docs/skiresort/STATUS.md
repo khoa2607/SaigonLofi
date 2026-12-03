@@ -23,6 +23,22 @@ Tests: `node tests/skiresort-browser.mjs [--shots=DIR]` (Node 22 + Chrome/Chromi
 **UI / audio** — the shared Lofi Worlds look (VI/EN), season/time/weather/sound/zoom/hide/fullscreen/back controls, mobile layout with touch orbit/pinch and an on-screen pad for skiing/walking. Alpine ambience on the shared radio (wind, pines, snow wind, water, rain, lift hum/clanks, skis, café chatter, crowd, campfire, birds, owl, crickets, chapel bell, firework bangs). No second music player.
 
 
+## Milestone 3.5 — four seasons and dynamic weather (implemented and tested; awaiting review)
+**Status: implemented, new test `tests/skiresort-seasons.mjs` (25 checks) passes, regression suites run (results below); M3.6 not started.** One clock (`E.hour`) and one weather state (`E.setWeather`, the six presets clear / cloud / rain / snow / fog / wind) already existed; M3.5 extends them, nothing parallel was added.
+
+**What was already there (reviewed, kept).** Per-vertex seasonal ground colour by altitude, slope, exposure and terrain type with a season snow line (`SNOWLINE`, peaks keep snow year-round), seasonal trees/flowers/leaves/petals, river and lake, rain/snow/leaf particles, mist, clouds, an auto weather picker per season.
+
+**New**
+* **Atmosphere grade per season** (`GRADE` in `sr-env.js`, eased at 0.7/s on a season change): spring fresh and bright, summer deep blue sky and warm sun, fall low golden light with shorter fog and stronger morning mist, winter cool light. Applied to sun/hemisphere colour, sky tint, fog distance and mist.
+* **Wetness** `E.wet` (rain, damper spring, a little in fall; rises 0.08/s, dries 0.012/s) darkens the terrain through one shader uniform `uWet` (less on snow). **Fresh snow** `E.fresh` builds during winter snowfall and slowly settles, softening the piste contrast (`uPiste`).
+* **Spring melt streams** (`sr-world.js`): up to 6 steepest-descent ribbons from the melt zone (y 36-78) that run in spring, appear temporarily after heavy rain, vanish in summer and winter; one shared material, one mesh per stream, no new particles.
+* **Wind**: gusts from a deterministic sine sum (`E.gust`, `E.windNow`), written to two shared uniforms; trees (foliage and trunk, instanced and far trees) and flowers sway in the vertex shader (phase from the instance position, height-squared displacement). No extra geometry or draw calls.
+* **Weather-aware resort operations** (`sr-npc.js`, `sr-main.js`, `sr-events.js`): rain, a storm, dense fog (`fog > 0.6`) or a gale (`wind > 0.85`) stop sightseeing, photography, outdoor chat, hiking, trail photography and mountain biking (the sporty planner falls back to the casual planner); the summit gondola `gB` closes above wind 0.88 and reopens below 0.7 (hysteresis, a ticker notice, the lift freezes once its cabins are empty, circuits using it are unavailable); fog slows skiers by up to 12 %, a storm makes falls more likely.
+
+**Tests.** `tests/skiresort-seasons.mjs`: peaks keep snow in all seasons, winter covers the valley, the valley is snow-free in spring/summer/fall, the snow line is graded by elevation, four distinct palettes, six weather states reach their targets, fog shortens the far plane (1300 m -> 240 m), transitions are smooth, wetness rises and dries, streams run/dry, fresh snow accumulates, wind drives sway, no extra lights and few draw calls, gondola closure with hysteresis, no outdoor sightseeing/photography in rain, fog or gale, the M3.4 lamps still follow the clock. Screenshots: `docs/skiresort/screenshots/m3.5/` (39 images: each season in four views, the weather states per season, night per season, autumn morning mist) from `tests/skiresort-season-shots.mjs`.
+
+**Limitations.** The terrain colours are still baked per season (not per weather); wetness is a shader darkening, not puddles or reflections. Streams are visual only (NPCs ignore them). Wind affects trees and flowers, not NPC clothing or lift cabins. Software-WebGL timings in the headless runs are not GPU numbers.
+
 ## Milestone 3.4 — lighting and night atmosphere (implemented and tested; awaiting review)
 **Status: implemented, all new tests pass, the regression suites pass; M3.5 and M3.6 not started.** Cozy, cinematic, peaceful: warm amber lights in the village against cool blue snow, a dark and majestic mountain. One clock (the existing `E.hour`), no second time or weather system, **no dynamic lights** (the scene still has exactly the sun/moon directional light and the sky hemisphere light).
 

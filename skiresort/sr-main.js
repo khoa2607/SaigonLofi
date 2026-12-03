@@ -47,7 +47,7 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 let renderer, scene, cam, T, paths, W, B, LI, PR, E, nav, NP, OC, XP, SA, EV, LT; const sizeCfg = () => { const m = innerWidth < 700 || matchMedia('(pointer:coarse)').matches; return { mobile: m, npc: m ? 170 : 250, dpr: Math.min(devicePixelRatio || 1, m ? 1.5 : 2), shadow: m ? 0.6 : 1 }; };
 function getCtx() { const h = E.hour, storm = Math.max(E.precip * 0.9, E.wind > 0.8 ? E.wind * 0.7 : 0), sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, day = sm(6.8, 9.2, h) * (1 - sm(17.5, 20.5, h)); let pop = 0.1 + 0.9 * day;
   if (E.season === 'winter') pop = Math.max(pop, 0.1 + 0.42 * sm(16, 18, h) * (1 - sm(21.5, 22.8, h))); if (E.season === 'winter' || E.season === 'fall') pop = Math.max(pop, 0.1 + 0.2 * sm(17, 19, h) * (1 - sm(21, 22.5, h))); pop *= 1 - 0.4 * storm;
-  return { season: E.season, hour: h, night: E.night, storm, rain: E.kind === 'rain' ? E.precip : 0, snowLine: snowLineFor(E.season, E.snowAdd * 40), pop, wind: E.wind, precip: E.precip, kind: E.kind }; }
+  return { fog: E.fog, wet: E.wet, season: E.season, hour: h, night: E.night, storm, rain: E.kind === 'rain' ? E.precip : 0, snowLine: snowLineFor(E.season, E.snowAdd * 40), pop, wind: E.wind, precip: E.precip, kind: E.kind }; }
 async function boot() {
   const cfg = sizeCfg(); setLoad('sr.l.terrain', 0.05); await nextFrame();
   try { const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !cfg.mobile, powerPreference: 'high-performance' }); } catch (e) { fail(); return; }
