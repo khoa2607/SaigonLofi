@@ -39,6 +39,12 @@ Tests: `node tests/skiresort-browser.mjs [--shots=DIR]` (Node 22 + Chrome/Chromi
 
 **Limitations.** The terrain colours are still baked per season (not per weather); wetness is a shader darkening, not puddles or reflections. Streams are visual only (NPCs ignore them). Wind affects trees and flowers, not NPC clothing or lift cabins. Software-WebGL timings in the headless runs are not GPU numbers.
 
+### M3.5 follow-up: the intermittent `skiresort-browser` physics failure (root cause: test, not gameplay)
+* **Symptom.** `ski/board/tube physics` failed in about 2 of 10 fresh runs (`board` dist 19 m, max 2.98 m/s, needs > 4); other runs gave 57 m, 34 m or 30 m.
+* **Investigation.** Start state was logged per run (agent, mode, position, slope, simulation time). The measured values come in a few exact, repeating sets: given the same start the physics is bit-for-bit deterministic. What varied was **which agent the test borrowed and where it stood**: the test picked the first live agent with the right gear, and `XP.begin` starts the slide on that agent's current run segment. Depending on how much simulation time had passed in earlier async steps, the board agent stood on the flat summit run at (7, -104), slope 0.056, so W-forward never built speed. Not a physics regression, not random initialisation (all simulation randomness is seeded), not leaking state between experiences.
+* **Fix (test only).** The ski, board and tube experiences are now staged: the borrowed person is released from any lift and given a fixed run (`meadow`; `tube` for the tube), so every run starts from the same point and slope. The assertion and its thresholds are unchanged (ski dist > 20 and max > 4, board max > 4, tube dist > 5); the start state is now printed with the result. No gameplay file changed.
+* **Result.** 10 of 10 fresh-context runs pass with identical values (ski/board 34.3 m, 7.7 m/s; tube 49.9 m, 12.0 m/s).
+
 ## Milestone 3.4 — lighting and night atmosphere (implemented and tested; awaiting review)
 **Status: implemented, all new tests pass, the regression suites pass; M3.5 and M3.6 not started.** Cozy, cinematic, peaceful: warm amber lights in the village against cool blue snow, a dark and majestic mountain. One clock (the existing `E.hour`), no second time or weather system, **no dynamic lights** (the scene still has exactly the sun/moon directional light and the sky hemisphere light).
 

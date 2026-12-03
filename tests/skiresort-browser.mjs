@@ -125,9 +125,12 @@ try {
     const r = await B.ev(`(() => {
       const NP = SR.NP, XP = SR.XP; SR.OC.reset(); SR.OC.c = { ...SR.OC.t }; SR.OC.update(0.016);
       const pick = f => NP.agents.find(a => !a.hid && !a.child && f(a)) || NP.agents.find(a => !a.hid && !a.child);
-      const a = ${mode === 'ski' ? 'pick(x => x.gear === "ski")' : mode === 'board' ? 'pick(x => x.gear === "board")' : mode === 'tube' ? 'pick(x => true)' : 'pick(x => true)'};
+      const a = ${mode === 'ski' ? 'pick(x => x.gear === "ski")' : mode === 'board' ? 'pick(x => x.gear === "board")' : 'pick(x => true)'};
+      // ski / board / tube: stage the borrowed person on a fixed run so the physics always starts from the same point on the same slope. Which live agent the pick finds, and where it stands (a summit
+      // flat, a lift line, the village), depends on how much simulation time passed in earlier steps, and the first version of this test measured from wherever that happened to be.
+      if (${JSON.stringify(['ski', 'board', 'tube'].includes(mode))}) { NP.releaseFromLift(a); a.step = null; a.steps = [{ t: 'idle', dur: 1, run: ${JSON.stringify(mode === 'tube' ? 'tube' : 'meadow')} }]; a.mode = 'idle'; a.hid = false; a.ctrl = false; }
       const before = JSON.stringify({ y: SR.OC.t.yaw, p: SR.OC.t.pitch, d: SR.OC.t.dist, x: SR.OC.t.tx, z: SR.OC.t.tz });
-      const ok = XP.begin(a, ${JSON.stringify(mode)}); if (!ok) return { ok: false };
+      const start = { name: a.name, mode: a.mode, x: +a.x.toFixed(1), z: +a.z.toFixed(1), y: +a.y.toFixed(1), slope: +(1 - SR.T.normalAt(a.x, a.z).y).toFixed(3), gear: a.gear, t: +SR.G.t.toFixed(1), hid: !!a.hid, inBld: !!a.inBld }; const ok = XP.begin(a, ${JSON.stringify(mode)}); if (!ok) return { ok: false };
       const p0 = SR.cam.position.clone(); let maxSpd = 0, crashed = false;
       if ('${mode}' === 'ski' || '${mode}' === 'board' || '${mode}' === 'tube') { OC_keys(); }
       function OC_keys() { SR.OC.keys.KeyW = true; }
@@ -135,12 +138,12 @@ try {
       SR.OC.keys = {}; const moved = SR.cam.position.distanceTo(p0), hud = document.getElementById("xpTitle").textContent + " | " + document.getElementById("xpStats").textContent, bar = !document.getElementById("xpBar").hidden;
       const sl = SR.XP.SL && ${JSON.stringify(mode)} !== 'walk' ? { dist: SR.XP.SL.dist, max: SR.XP.SL.max } : null; const ctrl = a.ctrl;
       XP.end(); for (let i = 0; i < 80; i++) SR.OC.update(0.05); const after = JSON.stringify({ y: SR.OC.t.yaw, p: SR.OC.t.pitch, d: SR.OC.t.dist, x: SR.OC.t.tx, z: SR.OC.t.tz });
-      return { ok: true, moved: +moved.toFixed(1), hud, bar, ctrl, maxSpd: +maxSpd.toFixed(1), sl, restored: before === after, ctrlAfter: a.ctrl, povHide: a.povHide, camBack: SR.OC.override === null, fov: SR.cam.fov, name: a.name };
+      return { start, ok: true, moved: +moved.toFixed(1), hud, bar, ctrl, maxSpd: +maxSpd.toFixed(1), sl, restored: before === after, ctrlAfter: a.ctrl, povHide: a.povHide, camBack: SR.OC.override === null, fov: SR.cam.fov, name: a.name };
     })()`);
     xpRes[mode] = r; await B.ev('SR.OC.keys = {}; __step(40, 0.05)');
   }
   for (const m of Object.keys(xpRes)) { const r = xpRes[m]; check('experience ' + m + ': starts, HUD shows, exits and restores the observer camera', r.ok && r.bar && r.hud.length > 6 && r.restored && !r.ctrlAfter && !r.povHide && r.camBack, r); }
-  check('ski/board/tube physics: gravity speeds you up on the slope and distance accumulates', xpRes.ski.sl && xpRes.ski.sl.max > 4 && xpRes.ski.sl.dist > 20 && xpRes.board.sl.max > 4 && xpRes.tube.sl.dist > 5, { ski: xpRes.ski.sl, board: xpRes.board.sl, tube: xpRes.tube.sl });
+  check('ski/board/tube physics: gravity speeds you up on the slope and distance accumulates', xpRes.ski.sl && xpRes.ski.sl.max > 4 && xpRes.ski.sl.dist > 20 && xpRes.board.sl.max > 4 && xpRes.tube.sl.dist > 5, { ski: xpRes.ski.sl, board: xpRes.board.sl, tube: xpRes.tube.sl, starts: { ski: xpRes.ski.start, board: xpRes.board.start, tube: xpRes.tube.start } });
   check('walk moves the camera; gondola carries it up the real cable', xpRes.walk.moved > 3 && xpRes.gondola.moved > 15, { walk: xpRes.walk.moved, gondola: xpRes.gondola.moved });
   // gondola ride follows the cable and reaches the mid station
   const gr = await B.ev(`(() => { const a = SR.NP.agents.find(a => !a.hid); SR.XP.begin(a, "gondola"); const ys = []; let stage = []; for (let i = 0; i < 2600; i++) { SR.LI.update(0.05, i * 0.05); SR.NP.update(0.05, SR.getCtx()); SR.OC.update(0.05); if (i % 100 === 0) { ys.push(Math.round(SR.cam.position.y)); stage.push(SR.XP.GR.stage + ":" + SR.XP.GR.lift.id); } } const out = { ys, stage, endPos: [SR.cam.position.x | 0, SR.cam.position.y | 0, SR.cam.position.z | 0] }; SR.XP.end(); return out; })()`);
