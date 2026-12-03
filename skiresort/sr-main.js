@@ -12,6 +12,7 @@ import { buildNPC, actText, lblText } from './sr-npc.js';
 import { OrbitCam } from './sr-camera.js';
 import { buildXP } from './sr-xp.js';
 import { buildAudio } from './sr-audio.js';
+import { buildAtmos } from './sr-atmos.js';
 import { buildEvents } from './sr-events.js';
 import { buildLights } from './sr-lights.js';
 
@@ -44,7 +45,7 @@ function save() { try { localStorage.setItem('skiresort', JSON.stringify({ seaso
 // ------------------------------------------------------------------ loading card, boot in stages
 const setLoad = (k, p) => { $('loadT').textContent = t(k); $('loadB').style.width = Math.round(p * 100) + '%'; };
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-let renderer, scene, cam, T, paths, W, B, LI, PR, E, nav, NP, OC, XP, SA, EV, LT; const sizeCfg = () => { const m = innerWidth < 700 || matchMedia('(pointer:coarse)').matches; return { mobile: m, npc: m ? 170 : 250, dpr: Math.min(devicePixelRatio || 1, m ? 1.5 : 2), shadow: m ? 0.6 : 1 }; };
+let renderer, scene, cam, T, paths, W, B, LI, PR, E, nav, NP, OC, XP, SA, EV, LT, AT; const sizeCfg = () => { const m = innerWidth < 700 || matchMedia('(pointer:coarse)').matches; return { mobile: m, npc: m ? 170 : 250, dpr: Math.min(devicePixelRatio || 1, m ? 1.5 : 2), shadow: m ? 0.6 : 1 }; };
 function getCtx() { const h = E.hour, storm = Math.max(E.precip * 0.9, E.wind > 0.8 ? E.wind * 0.7 : 0), sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, day = sm(6.8, 9.2, h) * (1 - sm(17.5, 20.5, h)); let pop = 0.1 + 0.9 * day;
   if (E.season === 'winter') pop = Math.max(pop, 0.1 + 0.42 * sm(16, 18, h) * (1 - sm(21.5, 22.8, h))); if (E.season === 'winter' || E.season === 'fall') pop = Math.max(pop, 0.1 + 0.2 * sm(17, 19, h) * (1 - sm(21, 22.5, h))); pop *= 1 - 0.4 * storm;
   return { fog: E.fog, wet: E.wet, season: E.season, hour: h, night: E.night, storm, rain: E.kind === 'rain' ? E.precip : 0, snowLine: snowLineFor(E.season, E.snowAdd * 40), pop, wind: E.wind, precip: E.precip, kind: E.kind }; }
@@ -63,8 +64,8 @@ async function boot() {
   G.autoSeason = Q.get('season') === 'auto' || (!Q.get('season') && !!pref('auto', false)); NP.init(); for (let i = 0; i < 160; i++) { LI.update(0.1, i * 0.1); NP.update(0.1, getCtx()); } if (window.__proto) window.__proto.pin();                   // warm start: the resort is already busy on the first frame
   XP = buildXP({ OC, cam, T, NP, LI, E, W, B, scene, getCtx, actText, ui: { toast: (txt, ms) => tick(txt, true), xpHud, xpShow: showXpBar, xpEnd }, onCafe: on => SA && SA.cafe(on), statusText: () => statusText() });
   SA = buildAudio(() => MW, { E, XP, NP, LI, W, OC, cam, B, T, getCtx }); EV = buildEvents({ scene, E, PR, B, T, NP, tick, SA, getCtx, OC });
-  LT = buildLights({ scene, T, B, LI, PR, E });
-  window.SR = { THREE, renderer, scene, cam, T, W, B, LI, PR, E, NP, OC, XP, SA, EV, LT, nav, getCtx, G, MW: () => MW };
+  LT = buildLights({ scene, T, B, LI, PR, E }); AT = buildAtmos({ scene, T, B, E, W, PR, renderer });
+  window.SR = { THREE, renderer, scene, cam, T, W, B, LI, PR, E, NP, OC, XP, SA, EV, LT, AT, nav, getCtx, G, MW: () => MW };
   initUI(); resize(); setLoad('sr.l.done', 1); await nextFrame(); $('load').classList.add('done'); G.last = performance.now(); renderer.setAnimationLoop(frame);
 }
 function fail() { const d = document.createElement('div'); d.id = 'fail'; d.textContent = t('sr.fail'); document.body.appendChild(d); $('load').classList.add('done'); }
@@ -77,7 +78,7 @@ function frame(now) {
   LI.update(dt, G.t); NP.update(dt, getCtx()); EV.update(dt, G.t);
   if (G.follow) { const a = G.follow; if (a.hid) { } }
   OC.update(dt); const c = XP.cur ? cam.position : null; if (!XP.cur) { E.viewDist = OC.c.dist; E.update(dt, G.t, v3.set(OC.c.tx, OC.c.ty, OC.c.tz)); } else E.update(dt, G.t, cam.position);
-  W.update(dt, G.t); LT.update(dt, G.t); PR.update(dt, G.t, E.warm, E.season); NP.render(dt, cam.position); NP.mark(G.hov, G.sel, G.t); SA.frame(dt, G.t);
+  W.update(dt, G.t); LT.update(dt, G.t); AT.update(dt, G.t, cam.position); PR.update(dt, G.t, E.warm, E.season); NP.render(dt, cam.position); NP.mark(G.hov, G.sel, G.t); SA.frame(dt, G.t);
   accT += dt; if (accT > 0.25) { accT = 0; uiStatus(); updateCard(); }
   renderer.render(scene, cam);
 }

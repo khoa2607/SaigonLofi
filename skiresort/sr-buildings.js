@@ -43,7 +43,7 @@ export function chalet(rnd, big = false) {
   if (floors > 1) { k.box('deco', w * 0.6, 0.18, 1.5, w * 0.12, fh + 0.2, d / 2 + 0.7, woodC, 0.08); for (let i = 0; i <= 6; i++) k.box('deco', 0.12, 0.9, 0.12, w * 0.12 - w * 0.3 + i * (w * 0.6 / 6), fh + 0.38, d / 2 + 1.4, woodC, 0.05); }
   k.box('deco', w + 0.6, 0.12, 0.12, 0, H - 0.1, d / 2 + 0.1, woodC, 0.05);                  // front beam
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box('deco', 0.3, H - 0.9, 0.3, s * w / 2, 0.9, -d / 2 + i * d / 2, woodC, 0.05);   // timber corner posts
-  k.size = { w, d, h: H + 2.8 }; k.kind = 'chalet'; return k;
+  k.size = { w, d, h: H + 2.8 }; k.kind = 'chalet'; k.chimney = [w * 0.28, H + 2.6, -d * 0.18]; return k;
 }
 export function hotel(rnd, flip = 1) {
   const k = new Kit(), w = 28, d = 14, floors = 4, fh = 3.3, H = floors * fh, wallC = 0xefe3c8, woodC = 0x7a4c32, roofC = 0x7a3b30;
@@ -57,7 +57,8 @@ export function hotel(rnd, flip = 1) {
   k.box('deco', 5, 3.6, 0.3, 0, 0, d / 2 + 0.2, 0x5b3f2c, 0.05); k.box('deco', 6.2, 0.35, 2.4, 0, 3.6, d / 2 + 1.3, woodC, 0.05);   // entrance with canopy
   k.box('wall', 3, 0.5, 1.6, 0, 0, d / 2 + 2.6, 0x9d9890, 0.08);
   for (let i = 0; i < 4; i++) k.box('deco', 0.4, 3.6, 0.4, -2.5 + i * 1.7, 0, d / 2 + 2.4, woodC, 0.05);
-  k.size = { w, d: d + 6, h: H + 3.6 }; k.kind = 'hotel'; return k;
+  k.box('wall', 1.2, 2.6, 1.2, -w * 0.3, H + 0.7, -d * 0.2, 0x7a6c60, 0.1); k.box('snow', 1.3, 0.12, 1.3, -w * 0.3, H + 3.26, -d * 0.2, 0xf6fafc, 0);   // chimney
+  k.size = { w, d: d + 6, h: H + 3.6 }; k.kind = 'hotel'; k.chimney = [-w * 0.3, H + 3.4, -d * 0.2]; return k;
 }
 export function cafe(rnd, id = 'cafe', big = false) {   // an open-fronted timber lodge with a real interior (the Cafe experience sits inside it): glazed wall faces +z
   const k = new Kit(), w = big ? 18 : 12, d = big ? 12 : 9, H = 3.8, woodC = 0x7a4c32, wallC = 0xeadfc8; k.interior = { w, d, H };
@@ -119,6 +120,7 @@ export function buildBuildings(T, scene, rnd = mulberry32(777)) {
     const base = o.role === 'station' ? null : baseHeight(x, z, face, k.size.w, k.size.d);
     let y; if (base) y = base.y; else { const hw = k.size.w / 2, hd = k.size.d / 2; y = -1e9; for (const [a, b] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [0, 0]]) { const c = Math.cos(face), s = Math.sin(face); y = Math.max(y, T.Hs(x + a * c + b * s, z - a * s + b * c)); } }
     k.bake(x, y, z, face, out); const rec = { kind: k.kind, x, z, y, face, name, size: k.size, footDepth: k.kind === 'hotel' ? 1.2 : 1.0, ...o }; B.list.push(rec);
+    if (k.chimney) { const c = Math.cos(face), s = Math.sin(face); rec.chimney = { x: x + k.chimney[0] * c + k.chimney[2] * s, y: y + k.chimney[1], z: z - k.chimney[0] * s + k.chimney[2] * c }; }
     if (k.seats) { const c = Math.cos(face), s = Math.sin(face); rec.seats = k.seats.map(q => ({ x: x + q.x * c + q.z * s, z: z - q.x * s + q.z * c, y: y + 0.55, face: face + q.face, tx: x + q.table.x * c + q.table.z * s, tz: z - q.table.x * s + q.table.z * c })); rec.door = { x: x + (k.size.d / 2 + 1.2) * s, z: z + (k.size.d / 2 + 1.2) * c }; rec.interior = k.interior; B.interiors[name] = rec; }
     else rec.door = { x: x + (k.size.d / 2 + 1.4) * Math.sin(face), z: z + (k.size.d / 2 + 1.4) * Math.cos(face) };
     if (base) { rec.foot = base.st; skirt(rec); stepsToDoor(rec); }

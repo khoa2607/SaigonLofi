@@ -87,7 +87,7 @@ export function buildProps(T, paths, scene, B) {
       const end = (u, flip) => { const a = P3(u, -hw, 1), b = P3(u, hw, 1), c = P3(u, -bw, 0), d = P3(u, bw, 0); if (flip) pos.push(...c, ...a, ...d, ...d, ...a, ...b); else pos.push(...c, ...d, ...a, ...a, ...d, ...b); };
       if (hgt(u0) > 0.05) end(u0, false); if (hgt(u1) > 0.05) end(u1, true);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); PK.add(g, col); };
-    const flag = (x, z, yaw) => { const y = Hs(x, z); PK.box(0.06, 1.5, 0.06, DARK, x, y, z); PK.add(new THREE.BoxGeometry(0.55, 0.34, 0.04).translate(0.3, 0, 0), ORANGE, x, y + 1.25, z, yaw); };
+    const flag = (x, z, yaw) => { const y = Hs(x, z); PK.box(0.06, 1.5, 0.06, DARK, x, y, z); (P.flagSpots || (P.flagSpots = [])).push({ x, y: y + 1.25, z, yaw }); };
     const SNOW = 0xf4f8fb, SIDE = 0xdde7ef;
     for (const f of pk.features) {
       const loc = (u, v) => [f.x + f.fx * u - f.fz * v, f.z + f.fz * u + f.fx * v], yawL = f.yaw - Math.PI / 2;
