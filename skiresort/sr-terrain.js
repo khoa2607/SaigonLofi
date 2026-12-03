@@ -328,7 +328,10 @@ export function waterY() { return WATER_Y; }
 //  * cool shadows: the ambient (sky) light reaching shaded snow is tinted blue, as on real snow; sunlit snow stays warm white
 //  * sparkle: sparse glints on sunlit snow near the camera that twinkle as the view moves (never at night, in overcast or far away)
 export function terrainMaterial(opts = {}) {
-  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 }, uPiste: { value: 1 } };   // uPiste: how groomed the pistes look (season)
+  // M3.4 night lighting: uLightMap = a baked map of light pools (R: village lamps and doors, G: night-skiing floodlights, B: lift stations) over the rectangle uLightRect (x0, z0, 1/width, 1/depth);
+  // uLvl = how bright each channel is right now (the schedule of sr-lights.js). No dynamic lights: the pools are added to the snow's own shading.
+  const U = { uCool: { value: new THREE.Color(0.8, 0.9, 1.14) }, uSpark: { value: 1 }, uPiste: { value: 1 }, uLightMap: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uLightRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uLvl: { value: new THREE.Vector3() } };   // uPiste: how groomed the pistes look (season)
+  U.uLightMap.value.needsUpdate = true;
   const { facets, ...mo } = opts, m = new THREE.MeshLambertMaterial({ vertexColors: true, ...mo });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
@@ -338,7 +341,7 @@ export function terrainMaterial(opts = {}) {
   { float sw = smoothstep(0.42, 0.7, min(color.r, min(color.g, color.b))); objectNormal = normalize(mix(objectNormal, fnormal, facet * (1.0 - 0.9 * sw))); }
 #endif`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef SR_FACETS\nvPst = pst;\n#endif');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark; uniform float uPiste;\n#ifdef SR_FACETS\nvarying vec4 vPst;\n#endif\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uCool; uniform float uSpark; uniform float uPiste; uniform sampler2D uLightMap; uniform vec4 uLightRect; uniform vec3 uLvl;\n#ifdef SR_FACETS\nvarying vec4 vPst;\n#endif\nfloat srH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
       .replace('#include <color_fragment>', `#include <color_fragment>
   float srPiste = 0.0; vec3 srTint = vec3(1.0);
 #ifdef SR_FACETS
@@ -364,6 +367,10 @@ export function terrainMaterial(opts = {}) {
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   { float snowW = smoothstep(0.55, 0.82, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
     reflectedLight.indirectDiffuse *= mix(vec3(1.0), uCool, snowW);
+    // light pools on the ground (night): warm village lamps, cool-white floodlights, warm station lamps; strongest on bright snow, faint on rock and grass
+    if (uLvl.x + uLvl.y + uLvl.z > 0.001) { vec3 lm = texture2D(uLightMap, (vWP.xz - uLightRect.xy) * uLightRect.zw).rgb; vec3 lc = lm.r * uLvl.x * vec3(1.0, 0.66, 0.32) + lm.g * uLvl.y * vec3(0.74, 0.86, 1.0) + lm.b * uLvl.z * vec3(1.0, 0.72, 0.38);
+      float srUp = clamp(inverseTransformDirection(normal, viewMatrix).y, 0.0, 1.0);      // a pool of light lies on the ground: cliffs and steep rock do not catch it
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * lc * (0.2 + 0.8 * snowW) * srUp * srUp * 0.95; }
     float direct = dot(reflectedLight.directDiffuse, vec3(0.333)) / max(0.05, dot(diffuseColor.rgb, vec3(0.333)));
     vec3 cell = floor(vWP * 3.0); vec3 vd = normalize(cameraPosition - vWP);
     float tw = srH(cell + floor(vd * 9.0));

@@ -7,10 +7,7 @@ const glowVS = `uniform float scale, size; varying float vD; void main(){ vec4 m
 const glowFS = `uniform vec3 color; uniform float opacity; varying float vD; void main(){ vec2 q = gl_PointCoord - .5; float d = length(q); if(d > .5) discard; float a = pow(1.0 - d*2.0, 1.6) * opacity * (1.0 - smoothstep(180.0, 520.0, vD)); gl_FragColor = vec4(color, a); }`;
 export function buildEvents(C) {
   const { scene, E, PR, B, T, tick, SA, getCtx } = C, EV = { fw: [], emb: null, state: {}, rnd: mulberry32(2026) }, rnd = EV.rnd, grp = new THREE.Group(); scene.add(grp);
-  // ---- glow sprites at windows and lamps (additive), brightness follows the lit-up factor
-  const pts = []; { const g = B.mesh.win && B.mesh.win.geometry; if (g) { const p = g.attributes.position; for (let i = 0; i + 35 < p.count; i += 36) { let x = 0, y = 0, z = 0; for (let k = 0; k < 36; k++) { x += p.getX(i + k); y += p.getY(i + k); z += p.getZ(i + k); } pts.push(x / 36, y / 36, z / 36); } } for (const l of PR.lampPts) pts.push(l[0], l[1], l[2]); }
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); gg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-  const gu = { scale: { value: 700 }, size: { value: 5.5 }, color: { value: new THREE.Color(0xffb85a) }, opacity: { value: 0 } }; const glow = new THREE.Points(gg, new THREE.ShaderMaterial({ vertexShader: glowVS, fragmentShader: glowFS, uniforms: gu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.frustumCulled = false; glow.renderOrder = 6; grp.add(glow);
+  // (the glow sprites at windows, lamps, floodlights and stations are in sr-lights.js since M3.4)
   // ---- campfire embers
   const NE = 60, ep = new Float32Array(NE * 3), es = []; for (let i = 0; i < NE; i++) es.push({ t: rnd() * 2, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
@@ -25,7 +22,7 @@ export function buildEvents(C) {
   EV.fireworks = () => { for (let i = 0; i < 4; i++) setTimeout(launch, i * 450 + Math.random() * 300); };
   EV.launch = launch;
   EV.update = (dt, time) => {
-    const warm = E.warm || 0; gu.opacity.value = warm * 0.8 * (E.precip > 0.6 ? 0.7 : 1); gu.scale.value = eu.scale.value = 700; for (const f of FW) f.u.scale.value = 700;
+    const warm = E.warm || 0; eu.scale.value = 700; for (const f of FW) f.u.scale.value = 700;
     // campfire embers (summer/autumn/winter evenings at the camp)
     const camp = PR.campfire, on = camp && (E.season !== 'spring') && (warm > 0.2 || E.season === 'fall'); eu.opacity.value += ((on ? 0.9 : 0) - eu.opacity.value) * Math.min(1, dt * 2); if (camp && eu.opacity.value > 0.02) { for (let i = 0; i < NE; i++) { const s = es[i]; s.t -= dt; if (s.t <= 0) { s.t = 1 + rnd() * 1.6; s.x = camp.x + (rnd() - 0.5) * 0.8; s.y = camp.y + 0.6; s.z = camp.z + (rnd() - 0.5) * 0.8; s.vx = (rnd() - 0.5) * 0.7 + E.wind * 0.9; s.vy = 1.6 + rnd() * 1.4; s.vz = (rnd() - 0.5) * 0.7; } s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; ep[i * 3] = s.x; ep[i * 3 + 1] = s.y; ep[i * 3 + 2] = s.z; } eg.attributes.position.needsUpdate = true; }
     // fireworks: New Year's Eve over the village, winter nights around midnight

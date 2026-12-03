@@ -5,12 +5,12 @@ import { clamp, lerp, smooth, mulberry32, TAU } from './sr-util.js';
 import { recolor, snowLineFor } from './sr-terrain.js';
 
 export const SEASONS = ['spring', 'summer', 'fall', 'winter'];
-const SUN = { spring: [6.2, 19.5], summer: [5.3, 20.7], fall: [6.8, 18.4], winter: [7.6, 16.9] };
+export const SUN = { spring: [6.2, 19.5], summer: [5.3, 20.7], fall: [6.8, 18.4], winter: [7.6, 16.9] };      // sunrise, sunset (hours) per season
 const PRESET = { morning: 8.2, noon: 13, dusk: null, night: 23.3 };            // dusk resolves to the season's sunset - 0.7 h
 const WX = { clear: { cloud: 0.12, precip: 0, fog: 0, wind: 0.25 }, cloud: { cloud: 0.88, precip: 0, fog: 0.08, wind: 0.35 }, rain: { cloud: 1, precip: 1, fog: 0.3, wind: 0.45 }, snow: { cloud: 1, precip: 1, fog: 0.35, wind: 0.5 }, fog: { cloud: 0.62, precip: 0, fog: 1, wind: 0.08 }, wind: { cloud: 0.4, precip: 0, fog: 0, wind: 1 } };
 const SNOWLIMIT = { spring: 48, summer: 98, fall: 66, winter: -80 };
 const C = h => new THREE.Color(h);
-const KEY = { night: { top: C(0x040a1c), hor: C(0x142040), sun: C(0x0) }, tw: { top: C(0x2c3b72), hor: C(0xf2a275) }, day: { top: C(0x3e8ad8), hor: C(0xbfe1f4) } };
+const KEY = { night: { top: C(0x040a1c), hor: C(0x142040), sun: C(0x0) }, blue: { top: C(0x172a60), hor: C(0x5876ae) }, tw: { top: C(0x2c3b72), hor: C(0xf2a275) }, day: { top: C(0x3e8ad8), hor: C(0xbfe1f4) } };
 const GRAY = { top: C(0x8795a5), hor: C(0xb8c2ca) };
 
 const skyVS = `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
@@ -77,7 +77,7 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
   E.setWeather = (mode) => { E.wxMode = mode; if (mode === 'auto') { E.autoT = 0; return; } const w = WX[mode]; if (w) { E.tgt = { ...w, mist: 0 }; E.auto = mode; } };
   const autoPick = () => { const s = E.season, hr = E.hour; const wts = { clear: 4, cloud: 3, rain: s === 'winter' ? 0.6 : s === 'summer' ? 1.2 : s === 'spring' ? 2.4 : 2.0, snow: s === 'winter' ? 2.4 : s === 'fall' ? 0.5 : s === 'spring' ? 0.5 : 0.15, fog: (hr < 10 && hr > 4 ? 2.2 : 0.7) * (s === 'summer' ? 0.5 : 1), wind: 1 }; let tot = 0; for (const k in wts) tot += wts[k]; let r = rnd() * tot; for (const k in wts) { r -= wts[k]; if (r <= 0) return k; } return 'clear'; };
   E.sunVec = new THREE.Vector3(); E.moonVec = new THREE.Vector3();
-  const tmpA = new THREE.Color(), tmpB = new THREE.Color(), horC = new THREE.Color(), topC = new THREE.Color(), sc2 = new THREE.Color(), dummy = new THREE.Object3D();
+  const tmpDir = new THREE.Vector3(), tmpA = new THREE.Color(), tmpB = new THREE.Color(), horC = new THREE.Color(), topC = new THREE.Color(), sc2 = new THREE.Color(), dummy = new THREE.Object3D();
   E.update = (dt, time, center) => {
     E.time = time; if (center) E.center.copy(center); { const v = clamp((E.viewDist || 150) * 0.8, 110, 360); VOL.set(v, v * 0.55, v); snowU.size.value = 1.15 * Math.sqrt(v / 150); rainU.size.value = 1; }
     // time of day
@@ -92,25 +92,31 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
     // snow cover on warm-season ground: accumulates in snowfall, melts otherwise
     if (E.season !== 'winter') { const sn = snowing ? E.precip : 0; E.snowAdd = clamp(E.snowAdd + (sn * 0.012 - (1 - sn) * 0.0035) * dt * (E.season === 'summer' ? 1.8 : 1), 0, 1); if (Math.abs(E.snowAdd - E._rcSnow) > 0.06 || (E.snowAdd < 0.01 && E._rcSnow > 0.01)) { E.recolorNow(); W.applySeason(E.season, clamp(E.snowAdd, 0.12, 1)); } }
     // sun & moon
-    const elev = day ? Math.sin(f * Math.PI) : 0, maxE = { spring: 0.95, summer: 1.1, fall: 0.8, winter: 0.58 }[E.season], ang = f * Math.PI;
-    let sx = Math.cos(ang) * 0.95, sy = day ? Math.sin(f * Math.PI) * maxE + 0.02 : -0.3 - 0.4 * Math.abs(Math.sin(ang)), sz = (day ? 0.55 : 0.3) + 0.3 * Math.sin(Math.max(0, Math.min(1, f)) * Math.PI);
-    if (!day) { const nf = f >= 1 ? f - 1 : f + 1; sx = Math.cos(nf * Math.PI * 1.2 + 0.6) * 0.9; sy = -0.35 - 0.3 * Math.sin(nf * 3); }
-    E.sunVec.set(sx, sy, sz).normalize(); E.moonVec.copy(E.sunVec).negate(); E.moonVec.y = Math.max(E.moonVec.y, 0.25); E.moonVec.normalize();
+    // a continuous sun path (M3.4: so that dusk, the blue hour and dawn exist): by day the sun climbs and falls on a sine of the day length; by night it carries on below the horizon on a sine of the
+    // night length with the same slope at the horizon, and its bearing carries on from west through north to east. Nothing jumps at sunrise or sunset.
+    const maxE = { spring: 0.95, summer: 1.1, fall: 0.8, winter: 0.58 }[E.season], dayLen = ss - sr, nightLen = 24 - dayLen; let sx, sy, sz;
+    if (f >= 0 && f <= 1) { const a = f * Math.PI; sx = Math.cos(a) * 0.95; sy = Math.sin(a) * maxE; sz = 0.55 + 0.3 * Math.sin(a); }
+    else { const a = ((((hr - ss) % 24) + 24) % 24) / nightLen * Math.PI; sx = -Math.cos(a) * 0.95; sy = -Math.sin(a) * maxE * nightLen / dayLen; sz = 0.55 - 1.1 * Math.sin(a); }
+    E.sunVec.set(sx, sy, sz).normalize(); E.moonVec.set(E.sunVec.x, clamp(-E.sunVec.y, 0.25, 0.8), E.sunVec.z).normalize();      // the moon rides the continuation of the sun's night path (west at dusk, north at midnight, east at dawn, high in the sky): the key light only changes elevation when it hands over
     const e = E.sunVec.y; E.sunE = e; E.night = 1 - smooth(-0.14, 0.04, e); const dayT = smooth(0.02, 0.4, e), twT = (1 - dayT) * smooth(-0.2, 0.0, e), gray = clamp(E.cloud * 0.75 + E.fog * 0.3 + E.precip * 0.3, 0, 1);
     // sky colours
-    topC.copy(KEY.night.top).lerp(KEY.tw.top, smooth(-0.2, 0.0, e)).lerp(KEY.day.top, dayT); horC.copy(KEY.night.hor).lerp(KEY.tw.hor, smooth(-0.2, 0.0, e) * (1 - dayT * 0.9)).lerp(KEY.day.hor, dayT);
+    const bl1 = smooth(-0.24, -0.11, e), bl2 = smooth(-0.11, 0.0, e), blueT = bl1 * (1 - bl2);           // blueT: the blue hour (sun 6-13 deg below the horizon), peaks near e = -0.11
+    topC.copy(KEY.night.top).lerp(KEY.blue.top, bl1).lerp(KEY.tw.top, bl2).lerp(KEY.day.top, dayT); horC.copy(KEY.night.hor).lerp(KEY.blue.hor, bl1).lerp(KEY.tw.hor, bl2 * (1 - dayT * 0.9)).lerp(KEY.day.hor, dayT);
     tmpA.copy(GRAY.top).multiplyScalar(0.1 + 0.9 * (0.3 + 0.7 * dayT + twT * 0.6)); tmpB.copy(GRAY.hor).multiplyScalar(0.1 + 0.9 * (0.3 + 0.7 * dayT + twT * 0.5)); topC.lerp(tmpA, gray * 0.85); horC.lerp(tmpB, gray * 0.85);
     U.top.value.copy(topC); U.hor.value.copy(horC); U.bot.value.copy(horC).multiplyScalar(0.9); U.sunDir.value.copy(E.sunVec); U.moonDir.value.copy(E.moonVec); U.night.value = E.night; U.time.value = time; U.gray.value = gray; U.sunCol.value.setRGB(1, 0.78 + 0.2 * dayT, 0.5 + 0.45 * dayT).multiplyScalar(1 - E.night);
     // fog
     if (W.sea) W.sea.material.color.copy(horC).lerp(tmpA.set(0xffffff), 0.12).multiplyScalar(0.96);
     const fogK = clamp(E.fog * 0.9 + E.precip * 0.35 + E.mist * 0.25, 0, 1); scene.fog.color.copy(horC).lerp(tmpB.set(0xdde4ea).multiplyScalar(0.15 + 0.85 * (dayT + twT * 0.5)), fogK * 0.6); scene.fog.near = lerp(260, 28, Math.pow(fogK, 0.8)); scene.fog.far = lerp(1300, 240, Math.pow(fogK, 0.75));
     // lights
-    sc2.copy(C(0xfff1da)).lerp(C(0xff9a58), twT * 0.9); if (e < 0.0) sc2.set(0x7f9ad6); sun.color.copy(sc2);
-    const moon = e < 0.06; const dir = moon ? E.moonVec : E.sunVec; sun.intensity = (moon ? 0.5 * E.night : 2.3 * smooth(0.0, 0.3, e) + 0.25 * smooth(-0.1, 0.05, e)) * (1 - 0.7 * gray) + 0.02;
-    sun.position.copy(E.center).addScaledVector(dir, 380); sun.target.position.copy(E.center); sun.target.updateMatrixWorld(); sun.castShadow = E.quality > 0 && sun.intensity > 0.2 && E.precip < 0.9;
-    hemi.color.copy(topC).lerp(C(0xffffff), 0.45 * dayT).multiplyScalar(0.5 + 0.7 * dayT + 0.45 * twT); hemi.groundColor.copy(horC).multiplyScalar(0.4).lerp(C(0x5d6a55), dayT * 0.5); hemi.intensity = (0.36 + 0.95 * dayT + 0.75 * twT) * (1 - 0.18 * gray) + 0.2 * E.night;
+    // the key light cross-fades from the sun to the moon through the blue hour (direction, colour and intensity), so nothing flips at dusk or dawn
+    const mw = 1 - smooth(-0.12, 0.0, e), sunI = 2.3 * smooth(0.0, 0.3, e) + 0.25 * smooth(-0.1, 0.05, e), moonI = 0.5 * E.night;
+    sc2.copy(C(0xfff1da)).lerp(C(0xff9a58), twT * 0.9).lerp(C(0x7f9ad6), mw); sun.color.copy(sc2);
+    const elS = Math.asin(clamp(E.sunVec.y, -1, 1)), elM = Math.asin(clamp(E.moonVec.y, -1, 1)), azS = Math.atan2(E.sunVec.x, E.sunVec.z), azM = Math.atan2(E.moonVec.x, E.moonVec.z), daz = ((azM - azS) % TAU + TAU) % TAU, el = elS + (elM - elS) * mw, az = azS + daz * mw;      // the moon is opposite the sun: blend elevation and bearing (a straight blend of the two vectors passes through zero and flips)
+    const dir = tmpDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)); sun.intensity = (sunI * (1 - mw) + moonI * mw) * (1 - 0.7 * gray) + 0.02;
+    sun.position.copy(E.center).addScaledVector(dir, 380); sun.target.position.copy(E.center); sun.target.updateMatrixWorld(); sun.castShadow = E.quality > 0 && sun.intensity > 0.06 && E.precip < 0.9; sun.shadow.intensity = clamp(sun.intensity / 0.45, 0, 1);   // shadows fade with the light instead of popping at a threshold
+    hemi.color.copy(topC).lerp(C(0xffffff), 0.45 * dayT).multiplyScalar(0.5 + 0.7 * dayT + 0.45 * twT); hemi.groundColor.copy(horC).multiplyScalar(0.4).lerp(C(0x5d6a55), dayT * 0.5); hemi.color.lerp(C(0x86a2e0), 0.5 * blueT); hemi.intensity = (0.36 + 0.95 * dayT + 0.75 * twT + 0.22 * blueT) * (1 - 0.18 * gray) + 0.2 * E.night;
     // snow shading: blue-tinted ambient in shade (neutral at night and under heavy cloud), sparkle only in direct sun
-    if (T.mat) { const TU = T.mat.userData.U, cool = clamp((dayT + twT * 0.5) * (1 - 0.6 * gray), 0, 1); TU.uCool.value.setRGB(lerp(0.95, 0.8, cool), lerp(0.98, 0.9, cool), lerp(1.04, 1.14, cool)); TU.uSpark.value = dayT * (1 - gray) * (1 - E.precip); }
+    if (T.mat) { const TU = T.mat.userData.U, cool = clamp((dayT + twT * 0.5 + blueT * 0.7) * (1 - 0.6 * gray), 0, 1); TU.uCool.value.setRGB(lerp(0.95, 0.8, cool), lerp(0.98, 0.9, cool), lerp(1.04, 1.14, cool)); TU.uSpark.value = dayT * (1 - gray) * (1 - E.precip); }
     // clouds
     cloudMat.color.copy(C(0xffffff)).lerp(C(0xffc2a0), twT * 0.8).lerp(C(0x2a3550), E.night * 0.85).lerp(C(0x77818e), clamp(E.precip * 0.8 + gray * 0.25, 0, 1)); cloudMat.emissive.copy(cloudMat.color).multiplyScalar(0.22 * (0.2 + dayT));
     const want = clamp(E.cloud, 0, 1) * 1.0; for (let i = 0; i < NC; i++) { const c = CL[i]; c.x += (0.7 + E.wind * 5) * dt * 1.2; if (c.x > 640) c.x = -640; const tgtS = c.k < want + 0.02 ? c.s * (0.5 + 0.5 * want) : 0; c.sc += (tgtS - c.sc) * (1 - Math.exp(-dt * 0.8)); dummy.position.set(c.x + E.center.x * 0.3, c.y - E.fog * 25, c.z + E.center.z * 0.3); dummy.rotation.set(0, c.rot, 0); dummy.scale.setScalar(Math.max(0.0001, c.sc)); dummy.updateMatrix(); clouds.setMatrixAt(i, dummy.matrix); } clouds.instanceMatrix.needsUpdate = true;
@@ -120,7 +126,7 @@ export function buildEnv(T, scene, renderer, W, B, opts = {}) {
     rainU.time.value = snowU.time.value = leafU.time.value = time; const drift = E.season === 'winter' ? clamp((E.wind - 0.55) * 1.1, 0, 0.5) : 0; for (const u of [rainU, snowU]) { u.limitY.value = E.limitY; u.wind.value = E.wind; u.intensity.value = u === snowU ? Math.max(E.precip, drift) : E.precip; u.scale.value = renderer.domElement.height * 0.55; } rainU.color.value.copy(C(0xb8d4ea)).multiplyScalar(0.4 + 0.6 * (dayT + twT * 0.5));
     rainM.visible = E.precip > 0.02; snowM.visible = E.precip > 0.02 || drift > 0.02; leafU.lit.value = 0.2 + 0.8 * dayT; leafU.wind.value = E.wind; leafU.scale.value = renderer.domElement.height * 0.55; leafU.intensity.value = (E.season === 'fall' ? 0.75 : E.season === 'spring' ? 0.25 : 0) * (0.35 + E.wind * 0.65) * (1 - E.precip * 0.6); leafM.visible = leafU.intensity.value > 0.01;
     // lit surfaces after dark: windows and lamps
-    const warm = clamp(E.night + twT * 0.6 + gray * 0.25 * (1 - dayT * 0.5), 0, 1); if (B && B.mat) B.mat.win.color.copy(C(0x8fb2c8)).multiplyScalar(0.55 + 0.4 * dayT).lerp(C(0xffc470), warm); if (E.lampMat) E.lampMat.color.copy(C(0xcfd8de)).lerp(C(0xffd08a), warm); E.warm = warm;
+    const warm = Math.max(smooth(0.12, -0.06, e), 0.4 * clamp((gray - 0.3) / 0.7, 0, 1) * (1 - smooth(0.4, 0.9, e))); /* dusk-to-dawn lights factor (45 min before sunset to 30 min after; the schedule of sr-lights.js starts from the same curve) */  if (B && B.mat) B.mat.win.color.copy(C(0x8fb2c8)).multiplyScalar(0.55 + 0.4 * dayT).lerp(C(0xffc470), warm); if (E.lampMat) E.lampMat.color.copy(C(0xcfd8de)).lerp(C(0xffd08a), warm); E.warm = warm;
   };
   E.setSeason('summer'); return E;
 }
