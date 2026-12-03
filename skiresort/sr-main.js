@@ -52,7 +52,7 @@ function getCtx() { const h = E.hour, storm = Math.max(E.precip * 0.9, E.wind > 
 async function boot() {
   const cfg = sizeCfg(); setLoad('sr.l.terrain', 0.05); await nextFrame();
   try { const cv = $('c'); renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !cfg.mobile, powerPreference: 'high-performance' }); } catch (e) { fail(); return; }
-  renderer.setPixelRatio(cfg.dpr); renderer.outputColorSpace = THREE.SRGBColorSpace; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, 1, 1.5, 2600);
+  renderer.setPixelRatio(cfg.dpr); renderer.outputColorSpace = THREE.SRGBColorSpace; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(45, 1, 1.5, 2600); PL.init();
   T = buildTerrain(); const terr = new THREE.Mesh(T.geo, terrainMaterial()); T.mat = terr.material; terr.receiveShadow = true; terr.castShadow = true; scene.add(terr); setLoad('sr.l.world', 0.22); await nextFrame();
   paths = buildPaths(T); W = buildWorld(T, paths, scene); setLoad('sr.l.village', 0.5); await nextFrame();
   B = buildBuildings(T, scene); LI = buildLifts(T, scene); PR = buildProps(T, paths, scene, B); E = buildEnv(T, scene, renderer, W, B, { quality: cfg.shadow }); E.lampMat = PR.lampMat; E.onSeason = s => PR.applySeason(s); setLoad('sr.l.people', 0.75); await nextFrame();
@@ -97,19 +97,38 @@ function xpShow(on) { $('xpBar').hidden = !on; if (!on) { $('xpTitle').textConte
 function showXpBar(on) { xpShow(on); if (on) closeCard(); const pad = $('xpPad'); if (pad) pad.hidden = !on || !XP || !['ski', 'board', 'tube', 'walk'].includes(XP.id); }
 function xpHud(title, stats, help) { $('xpTitle').textContent = title; $('xpStats').textContent = stats; $('xpHelp').textContent = help; }
 function xpEnd(ag) { G.follow = null; if (ag) { G.sel = ag; openCard(ag); } }
-function openCard(ag) { G.sel = ag; $('npcCard').hidden = false; buildCardButtons(ag); updateCard(); }
-function closeCard() { G.sel = null; $('npcCard').hidden = true; OC.follow = null; G.followOn = false; }
+function openCard(ag) { G.sel = ag; G.place = null; PL.ring.visible = false; $('npcWatch').hidden = false; $('npcCard').hidden = false; buildCardButtons(ag); updateCard(); }
+function closeCard() { G.sel = null; G.place = null; PL.ring.visible = false; $('npcCard').hidden = true; OC.follow = null; G.followOn = false; }
 function buildCardButtons(ag) {
   const row = $('npcXp'); row.textContent = ''; const list = XP.available(ag); for (const m of list) { const b = document.createElement('button'); b.textContent = t(m.key); b.dataset.xp = m.id; if (m.id === 'pov') b.className = 'pov'; b.onclick = () => startXp(ag, m.id); row.appendChild(b); }
   $('npcWatch').setAttribute('aria-pressed', !!G.followOn);
 }
-function updateCard() { const a = G.sel; if (!a || $('npcCard').hidden) return; $('npcName').textContent = a.name; $('npcRole').textContent = lblText(a.label); $('npcAct').textContent = (t('sr.act')) + ': ' + (a.ctrl ? t('sr.controlled') : actText(a.actKey)); $('npcDst').textContent = a.dst ? t('sr.card.dest') + ': ' + a.dst : ''; }
+function updateCard() { if (G.place) { updatePlaceCard(); return; } const a = G.sel; if (!a || $('npcCard').hidden) return; $('npcName').textContent = a.name; $('npcRole').textContent = lblText(a.label); $('npcAct').textContent = (t('sr.act')) + ': ' + (a.ctrl ? t('sr.controlled') : actText(a.actKey)); $('npcDst').textContent = a.dst ? t('sr.card.dest') + ': ' + a.dst : ''; }
+
+// ------------------------------------------------------------------ place card: click a lift station or a building for what it is and whether it is running
+const PL = { ring: { visible: false, scale: { setScalar() { } }, position: { set() { } } }, init() { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9be3ff, transparent: true, opacity: 0.9, depthTest: false })); m.renderOrder = 20; m.visible = false; scene.add(m); PL.ring = m; } };
+const PL_ROLE = { hotel: ['Khách sạn', 'Hotel'], cafe: ['Quán cà phê', 'Café'], restaurant: ['Nhà hàng', 'Restaurant'], shop: ['Cửa hàng', 'Shop'], chapel: ['Nhà nguyện', 'Chapel'], home: ['Nhà gỗ', 'Chalet'] };
+const lg = (vi, en) => LANG.cur === 'en' ? en : vi;
+// opening rule shared with the staff planner (sr-npc.js planStaff): shops and cafés are staffed 7:24-19:12, café terraces until 21:00 in winter
+function placeOpen(rec, c) { if (rec.role === 'shop') return c.hour > 7.4 && c.hour < 19.2; if (rec.role === 'cafe' || rec.role === 'restaurant') return c.hour > 7.4 && c.hour < 19.2 || (c.season === 'winter' && c.hour < 21); return true; }
+function pickPlace(px, py, W, H) {
+  const f = cam.projectionMatrix.elements[5] * 0.5 * H; let best = null, bd = 1e9;
+  for (const b of B.list) { if (!b.name) continue; const w = b.terminal ? 7 : Math.max(b.size.w, b.size.d), h = b.size.h || 4; v3.set(b.x, (b.y || T.Hs(b.x, b.z)) + h * 0.5, b.z).project(cam); if (v3.z > 1 || v3.z < -1) continue; const dist = cam.position.distanceTo(new THREE.Vector3(b.x, (b.y || 0) + h * 0.5, b.z)), rad = Math.max(16, f * w * 0.5 / dist), d = Math.hypot((v3.x * 0.5 + 0.5) * W - px, (-v3.y * 0.5 + 0.5) * H - py); if (d < rad && d / rad < bd) { bd = d / rad; best = b; } }
+  return best;
+}
+function openPlace(b) { G.sel = null; G.place = b; $('npcCard').hidden = false; $('npcWatch').hidden = true; $('npcXp').textContent = ''; const r = (b.terminal ? 7 : Math.max(b.size.w, b.size.d)) * 0.55 + 0.6; PL.ring.scale.setScalar(r); PL.ring.position.set(b.x, T.Hs(b.x, b.z) + 0.1, b.z); PL.ring.visible = true; updatePlaceCard(); }
+function updatePlaceCard() {
+  const b = G.place; if (!b) return; const c = getCtx(), nm = $('npcName'), rl = $('npcRole'), ac = $('npcAct'), ds = $('npcDst');
+  if (b.terminal) { const id = b.term.id, L = LI.lifts[id], q = NP.queues[id], wait = (q.bottom.length + q.top.length), aboard = L.carriers.reduce((n, k) => n + (k.occ ? k.occ.length : 0), 0), why = NP.windClosed && id === 'gB' ? lg('đóng vì gió mạnh', 'closed: strong wind') : lg('tạm đóng', 'closed');
+    nm.textContent = L.name; rl.textContent = (b.term.end === 'bottom' ? lg('Ga dưới', 'Bottom station') : lg('Ga trên', 'Top station')); ac.textContent = L.closed ? why : lg('Đang chạy', 'Running'); ds.textContent = lg('Đang xếp hàng', 'Waiting') + ': ' + wait + ' · ' + lg('đang trên tuyến', 'aboard') + ': ' + aboard; }
+  else { const rr = PL_ROLE[b.role] || [b.kind, b.kind], open = placeOpen(b, c); nm.textContent = b.name; rl.textContent = lg(rr[0], rr[1]); ac.textContent = b.role === 'shop' || b.role === 'cafe' || b.role === 'restaurant' ? (open ? lg('Đang mở cửa', 'Open') : lg('Đã đóng cửa', 'Closed')) : ''; const n = NP.agents.filter(a => a.inBld === b && a.hid).length + NP.agents.filter(a => !a.hid && a.mode === 'sit' && a.step && a.step.cafe === b).length; ds.textContent = b.role === 'home' || b.role === 'chapel' || b.role === 'hotel' || b.role === 'shop' || b.role === 'cafe' || b.role === 'restaurant' ? lg('Khách bên trong', 'Guests inside') + ': ' + n : ''; }
+}
 UI['sr.controlled'] = ['Bạn đang điều khiển', 'You are in control'];
 function startXp(ag, id) { if (!XP.begin(ag, id)) { tick(LANG.cur === 'en' ? 'No free seat or cabin right now.' : 'Hiện chưa có chỗ trống.', true); return; } if (SA) SA.xp(id); }
-function onClickCanvas(x, y) { if (XP.cur) return; const r = $('c').getBoundingClientRect(), a = NP.pick(x - r.left, y - r.top, cam, r.width, r.height); if (a) { openCard(a); } else closeCard(); }
+function onClickCanvas(x, y) { if (XP.cur) return; const r = $('c').getBoundingClientRect(), a = NP.pick(x - r.left, y - r.top, cam, r.width, r.height); if (a) { openCard(a); } else { const p = pickPlace(x - r.left, y - r.top, r.width, r.height); if (p) openPlace(p); else closeCard(); } }
 function onHover(x, y) { if (XP.cur) { G.hov = null; return; } const r = $('c').getBoundingClientRect(), a = NP.pick(x - r.left, y - r.top, cam, r.width, r.height); G.hov = a; $('c').classList.toggle('hover', !!a); }
 function exitWorld() { save(); if (EMBED) { try { window.parent.postMessage({ lw: 'exit', world: 'skiresort', lang: LANG.cur }, '*'); return; } catch (e) { } } location.href = '../index.html'; }
-function escape() { if (XP && XP.cur) { XP.end(); return; } if (G.sel) { closeCard(); return; } exitWorld(); }
+function escape() { if (XP && XP.cur) { XP.end(); return; } if (G.sel || G.place) { closeCard(); return; } exitWorld(); }
 function touchPad() { if (!matchMedia('(pointer:coarse)').matches) return; const pad = document.createElement('div'); pad.id = 'xpPad'; pad.hidden = true; const mk = (txt, code, cls) => { const b = document.createElement('button'); b.textContent = txt; b.className = cls || ''; const on = e => { e.preventDefault(); OC.keys[code] = true; }, off = e => { e.preventDefault(); OC.keys[code] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); pad.appendChild(b); }; mk('◀', 'KeyA'); mk('▲', 'KeyW'); mk('▼', 'KeyS'); mk('▶', 'KeyD'); mk('⤒', 'Space', 'hop'); document.body.appendChild(pad); }
 function initUI() {
   dockInit(MW, { remoteDoc: MW !== LOCAL_LW ? (() => { try { return window.parent.document; } catch (e) { return null; } })() : null, onPlay: () => SA.start(), onChange: () => uiRefresh() });
