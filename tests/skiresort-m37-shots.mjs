@@ -18,6 +18,26 @@ const SHOTS = [
   ['t10-mid-station-aerial', 'winter', 12.5, 'clear', { T: 'gA:top', c: [14, 22, 10], l: [0, 2, -2] }],
   ['t11-chair-meadow-bottom-queue', 'winter', 12.5, 'clear', { T: 'meadowChair:bottom', c: [-9, 4, -22], l: [-3.5, 1.5, 0] }],
   ['t12-gondola-base-summer', 'summer', 12.5, 'clear', { T: 'gA:bottom', c: [14, 20, -16], l: [-1, 1, 3] }],
+  // architecture on uneven ground (absolute views: [x, height above ground, z])
+  ['a01-village-overview', 'winter', 12.5, 'clear', { c: [-10, 50, 175], l: [0, 2, 85] }],
+  ['a02-hotel-alpenglow-foundation', 'winter', 12.5, 'clear', { c: [18, 5, 85], l: [36, 2, 62] }],
+  ['a03-hotel-edelweiss-foundation', 'winter', 12.5, 'clear', { c: [-60, 5, 88], l: [-44, 3, 66] }],
+  ['a04-chalet-on-slope', 'winter', 12.5, 'clear', { c: [-14, 4, 10], l: [-2, 3, 27] }],
+  ['a05-building-to-ground-closeup', 'winter', 12.5, 'clear', { c: [28, 2.2, 80], l: [36, 0.8, 64] }],
+  // night trails
+  ['n01-night-trail-ground-level', 'winter', 21.5, 'clear', { c: [8, 2.2, 5], l: [19, 1, -15] }],
+  ['n02-night-trails-aerial', 'winter', 21.5, 'clear', { c: [0, 230, 120], l: [10, 20, -60] }],
+  ['n03-dusk-transition', 'winter', 16.95, 'clear', { c: [-10, 30, 60], l: [10, 10, -10] }],
+  ['n04-village-and-lift-station-night', 'winter', 21.5, 'clear', { c: [-25, 6, 70], l: [-40, 3, 38] }],
+  ['n05-distant-observer-night', 'winter', 21.5, 'clear', { c: [0, 160, 260], l: [0, 40, -30] }],
+  ['n06-night-trails-fall-no-night-skiing', 'fall', 21.5, 'clear', { c: [0, 230, 120], l: [10, 20, -60] }],
+  ['n07-night-snowfall', 'winter', 21.5, 'snow', { c: [8, 2.2, 5], l: [19, 1, -15] }],
+  // views that exist unchanged in the M3.6 baseline (before/after evidence): run with the same names against a checkout of the older commit
+  ['x01-gondola-base-aerial', 'winter', 12.5, 'clear', { c: [-26, 22, 22], l: [-40, 2, 38] }],
+  ['x02-night-trails-aerial', 'winter', 21.5, 'clear', { c: [0, 230, 120], l: [10, 20, -60] }],
+  ['x03-night-trail-ground', 'winter', 21.5, 'clear', { c: [8, 2.2, 5], l: [19, 1, -15] }],
+  ['x04-hotel-alpenglow', 'winter', 12.5, 'clear', { c: [18, 5, 85], l: [36, 2, 62] }],
+  ['x05-chalet-on-slope', 'winter', 12.5, 'clear', { c: [-14, 4, 10], l: [-2, 3, 27] }],
 ];
 await withChrome(1280, 720, async ({ base, send, ev, on }) => {
   const errs = []; on(d => { if (d.method === 'Runtime.exceptionThrown') errs.push(JSON.stringify(d.params.exceptionDetails).slice(0, 400)); });
