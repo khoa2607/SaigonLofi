@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { LAYOUT } from './sr-terrain.js';
+import { benchSpots, BENCH } from './sr-life.js';
 import { mulberry32, hash2, clamp, lerp, TAU } from './sr-util.js';
 
 const col = h => new THREE.Color(h), ni = g => (g.index ? g.toNonIndexed() : g);
@@ -42,6 +43,10 @@ export function buildProps(T, paths, scene, B) {
   { const A = [88.5, 36.3], Bp = [107.5, 36.0], y = Math.max(Hs(...A), Hs(...Bp)) + 0.9, len = Bp[0] - A[0]; S.all.box(len, 0.35, 3.0, 0x8a5a3a, (A[0] + Bp[0]) / 2, y, 36.15); for (const s of [-1, 1]) { S.all.box(len, 0.12, 0.14, 0x5b3f2c, (A[0] + Bp[0]) / 2, y + 1.0, 36.15 + s * 1.5); for (let i = 0; i <= 8; i++) S.all.box(0.14, 1.0, 0.14, 0x5b3f2c, A[0] + i * len / 8, y + 0.3, 36.15 + s * 1.5); } for (const x of [A[0] + 3, (A[0] + Bp[0]) / 2, Bp[0] - 3]) S.all.cyl(0.35, 0.35, y - Hs(x, 36), 5, 0x5b3f2c, x, Hs(x, 36) - 0.5, 35.2); P.bridge = { A, B: Bp, y: y + 0.18 }; }
   // ---- viewpoints: decks with railings and a coin telescope
   for (const v of L.viewpoints) { const y = Hs(v.x, v.z); S.all.box(6, 0.3, 6, 0x8a5a3a, v.x, y - 0.1, v.z); for (let i = 0; i <= 6; i++) for (const e of [-3, 3]) { S.all.box(0.14, 1.0, 0.14, 0x5b3f2c, v.x - 3 + i, y + 0.15, v.z + e); if (e === 3) S.all.box(0.14, 1.0, 0.14, 0x5b3f2c, v.x + e, y + 0.15, v.z - 3 + i); } S.all.box(6, 0.12, 0.14, 0x5b3f2c, v.x, y + 1.1, v.z + 3); S.all.cyl(0.2, 0.14, 1.4, 5, 0x66788a, v.x + 1.8, y + 0.2, v.z - 1.5); S.all.box(0.5, 0.35, 0.6, 0x2f3a46, v.x + 1.8, y + 1.55, v.z - 1.5); }
+  // ---- benches: sr-life.js decides where they stand (the same list gives the seats of the simulation): a timber seat and back on two iron legs, facing the view
+  for (const b of benchSpots(T, B, L, paths)) { const c = Math.cos(b.face), sn = Math.sin(b.face), at = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
+    S.all.box(BENCH.len, 0.07, 0.46, 0x9a6a42, b.x, b.y + BENCH.seatH - 0.07, b.z, b.face); { const [bx, bz] = at(0, -0.22); S.all.box(BENCH.len, 0.34, 0.06, 0x8a5a38, bx, b.y + BENCH.seatH + 0.0, bz, b.face); }
+    for (const lx of [-0.78, 0.78]) { const [qx, qz] = at(lx, 0); S.all.box(0.09, BENCH.seatH - 0.07, 0.4, 0x3a4048, qx, b.y, qz, b.face); } }
   // ---- piste markers and signs (from the route graph): grade-coloured poles along both edges, a signpost at every station and junction
   // with one arrow panel per piste leaving it (grade colour, pointing down the piste), and an entrance arch for the Snow Park
   const GRADE = { green: 0x3fa35a, blue: 0x2f7ec2, red: 0xd2483a, black: 0x2a2a30, park: 0xf0903a, tube: 0xf2cf40 };

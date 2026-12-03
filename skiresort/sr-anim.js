@@ -21,7 +21,7 @@ export const GAIT = {
 export const stepLength = scale => GAIT.STEP * CHAR_SCALE * scale;     // metres per step
 
 export function newAnim() {
-  return { px: NaN, pz: NaN, ph: 0, w: 0, feet: new Float32Array(4), pl: new Float32Array(2), sk: newSki(), nx: 0, ny: 1, nz: 0, seen: false, sy: 0, qp: 0,
+  return { px: NaN, pz: NaN, ph: 0, w: 0, feet: new Float32Array(4), pl: new Float32Array(2), sk: newSki(), tsp: 0, ttw: 0, nx: 0, ny: 1, nz: 0, seen: false, sy: 0, qp: 0,
     P: { x: 0, y: 0, z: 0, yaw: 0, lean: 0, pitch: 0, twist: 0, crouch: 0, arms: [0, 0], armOut: 0, legSpread: undefined, skiYaw: 0, wedge: 0, edge: 0,
       sit: false, sitSki: false, gear: 'none', poles: false, boardHold: false, scale: 1, hip: 0.4, feet: null, hands: null, poleLift: null, groundH: null, nx: 0, ny: 1, nz: 0, align: 0 } };
 }
@@ -43,9 +43,10 @@ export function gait(A, dist, dt, scale, moving) {
   P.lean += GAIT.WADDLE * Math.sin(2 * Math.PI * ph) * w; P.pitch += 0.04 * w;
 }
 
-const UPRIGHT = { walk: 1, stand: 1, look: 1, work: 1, photo: 1, skate: 1 };
+const UPRIGHT = { walk: 1, stand: 1, look: 1, work: 1, photo: 1, skate: 1, talk: 1, wave: 1, pose: 1, demo: 1, lesson: 1 };
+const sm01 = x => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 // how far the body leans with the slope (0 upright .. 1 square to it). The soles, skis and board follow the ground exactly whatever this is.
-const ALIGN = { walk: 0.35, stand: 0.3, look: 0.3, work: 0.3, photo: 0.3, skate: 0, ski: 0.7, board: 0.7, fall: 0.8, snowman: 0.3, snowball: 0.3 };
+const ALIGN = { walk: 0.35, stand: 0.3, look: 0.3, work: 0.3, photo: 0.3, skate: 0, talk: 0.3, wave: 0.3, pose: 0.3, demo: 0.3, lesson: 0.3, ski: 0.7, board: 0.7, fall: 0.8, snowman: 0.3, snowball: 0.3 };
 const angle = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
 // fill ag.anim.P from the agent. nrm: the terrain normal under the agent ({x, y, z}), or null to keep the last one; groundH(x, z): the terrain height (skiers only: skis and poles
 // follow the real surface under their length). Returns P.
@@ -57,7 +58,7 @@ export function poseFromAgent(ag, dt, nrm, groundH) {
   P.x = ag.x; P.y = ag.y; P.z = ag.z; P.yaw = ag.yaw; P.lean = ag.roll || 0; P.pitch = 0; P.crouch = 0; P.arms[0] = P.arms[1] = 0; P.armOut = 0;
   P.legSpread = undefined; P.skiYaw = 0; P.wedge = 0; P.edge = 0; P.sit = false; P.sitSki = false; P.gear = 'none'; P.poles = false; P.boardHold = false;
   P.scale = sc; P.feet = null; P.hip = 0.4; P.twist = 0; P.hands = null; P.poleLift = null; P.groundH = null; P.nx = A.nx; P.ny = A.ny; P.nz = A.nz; P.align = ALIGN[ag.pose] || 0;
-  const mode = ag.mode, pose = ag.pose, gear = ag.gear, onSnowGear = mode === 'ski' || mode === 'fall' || mode === 'ride' || (mode === 'queue' && ag.qset !== false), ph = ag.phase || 0;
+  const mode = ag.mode, pose = ag.pose, gear = ag.gear, onSnowGear = mode === 'ski' || mode === 'fall' || mode === 'ride' || (mode === 'queue' && ag.qset !== false) || ag.onSkis === true, ph = ag.phase || 0;
   if (UPRIGHT[pose]) {
     const queued = mode === 'queue' && gear === 'ski' && ag.qset !== false, moving = d > 0.15 * dt;
     gait(A, d, dt, sc, !queued && (pose === 'walk' || pose === 'skate') ? moving : false);
@@ -68,7 +69,19 @@ export function poseFromAgent(ag, dt, nrm, groundH) {
     }
     if (pose === 'look') P.twist = Math.sin(ph * 0.9) * 0.5;                      // looking around turns the upper body, not the feet (or the skis)
     else if (pose === 'work') { P.arms[0] += Math.sin(ph * 0.7) * 0.15; P.arms[1] -= Math.sin(ph * 0.7) * 0.15; }
-    else if (pose === 'photo') { P.arms[0] = P.arms[1] = -1.6; P.armOut = -0.2; }
+    else if (pose === 'photo') {                    // a photographer: raise the camera, shoot, lower it to check the picture, look at the view again (a 6.5 s cycle, offset per person)
+      const u = (ph + ag.id * 0.37) % 6.5, up = u < 0.7 ? sm01(u / 0.7) : u < 2.0 ? 1 : u < 2.7 ? 1 - 0.45 * sm01((u - 2.0) / 0.7) : u < 3.9 ? 0.55 : u < 4.6 ? 0.55 * (1 - sm01((u - 3.9) / 0.7)) : 0, chk = sm01((u - 2.4) / 0.6) * (1 - sm01((u - 3.7) / 0.6));      // chk: looking down at the picture (eased in and out)
+      P.arms[0] = P.arms[1] = -0.2 - 1.4 * up; P.armOut = -0.2 * up; P.pitch += 0.14 * chk * up + 0.03 * Math.sin(ph * 1.7 + ag.id); P.twist = (1 - chk) * Math.sin(ph * 0.45 + ag.id) * 0.18; }
+    else if (pose === 'talk') {                     // a conversation: the speaker gestures, the listeners turn towards the speaker and nod
+      A.tsp += ((ag.speaking ? 1 : 0) - A.tsp) * (1 - Math.exp(-dt * 4)); A.ttw += ((ag.at || 0) - A.ttw) * (1 - Math.exp(-dt * 2)); const sp = A.tsp, g1 = Math.sin(ph * 2.6 + ag.id), g2 = Math.sin(ph * 1.9 + ag.id * 1.7);
+      P.arms[0] = -0.12 - sp * (0.55 + 0.4 * g1); P.arms[1] = -0.12 - sp * (0.45 + 0.4 * g2); P.armOut = 0.1 + sp * 0.2; P.twist = A.ttw; P.pitch += 0.03 + 0.04 * (1 - sp) * Math.sin(ph * 1.3 + ag.id); P.lean += sp * 0.03 * g1; }
+    else if (pose === 'wave') { P.arms[0] = -2.55 + Math.sin(ph * 6 + ag.id) * 0.28; P.arms[1] = -0.1; P.armOut = 0.45; P.lean += 0.03 * Math.sin(ph * 6 + ag.id); }
+    else if (pose === 'pose') {                     // posing for a group photo: one arm up (a wave) or both arms up (a cheer), leaning a little towards the others
+      if (ag.id & 1) { P.arms[0] = -2.3 + Math.sin(ph * 5.5 + ag.id) * 0.15; P.arms[1] = -0.15; P.armOut = 0.35; } else { P.arms[0] = P.arms[1] = -2.2 + Math.sin(ph * 4 + ag.id) * 0.12; P.armOut = 0.5; } P.lean += 0.04 * ((ag.id & 2) ? 1 : -1); P.pitch += 0.02; }
+    else if (pose === 'lesson' || pose === 'demo') {   // on skis, standing: a student listens (and sometimes tries a snowplough), the instructor talks and shows the snowplough
+      P.poles = true; A.ttw += ((ag.at || 0) - A.ttw) * (1 - Math.exp(-dt * 2));
+      if (pose === 'lesson') { const t = Math.max(0, Math.sin(ph * 0.4 + ag.id * 2.1) - 0.55) * 2.2; P.arms[0] = P.arms[1] = -0.3; P.twist = A.ttw; P.wedge = 0.2 * Math.min(1, t); P.crouch = 0.1 * Math.min(1, t); P.pitch += 0.04 * Math.min(1, t); }
+      else { const cyc = (ph + ag.id) % 12, show = sm01((cyc - 4) / 0.8) * (1 - sm01((cyc - 8) / 0.8)); P.wedge = 0.22 * show; P.crouch = 0.18 * show; P.pitch += 0.05 * show; P.arms[0] = -0.5 - 0.45 * Math.sin(ph * 2.2 + ag.id) * (1 - show); P.arms[1] = -0.4 - 0.4 * Math.sin(ph * 1.7) * (1 - show) - 0.9 * sm01((cyc - 9.5) / 0.6) * (1 - sm01((cyc - 11) / 0.6)); P.armOut = 0.2; P.twist = Math.sin(ph * 0.5 + ag.id) * 0.3; } }
     return P;
   }
   A.w = 0; A.ph = 0;
@@ -80,7 +93,8 @@ export function poseFromAgent(ag, dt, nrm, groundH) {
       P.sit = true; P.arms[0] = P.arms[1] = -0.3;
       if (pose === 'tube') { P.y = ag.y + 0.02; P.yaw += ag.spin || 0; P.arms[0] = P.arms[1] = -0.6; P.armOut = 0.35; }
       else if (pose === 'bike') { P.y = ag.y + 0.65 - 0.27 * sc; P.arms[0] = P.arms[1] = -1.0; P.pitch = 0.35; }
-      else { P.y = ag.y + 0.23 * sc - 0.06; if (mode === 'ride' && gear === 'ski') { P.gear = 'ski'; P.sitSki = true; } }
+      else { P.y = ag.y + 0.23 * sc - 0.06; if (mode === 'ride' && gear === 'ski') { P.gear = 'ski'; P.sitSki = true; }
+        if (mode === 'rest') { A.tsp += ((ag.speaking ? 1 : 0) - A.tsp) * (1 - Math.exp(-dt * 4)); A.ttw += ((ag.at || 0) - A.ttw) * (1 - Math.exp(-dt * 2)); P.twist = A.ttw; P.arms[0] = -0.2 - A.tsp * (0.35 + 0.3 * Math.sin(ph * 2.4 + ag.id)); P.arms[1] = -0.2 - A.tsp * 0.25; P.pitch += 0.03 * Math.sin(ph * 0.8 + ag.id); } }
       break; }
     case 'fall': P.y = ag.y + 0.2; P.pitch = -1.35; P.arms[0] = P.arms[1] = -1.4; if (gear === 'ski') P.gear = 'ski'; break;
     case 'snowman': P.crouch = 0.5; P.pitch = 0.45; P.arms[0] = P.arms[1] = -0.9 + Math.sin(ph * 4) * 0.35; break;

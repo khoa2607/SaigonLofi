@@ -7,6 +7,7 @@ import { LAYOUT } from './sr-terrain.js';
 import { mulberry32, clamp, lerp, smooth, hash2, TAU, angDiff } from './sr-util.js';
 import { buildCrowd, plushMaterial, VARIANTS, VARIANT_KEYS } from './sr-chars.js';
 import { newAnim, poseFromAgent } from './sr-anim.js';
+import { buildLife, golden, lunch, lessonHours } from './sr-life.js';
 
 const col = h => new THREE.Color(h), ni = g => (g.index ? g.toNonIndexed() : g);
 function paint(g, c) { const q = ni(g); q.deleteAttribute('uv'); const a = new Float32Array(q.attributes.position.count * 3), cc = col(c); for (let i = 0; i < a.length; i += 3) { a[i] = cc.r; a[i + 1] = cc.g; a[i + 2] = cc.b; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; }
@@ -19,6 +20,9 @@ const ACT = {
   walk: ['Đang đi bộ', 'Walking'], toLift: ['Đang ra khu cáp treo', 'Heading to the lift'], queue: ['Đang xếp hàng', 'Waiting in the queue'], gondola: ['Đang đi cáp treo', 'Riding the gondola'], chair: ['Đang đi ghế nâng', 'Riding the chairlift'], ski: ['Đang trượt tuyết', 'Skiing'], board: ['Đang trượt ván tuyết', 'Snowboarding'], tube: ['Đang trượt phao', 'Tubing downhill'], carpet: ['Đang lên dốc bằng băng chuyền', 'Riding the carpet lift'],
   bike: ['Đang đạp xe xuống dốc', 'Mountain biking downhill'], hike: ['Đang đi bộ leo núi', 'Hiking'], cafe: ['Đang uống cà phê nóng', 'Having a hot drink'], shop: ['Đang mua sắm', 'Shopping'], photo: ['Đang chụp ảnh phong cảnh', 'Taking photos'], view: ['Đang ngắm cảnh', 'Enjoying the view'], picnic: ['Đang picnic', 'Having a picnic'], camp: ['Đang ngồi bên lửa trại', 'Sitting by the campfire'],
   skate: ['Đang trượt băng', 'Ice skating'], snowman: ['Đang đắp người tuyết', 'Building a snowman'], snowball: ['Đang ném bóng tuyết', 'Having a snowball fight'], work: ['Đang làm việc', 'On duty'], inside: ['Đang nghỉ ngơi trong nhà', 'Resting indoors'], fall: ['Vừa bị ngã!', 'Just fell over!'], plaza: ['Đang dạo quảng trường', 'Strolling the plaza'], market: ['Đang dạo chợ', 'Browsing the market'], church: ['Đang thăm nhà nguyện', 'Visiting the chapel'], lake: ['Đang dạo bên hồ', 'Walking by the lake'], controlled: ['Bạn đang điều khiển', 'You are in control'], pray: ['Đang cầu nguyện', 'Saying a prayer'] };
+Object.assign(LBL, { instructor: ['Huấn luyện viên trượt tuyết', 'Ski instructor'] });
+Object.assign(ACT, { chat: ['Đang trò chuyện với mọi người', 'Chatting with other guests'], rest: ['Đang ngồi nghỉ trên ghế dài', 'Resting on a bench'], stroll: ['Đang dạo quanh làng', 'Strolling through the village'], window: ['Đang ngắm cửa hàng', 'Window shopping'],
+  lesson: ['Đang học trượt tuyết', 'In a ski lesson'], teach: ['Đang dạy trượt tuyết', 'Teaching a ski lesson'], patrol: ['Đang tuần tra', 'On patrol'], wave: ['Đang vẫy tay chào khách', 'Waving to guests'], groupphoto: ['Đang tạo dáng chụp ảnh nhóm', 'Posing for a group photo'] });
 export const actText = (k) => { const e = ACT[k] || ACT.walk; return e[LANG.cur === 'en' ? 1 : 0]; };
 export const lblText = (k) => { const e = LBL[k] || LBL.tourist; return e[LANG.cur === 'en' ? 1 : 0]; };
 
@@ -86,6 +90,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     const pt = pickQueue({ x: Lf.B[0], z: Lf.B[1] }, s.topQ, { x: -s.back0.x, z: -s.back0.z }, QNEED_TOP, 0.8); s.topQ = pt.anchor; s.backDown = { x: -pt.dir.x, z: -pt.dir.z }; }
   const QC = pickQueue({ x: LI.carpet.A[0], z: LI.carpet.A[1] }, { x: LI.carpet.A[0] - LI.carpet.ux * 6, z: LI.carpet.A[1] - LI.carpet.uz * 6 }, { x: 0, z: 1 }), QBACK = QC.dir, QANCHOR = QC.anchor;
   const Q = {}; for (const id of Object.keys(lifts)) Q[id] = { bottom: [], top: [] }; NP.queues = Q;
+  const LF = buildLife(T, B, L, paths, stations); NP.life = LF;                    // resort life (M3.3): benches, look-outs, chat and photo spots, shop windows, the ski school
   // staff
   const post = (role, x, z, face, o = {}) => { const g = mk(role, { post: { x, z, face }, ...o }); g.label = role; g.c.jack = role === 'operator' ? 0xd2483a : role === 'barista' ? 0xf2f2f2 : role === 'patrol' ? 0xd2483a : 0x3a9a6a; g.c.hat = role === 'operator' ? 0xff7a1c : role === 'patrol' ? 0xf2f2f2 : 0x2a2a30; g.x = x; g.z = z; g.y = Hs(x, z); g.yaw = face; return g; };
   for (const [id, s] of Object.entries(stations)) post('operator', s.bottomQ.x + 5 * s.back.z * 0 + 1.5, s.bottomQ.z + 3, Math.atan2(-s.back.x, -s.back.z), { lift: id });
@@ -99,6 +104,11 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   for (let i = 0; i < nCasual; i++) mk('casual', {});
   for (let i = 0; i < nFam; i++) { const p = mk('parent', {}); const c = mk('child', { child: true, parent: p }); p.kid = c; }
   while (NP.agents.length < N) mk('casual', {});
+  // resort life (M3.3): ski instructors and friends are made from existing casual guests (no new agents, no random numbers drawn): the last three casual guests become
+  // ski instructors posted at the ski school; the first sixteen of the others pair up as friends (the second follows the first, as a child follows a parent).
+  { const cas = NP.agents.filter(a => a.role === 'casual'), sc = LF.spots.school;
+    cas.slice(-3).forEach((g, k) => { g.role = 'instructor'; g.label = 'instructor'; g.gear = 'ski'; g.noct = false; g.post = { x: sc.x + (k - 1) * 2.2, z: sc.z - 5, face: 0 }; g.x = g.post.x; g.z = g.post.z; g.y = Hs(g.x, g.z); g.yaw = 0; g.c.jack = 0xff7a1c; });
+    const rest = cas.slice(0, -3); for (let i = 0; i + 1 < Math.min(rest.length, 16); i += 2) { const a = rest[i], b = rest[i + 1]; b.role = 'friend'; b.parent = a; a.kid = b; } }
   // ------------------------------------------------------------------- helpers
   const ctx = () => getCtx();
   const hotelFor = ag => hotels[ag.id % hotels.length] || hotels[0];
@@ -118,6 +128,35 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   // ------------------------------------------------------------------- plan generation
   const circuitSegs = C => C.segs || T.pistes.routes[C.route].segs;
   function circuitAvail(c, name) { const C = CIRC[name]; if (circuitSegs(C).some(id => T.runs[id].closed)) return false; if (C.offseason && c.season === 'winter') return false; return c.season === 'winter' ? true : C.alt > c.snowLine + 6; }   // a route over a closed piste (no skiable ground) is never planned
+  // ---- M3.3 resort life: activities at real places (sr-life.js); a conversation, a group photo, a lesson or a look-out slot is reserved at planning time and released when the step ends
+  const bad0 = c => c.storm > 0.55 || c.rain > 0.5;
+  const pickW = (items, wts) => { let tot = 0; for (const w of wts) tot += w; if (!(tot > 0)) return null; let r = rnd() * tot; for (let i = 0; i < items.length; i++) { r -= wts[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; };
+  const distTo = (ag, s) => Math.hypot(ag.x - s.x, ag.z - s.z);
+  function planChat(ag, c, S) {
+    const bad = bad0(c), spots = LF.spots.chat.filter(s => !(bad && s.kinds !== 'cafe') && !(s.kinds === 'view' && (bad || c.night > 0.5)));
+    const open = s => LF.meets.some(m => m.kind === 'chat' && m.spot === s && m.slots.some(q => q.agent) && m.slots.some(q => !q.agent));
+    const s = pickW(spots, spots.map(q => (q.kinds === 'plaza' ? 3 : q.kinds === 'cafe' ? (lunch(c) ? 2.4 : 1.2) : 0.7) * (open(q) ? 3 : 1) / (1 + distTo(ag, q) / 60))); if (!s) return false;
+    const r = LF.joinChat(s, ag, rnd); if (!r) return false; const st = { t: 'meet', kind: 'chat', meet: r.meet, slot: r.slot, dur: rr(24, 75), act: 'chat', dst: s.name };
+    if (ag.kid && !ag.kid.meetObj) LF.joinChat(s, ag.kid, rnd);                       // a child or friend joins the same conversation
+    S.push(walkTo({ x: r.x, z: r.z }, { act: 'walk', dst: s.name }), st); return true; }
+  function planRest(ag, c, S) {
+    const kid = ag.kid && !ag.kid.hid ? ag.kid : null, r = LF.freeSeat(rnd, ag, null, kid) || (kid ? LF.freeSeat(rnd, ag) : null); if (!r) return false;
+    const b = r.bench, sd = b.seats[r.seat], fx = sd.x + Math.sin(sd.face) * 0.85, fz = sd.z + Math.cos(sd.face) * 0.85, nm = { fountain: 'Plaza fountain', tree: 'Plaza', rink: 'Ice rink', plaza: 'Plaza', viewpoint: 'Viewpoint', lake: 'Lake shore', mid: 'Mid Station' }[b.area] || 'Bench';
+    S.push(walkTo({ x: fx, z: fz }, { act: 'walk', dst: nm }), { t: 'rest', bench: b, seat: r.seat, fx, fz, dur: rr(35, 120), act: 'rest', dst: nm }); return true; }
+  function planView(ag, c, S) {
+    if (bad0(c)) return false; const vs = LF.spots.vistas.filter(v => v.name !== 'Summit Terrace');
+    const v = pickW(vs, vs.map(q => (q.kind === 'lake' && c.season === 'winter' ? 0.4 : 1) / (1 + distTo(ag, q) / 90))); if (!v) return false; const r = LF.joinView(v, ag); if (!r) return false;
+    S.push(walkTo({ x: r.x, z: r.z }, { act: 'walk', dst: v.name }), { t: 'meet', kind: 'view', meet: r.meet, slot: r.slot, pose: rnd() < 0.3 ? 'photo' : 'look', dur: rr(16, 44), act: 'view', dst: v.name }); return true; }
+  function planPhoto(ag, c, S) {
+    if (bad0(c) || c.night > 0.5) return false; const ps = LF.spots.photo.filter(q => q.name !== 'Summit Terrace');
+    const openP = q => LF.meets.some(m => m.kind === 'photo' && m.spot === q && m.slots[0].agent && (!m.slots[1].agent || !m.slots[2].agent));
+    const p = pickW(ps, ps.map(q => (openP(q) ? 3 : 1) / (1 + distTo(ag, q.cam) / 70))); if (!p) return false; const r = LF.joinPhoto(p, ag); if (!r) return false;
+    S.push(walkTo({ x: r.x, z: r.z }, { act: 'walk', dst: p.name }), { t: 'meet', kind: 'photo', role: r.role, meet: r.meet, slot: r.slot, dur: rr(26, 58), act: r.role === 'camera' ? 'photo' : 'groupphoto', dst: p.name }); return true; }
+  function planStroll(ag, c, S) {
+    const ws = LF.spots.windows; if (!ws.length) return false; const n = 2 + ((rnd() * 3) | 0), used = new Set(); let cx = ag.x, cz = ag.z;
+    for (let k = 0; k < n; k++) { let best = null, bs = 1e9; for (const w of ws) { if (used.has(w)) continue; const d = Math.hypot(w.x - cx, w.z - cz) + rnd() * 25; if (d < bs) { bs = d; best = w; } } if (!best) break; used.add(best);
+      S.push(walkTo({ x: best.x, z: best.z }, { act: 'stroll', dst: 'Village stroll' }), { t: 'idle', dur: rr(5, 14), pose: 'look', act: 'window', dst: best.name, face: best.face }); cx = best.x; cz = best.z; }
+    S.push(walkTo(plazaPt(), { act: 'plaza', dst: 'Plaza' })); return true; }
   function planSport(ag, c) {
     const S = [], hr = c.hour, night = c.night > 0.5;
     const winter = c.season === 'winter', gearSki = ag.pref < 0.5;
@@ -130,10 +169,12 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (kind === 'tube' && c.season === 'winter') kind = 'snow';
     if (kind === 'snow' && !snowOK.length) kind = 'hike';
     if (kind === 'snow') {
-      ag.gear = gearSki ? 'ski' : 'board'; ag.label = gearSki ? 'skier' : 'board'; const names = snowOK; let w = names.map(n => { const C = CIRC[n]; const f = C.pick === 'beg' ? (1 - ag.skill) * 1.4 : C.pick === 'park' ? (ag.pref > 0.25 && ag.pref < 0.4 || !gearSki ? 1.2 : 0.3) : C.pick === 'adv' ? ag.skill * 1.2 : 0.7; return 0.1 + f; }); let r = rnd() * w.reduce((a, b) => a + b, 0), pick = names[0]; for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { pick = names[i]; break; } }
+      ag.gear = gearSki ? 'ski' : 'board'; ag.label = gearSki ? 'skier' : 'board'; const names = snowOK;
+      if (gearSki && ag.skill < 0.4 && lessonHours(c) && rnd() < 0.55) { const r = LF.joinLesson(ag); if (r) S.push(walkTo({ x: r.x, z: r.z }, { act: 'walk', dst: 'Ski school' }), { t: 'meet', kind: 'lesson', role: 'student', meet: r.meet, slot: r.slot, dur: rr(70, 140), act: 'lesson', dst: 'Ski school' }); } let w = names.map(n => { const C = CIRC[n]; const f = C.pick === 'beg' ? (1 - ag.skill) * 1.4 : C.pick === 'park' ? (ag.pref > 0.25 && ag.pref < 0.4 || !gearSki ? 1.2 : 0.3) : C.pick === 'adv' ? ag.skill * 1.2 : 0.7; return 0.1 + f; }); let r = rnd() * w.reduce((a, b) => a + b, 0), pick = names[0]; for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { pick = names[i]; break; } }
       const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const route = circuitSegs(C), runsNow = route; for (let rep = 0; rep < 2; rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: gearSki ? 'ski' : 'board', dst: T.runs[rid].name }); } if (C.lifts.length > 1) break; }
       if (C.after) S.push({ t: 'ride', lift: C.after, dir: 'down', act: 'chair', dst: lifts[C.after].name });
       if (rnd() < 0.22) { const cf = cafes[(rnd() * 2) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(50, 120), act: 'cafe', dst: cf.name }); }
+      else if (rnd() < 0.3) S.push({ t: 'life', what: rnd() < 0.5 ? 'rest' : 'chat', act: 'walk', dst: '' });          // after skiing: a rest on a bench or a chat, planned when the skier gets there
     } else if (kind === 'night') { ag.gear = 'none'; ag.label = 'tourist'; S.push(...planCasualNight(ag, c)); }
     else if (kind === 'tube') { ag.gear = 'tube'; ag.label = 'tuber'; for (let rep = 0; rep < 3; rep++) S.push({ t: 'carpet', act: 'carpet', dst: 'Tubing Lane' }, { t: 'tube', run: 'tube', act: 'tube', dst: 'Tubing Lane' }); }
     else if (kind === 'bike') { ag.gear = 'bike'; ag.label = 'biker'; S.push({ t: 'ride', lift: 'gA', act: 'gondola', dst: lifts.gA.name }, walkTo({ x: L.gondola.mid[0] + 2, z: L.gondola.mid[1] + 14 }, { act: 'walk', dst: 'Mid Station' }), { t: 'bike', path: 'bike', act: 'bike', dst: 'Base Village' }); if (rnd() < 0.4) S.push({ t: 'bike', path: 'bike2', act: 'bike', dst: 'Forest loop', rev: false }); S.push(walkTo({ x: L.gondola.bottom[0] + 6, z: L.gondola.bottom[1] + 12 }, { act: 'toLift', dst: 'Gondola Base' })); }
@@ -145,13 +186,14 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   function planCasual(ag, c, fam) {
     const S = [], bad = c.storm > 0.55 || c.rain > 0.5; ag.gear = 'none'; ag.label = fam ? 'parent' : 'tourist'; const night = c.night > 0.5;
     if (night) return planCasualNight(ag, c);
-    const w = { plaza: 2.4, shop: 1.6, cafe: 2.0, gondola: bad ? 0 : 2.6, view: bad ? 0 : 1.4, lake: bad || c.season === 'winter' ? 0 : 1.2, church: 0.5, skate: c.season === 'winter' ? 1.5 : 0, snow: (c.season === 'winter' || c.season === 'spring') && !bad ? 1.5 : 0, picnic: bad || c.season === 'winter' || c.season === 'fall' ? 0 : 1.2, camp: c.season === 'summer' || c.season === 'fall' ? 0.6 : 0, tube: (c.season === 'winter' || c.season === 'spring') && !bad ? (fam ? 2.2 : 0.9) : 0 };
+    const gold = golden(c), lun = lunch(c) ? 1.8 : 1, w = { chat: bad ? 0.8 : 2.8, rest: bad ? 0.2 : 1.8, stroll: bad ? 0.6 : 2.6, photo: bad ? 0 : 0.7 + (gold ? 3 : 0) + (ag.look === PHOTOG ? 2.5 : 0), plaza: 1.2, shop: 1.4, cafe: 2.0 * lun, gondola: bad ? 0 : 2.2, view: bad ? 0 : 1.0 + (gold ? 1.5 : 0), lake: bad || c.season === 'winter' ? 0 : 1.2, church: 0.5, skate: c.season === 'winter' ? 1.5 : 0, snow: (c.season === 'winter' || c.season === 'spring') && !bad ? 1.5 : 0, picnic: bad || c.season === 'winter' || c.season === 'fall' ? 0 : 1.2, camp: c.season === 'summer' || c.season === 'fall' ? 0.6 : 0, tube: (c.season === 'winter' || c.season === 'spring') && !bad ? (fam ? 2.2 : 0.9) : 0 };
     let tot = 0; for (const k in w) tot += w[k]; let r = rnd() * tot, kind = 'plaza'; for (const k in w) { r -= w[k]; if (r <= 0) { kind = k; break; } }
-    if (kind === 'plaza') { const p = plazaPt(); S.push(walkTo(p, { act: c.season === 'winter' ? 'market' : 'plaza', dst: c.season === 'winter' ? 'Christmas market' : 'Plaza' }), { t: 'idle', dur: rr(8, 22), pose: 'look', act: c.season === 'winter' || c.season === 'fall' ? 'market' : 'plaza' }); const q = plazaPt(); S.push(walkTo(q, { act: 'plaza', dst: 'Plaza' })); }
+    if (kind === 'chat' && !planChat(ag, c, S)) kind = 'plaza'; else if (kind === 'rest' && !planRest(ag, c, S)) kind = 'plaza'; else if (kind === 'stroll' && !planStroll(ag, c, S)) kind = 'plaza'; else if (kind === 'photo' && !planPhoto(ag, c, S)) kind = 'view'; if (kind === 'view' && !planView(ag, c, S)) kind = 'plaza';
+    if (kind === 'chat' || kind === 'rest' || kind === 'stroll' || kind === 'photo' || kind === 'view') { }
+    else if (kind === 'plaza') { const p = plazaPt(); S.push(walkTo(p, { act: c.season === 'winter' ? 'market' : 'plaza', dst: c.season === 'winter' ? 'Christmas market' : 'Plaza' }), { t: 'idle', dur: rr(8, 22), pose: 'look', act: c.season === 'winter' || c.season === 'fall' ? 'market' : 'plaza' }); const q = plazaPt(); S.push(walkTo(q, { act: 'plaza', dst: 'Plaza' })); }
     else if (kind === 'shop') { const s = shops[(rnd() * shops.length) | 0]; S.push(walkTo(s.door, { act: 'walk', dst: s.name }), { t: 'enter', bld: s, dur: rr(20, 55), act: 'shop', dst: s.name }); }
     else if (kind === 'cafe') { const cf = cafes[(rnd() * (bad ? 2 : 3)) % cafes.length | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(60, 150), act: 'cafe', dst: cf.name }); }
     else if (kind === 'gondola') { S.push({ t: 'ride', lift: 'gA', act: 'gondola', dst: lifts.gA.name }, walkTo({ x: L.gondola.mid[0] - 6, z: L.gondola.mid[1] + 16 }, { act: 'view', dst: 'Mid Station' }), { t: 'idle', dur: rr(8, 16), pose: 'photo', act: 'photo' }); if (rnd() < 0.7) { S.push({ t: 'ride', lift: 'gB', act: 'gondola', dst: lifts.gB.name }, walkTo({ x: L.gondola.top[0] + 6, z: L.gondola.top[1] - 8 }, { act: 'view', dst: 'Summit Terrace' }), { t: 'idle', dur: rr(14, 30), pose: 'photo', act: 'photo', dst: 'Summit Terrace' }); if (rnd() < 0.5) { const sr = B.extras.summit; S.push(walkTo(sr.door, { act: 'walk', dst: sr.name }), { t: 'cafe', cafe: sr, dur: rr(70, 140), act: 'cafe', dst: sr.name }); } S.push({ t: 'ride', lift: 'gB', dir: 'down', act: 'gondola', dst: lifts.gB.name }); } S.push({ t: 'ride', lift: 'gA', dir: 'down', act: 'gondola', dst: lifts.gA.name }); }
-    else if (kind === 'view') { const vp = L.viewpoints[1 + ((rnd() * 2) | 0) % 2]; S.push(walkTo({ x: vp.x + rr(-2, 2), z: vp.z + rr(-2, 2) }, { act: 'walk', dst: vp.name }), { t: 'idle', dur: rr(16, 40), pose: 'photo', act: 'photo', dst: vp.name }); }
     else if (kind === 'lake') { const q = paths.lakeTrail.at(paths.lakeTrail.len * rr(0.5, 1)); S.push(walkTo({ x: q.x, z: q.z }, { act: 'lake', dst: 'Lake shore' }), { t: 'idle', dur: rr(14, 30), pose: 'look', act: 'view', dst: 'Lake' }); }
     else if (kind === 'church') { S.push(walkTo(chapel.door, { act: 'walk', dst: chapel.name }), { t: 'enter', bld: chapel, dur: rr(20, 50), act: 'church', dst: chapel.name }); }
     else if (kind === 'skate') { S.push(walkTo({ x: L.rink.x + rr(-6, 6), z: L.rink.z + rr(-6, 6) }, { act: 'walk', dst: 'Ice rink' }), { t: 'skate', dur: rr(50, 110), act: 'skate', dst: 'Ice rink' }); }
@@ -161,12 +203,26 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     else if (kind === 'tube') { ag.gear = 'tube'; ag.label = fam ? 'parent' : 'tuber'; for (let rep = 0; rep < 2; rep++) S.push({ t: 'carpet', act: 'carpet', dst: 'Tubing Lane' }, { t: 'tube', run: 'tube', act: 'tube', dst: 'Tubing Lane' }); }
     return S;
   }
-  function planStaff(ag, c) { const open = c.hour > 7.4 && c.hour < 19.2 || (c.season === 'winter' && c.hour < 21 && ag.cafe); if (ag.noct ? c.hour > 7.4 && c.hour < 22 : open && ag.role !== 'patrol' || (ag.role === 'patrol' && c.hour > 7.4 && c.hour < 17.4)) return [{ t: 'work', dur: rr(30, 70), act: 'work', dst: '' }]; return [{ t: 'hold', dur: 8, act: 'inside' }]; }
+  function planStaff(ag, c) {
+    const open = c.hour > 7.4 && c.hour < 19.2 || (c.season === 'winter' && c.hour < 21 && ag.cafe), day = c.hour > 7.4 && c.hour < 17.4;
+    if (ag.role === 'instructor') {                                               // the ski school: one instructor teaches the group, the others watch and help
+      if (!lessonHours(c)) return [{ t: 'hold', dur: 8, act: 'inside' }];
+      const h = LF.lessonHost(ag), sc = LF.spots.school; if (h) return [walkTo({ x: h.x, z: h.z }, { act: 'walk', dst: 'Ski school' }), { t: 'meet', kind: 'lesson', role: 'instructor', dur: rr(70, 130), act: 'teach', dst: 'Ski school' }];
+      return [walkTo({ x: sc.x + (ag.id % 3 - 1) * 3, z: sc.z - 5 }, { act: 'walk', dst: 'Ski school' }), { t: 'idle', dur: rr(20, 40), pose: 'look', act: 'teach', dst: 'Ski school', face: sc.face + Math.PI + rr(-0.5, 0.5) }]; }
+    if (ag.role === 'patrol') {                                                  // rounds on foot: look-out stops along a loop (summit terrace, or the village and lift base), then back to the post
+      if (!day) return [{ t: 'hold', dur: 8, act: 'inside' }];
+      const R = LF.spots.patrol[ag.post && ag.post.z < 0 ? 'summit' : 'base'], S = []; ag.round = ag.round || 0;
+      for (let k = 0; k < 3 && R.length; k++) { const p = R[ag.round++ % R.length]; S.push(walkTo({ x: p.x, z: p.z }, { act: 'patrol', dst: 'Patrol round' }), { t: 'idle', dur: rr(6, 15), pose: 'look', act: 'patrol', dst: 'Patrol round' }); }
+      S.push(walkTo({ x: ag.post.x, z: ag.post.z }, { act: 'walk', dst: 'Post' }), { t: 'work', dur: rr(20, 40), act: 'work', dst: '' }); return S; }
+    if (ag.noct ? c.hour > 7.4 && c.hour < 22 : open) {
+      if (ag.role === 'operator') return [{ t: 'work', dur: rr(18, 40), act: 'work', dst: '' }, { t: 'idle', dur: rr(3.5, 6), pose: 'wave', act: 'wave', dst: '', face: ag.post.face + Math.PI + rr(-0.4, 0.4) }];
+      return [{ t: 'work', dur: rr(30, 70), act: 'work', dst: '' }]; }
+    return [{ t: 'hold', dur: 8, act: 'inside' }]; }
   function planHome(ag, c) { const h = hotelFor(ag); return [walkTo(h.door, { act: 'walk', dst: h.name }), { t: 'enter', bld: h, dur: 30 + rnd() * 20, hold: true, act: 'inside', dst: h.name }]; }
   function plan(ag) {
     const c = ctx(); let S;
-    if (ag.role === 'operator' || ag.role === 'barista' || ag.role === 'shop' || ag.role === 'patrol') S = planStaff(ag, c);
-    else if (ag.role === 'child') S = [];                                         // follows its parent
+    if (ag.role === 'operator' || ag.role === 'barista' || ag.role === 'shop' || ag.role === 'patrol' || ag.role === 'instructor') S = planStaff(ag, c);
+    else if (ag.role === 'child' || ag.role === 'friend') S = [];                                         // follows its parent
     else { const pop = c.pop; if (ag.th >= pop) S = ag.mode === 'inside' ? [{ t: 'hold', dur: 6, act: 'inside' }] : planHome(ag, c); else if (ag.mode === 'inside' && ag.holdHome) S = [{ t: 'out', bld: hotelFor(ag) }]; else S = ag.role === 'sporty' ? planSport(ag, c) : planCasual(ag, c, ag.role === 'parent'); }
     ag.steps = S;
   }
@@ -179,6 +235,9 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       case 'walk': ag.pose = 'walk'; walkRoute(ag, st.to); break;
       case 'idle': ag.mode = 'idle'; ag.pose = st.pose || 'stand'; ag.t = st.dur; if (st.face !== undefined) ag.faceTo = st.face; else ag.faceTo = ag.yaw + rr(-0.8, 0.8); break;
       case 'work': ag.mode = 'idle'; ag.pose = 'work'; ag.t = st.dur; ag.faceTo = ag.post ? ag.post.face : ag.yaw; break;
+      case 'meet': { ag.mode = 'meet'; ag.t = st.dur; ag.pose = st.kind === 'photo' ? (st.role === 'camera' ? 'photo' : 'pose') : st.kind === 'lesson' ? (st.role === 'instructor' ? 'demo' : 'lesson') : st.kind === 'view' ? st.pose : 'talk'; ag.onSkis = st.kind === 'lesson'; ag.speaking = false; ag.at = 0; if (ag.meetObj) LF.arrive(ag); break; }
+      case 'life': { const S2 = []; if (st.what === 'rest') planRest(ag, ctx(), S2); else planChat(ag, ctx(), S2); ag.steps.unshift(...S2); ag.mode = 'idle'; ag.pose = 'stand'; ag.t = 0.01; ag.faceTo = undefined; break; }
+      case 'rest': ag.mode = 'rest'; ag.t = st.dur; ag.blend = 0; ag.pose = 'stand'; ag.at = 0; ag.speaking = false; break;
       case 'hold': ag.mode = 'inside'; ag.t = st.dur; ag.hid = true; ag.pose = 'stand'; ag.actKey = 'inside'; break;
       case 'enter': ag.mode = 'inside'; ag.t = st.dur; ag.hid = true; ag.inBld = st.bld; ag.holdHome = !!st.hold; break;
       case 'out': ag.hid = false; ag.x = st.bld.door.x; ag.z = st.bld.door.z; place(ag); ag.holdHome = false; ag.mode = 'idle'; ag.t = 0.1; ag.pose = 'stand'; break;
@@ -263,12 +322,14 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   function updateAgent(ag, dt, c) {
     ag.fidget = (ag.phase * 0.3 | 0) % 5 === 0;
     if (ag.ctrl) return;
-    if (ag.role === 'child' && ag.parent) { updateKid(ag, dt, c); return; }
+    if ((ag.role === 'child' || ag.role === 'friend') && ag.parent) { updateKid(ag, dt, c); return; }
     switch (ag.mode) {
       case 'walk': updateWalk(ag, dt, c); break;
       case 'idle': ag.t -= dt; ag.spd = 0; if (ag.faceTo !== undefined) ag.yaw += angDiff(ag.yaw, ag.faceTo) * (1 - Math.exp(-dt * 3)); ag.phase += dt; if (ag.t <= 0) finish(ag); break;
       case 'inside': ag.t -= dt; if (ag.t <= 0) { if (ag.holdHome && ag.th >= c.pop) { ag.t = 8; break; } if (ag.step && ag.step.t === 'enter' && ag.inBld) { ag.x = ag.inBld.door.x; ag.z = ag.inBld.door.z; place(ag); } ag.hid = false; finish(ag); } break;
       case 'sit': ag.t -= dt; ag.phase += dt; ag.yaw = ag.seatB.seats[ag.seat].face; if (ag.t <= 0) { ag.seatB.used[ag.seat] = null; ag.x = ag.seatB.door.x; ag.z = ag.seatB.door.z; place(ag); finish(ag); } break;
+      case 'meet': updateMeet(ag, dt); break;
+      case 'rest': updateRest(ag, dt); break;
       case 'queue': updateQueue(ag, dt); break;
       case 'ride': { const r = ag.ride; if (!r) { ag.mode = 'idle'; break; } seatPos(r.lift, r.c, ag, sp); ag.x = sp.x; ag.z = sp.z; ag.y = sp.y - 0.35; ag.yaw = Math.atan2(r.c.hx, r.c.hz); ag.spd = 0; ag.phase += dt; break; }
       case 'ski': updateRun(ag, dt, c, false); break;
@@ -280,26 +341,52 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       default: break;
     }
   }
+  // ---- M3.3: standing together (a conversation, a group photo, a look-out, a ski lesson) and resting on a bench
+  function updateMeet(ag, dt) {
+    const m = ag.meetObj; if (!m) { ag.onSkis = false; finish(ag); return; }
+    const sl = m.slots[ag.slot], st = ag.step, kx = 1 - Math.exp(-dt * 4); ag.t -= dt; ag.phase += dt; ag.spd = 0; ag.x += (sl.x - ag.x) * kx; ag.z += (sl.z - ag.z) * kx; place(ag);
+    ag.yaw += angDiff(ag.yaw, sl.yaw) * (1 - Math.exp(-dt * 3));
+    const sp = m.spAgent; ag.speaking = m.kind === 'chat' && sp === ag; ag.at = m.kind === 'chat' && sp && sp !== ag ? clamp(LF.angTo(ag, sp), -0.85, 0.85) : 0;
+    if (m.kind === 'lesson') { const ins = m.slots[0].agent; ag.speaking = ag.slot === 0; ag.at = ag.slot !== 0 && ins ? clamp(LF.angTo(ag, ins), -0.85, 0.85) : 0; }
+    if (m.kind === 'photo' && st.role === 'subject' && !m.slots[0].agent) ag.t = Math.min(ag.t, 0);        // the photographer has gone: the group disperses
+    if (ag.t <= 0) { LF.leave(ag); finish(ag); }
+  }
+  function updateRest(ag, dt) {
+    const st = ag.step, bn = ag.bench; if (!bn) { finish(ag); return; } const b = bn.b, sd = b.seats[bn.i]; ag.t -= dt; ag.phase += dt; ag.spd = 0;
+    ag.blend = Math.min(1, ag.blend + dt * 2.2); const kk = ag.t < 0.5 ? Math.max(0, ag.t / 0.5) : ag.blend, e = kk * kk * (3 - 2 * kk), gy = Hs(st.fx, st.fz);
+    ag.x = st.fx + (sd.x - st.fx) * e; ag.z = st.fz + (sd.z - st.fz) * e; ag.y = gy + (sd.y - 0.15 - gy) * e; ag.yaw += angDiff(ag.yaw, sd.face) * (1 - Math.exp(-dt * 6)); ag.pose = e > 0.5 ? 'sit' : 'stand';
+    const nb = LF.neighbour(ag, NP.byId); if (nb && nb.mode === 'rest' && e > 0.9) { ag.at = clamp(LF.angTo(ag, nb), -0.8, 0.8); ag.speaking = ((Math.floor(LF.t / 5) + bn.i) & 1) === 0; } else { ag.at = 0; ag.speaking = false; }
+    if (ag.t <= 0) { ag.x = st.fx; ag.z = st.fz; place(ag); LF.releaseSeat(ag); ag.at = 0; ag.speaking = false; finish(ag); }
+  }
   function updateKid(k, dt, c) {
-    const p = k.parent; k.actKey = p.actKey; k.dst = p.dst; if (p.ride) { if (!k.ride) { k.hid = p.hid; k.pose = p.pose; k.mode = 'follow'; k.x = p.x; k.z = p.z; k.y = p.y; } return; } if (k.ride) return;
-    k.hid = p.hid || p.mode === 'inside'; k.gear = p.gear === 'tube' ? 'tube' : 'none'; k.label = 'child';
+    const p = k.parent; k.actKey = p.actKey; k.dst = p.dst;
+    if (k.role === 'friend') k.gear = 'none';
+    // beside the leader on a bench: take the reserved seat next to it
+    if (p.mode === 'rest' && k.bench && !p.hid) { const bn = k.bench, sd = bn.b.seats[bn.i], pe = p.pose === 'sit' ? 1 : 0; k.hid = false; k.mode = 'rest'; k.label = k.role === 'friend' ? 'tourist' : 'child'; k.x += (sd.x - k.x) * Math.min(1, dt * 5); k.z += (sd.z - k.z) * Math.min(1, dt * 5); k.y = Hs(sd.x, sd.z) + (sd.y - 0.15 - Hs(sd.x, sd.z)) * pe; k.yaw += angDiff(k.yaw, sd.face) * (1 - Math.exp(-dt * 5)); k.pose = pe ? 'sit' : 'stand'; k.phase += dt; k.spd = 0; k.at = p.at ? -p.at : 0; k.speaking = !p.speaking && p.at !== 0; return; }
+    if (k.bench && p.mode !== 'rest') { LF.releaseSeat(k); k.mode = 'follow'; }
+    // in the same conversation as the leader: stand in its own place of the circle
+    if (k.meetObj && p.mode === 'meet') { const m = k.meetObj, sl = m.slots[k.slot]; if (!sl.at) { LF.arrive(k); } k.hid = false; k.mode = 'meet'; k.x += (sl.x - k.x) * (1 - Math.exp(-dt * 4)); k.z += (sl.z - k.z) * (1 - Math.exp(-dt * 4)); place(k); k.yaw += angDiff(k.yaw, sl.yaw) * (1 - Math.exp(-dt * 3)); k.pose = 'talk'; k.phase += dt; k.spd = 0; const sp = m.spAgent; k.speaking = sp === k; k.at = sp && sp !== k ? clamp(LF.angTo(k, sp), -0.85, 0.85) : 0; k.metHere = true; return; }
+    if (k.meetObj && k.metHere && p.mode !== 'meet') { LF.leave(k); k.metHere = false; k.mode = 'follow'; k.at = 0; k.speaking = false; }
+    if (k.mode === 'meet' && !k.meetObj) k.mode = 'follow';
+    if (p.ride) { if (!k.ride) { k.hid = p.hid; k.pose = p.pose; k.mode = 'follow'; k.x = p.x; k.z = p.z; k.y = p.y; } return; } if (k.ride) return;
+    k.hid = p.hid || p.mode === 'inside'; k.gear = p.gear === 'tube' ? 'tube' : 'none'; k.label = k.role === 'friend' ? 'tourist' : 'child';
     if (k.mode === 'sit' || p.mode === 'sit') { /* sits beside the parent */ }
-    const bx = -Math.sin(p.yaw) * 1.1 + Math.cos(p.yaw) * 0.9, bz = -Math.cos(p.yaw) * 1.1 - Math.sin(p.yaw) * 0.9; const tx = p.x + bx, tz = p.z + bz, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
+    const fb = k.role === 'friend' ? 0.25 : 1.1, fs = k.role === 'friend' ? 1.05 : 0.9, bx = -Math.sin(p.yaw) * fb + Math.cos(p.yaw) * fs, bz = -Math.cos(p.yaw) * fb - Math.sin(p.yaw) * fs; const tx = p.x + bx, tz = p.z + bz, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
     if (p.mode === 'ski' || p.mode === 'tube' || p.mode === 'bike' || p.mode === 'skate' || p.mode === 'carpet') { k.x = tx; k.z = tz; place(k); k.yaw = p.yaw; k.pose = p.pose; k.spd = p.spd; k.phase = p.phase; k.roll = p.roll; return; }
     if (d > 8) { k.x = tx; k.z = tz; } else if (d > 0.4) { const mv = Math.min(d, Math.max(1.3, p.spd * 1.15) * dt); k.x += dx / d * mv; k.z += dz / d * mv; } place(k);
     k.pose = d > 0.5 || p.pose === 'walk' ? 'walk' : (p.pose === 'sit' ? 'sit' : p.pose === 'snowball' ? 'snowball' : 'stand'); k.spd = d > 0.5 ? 1.3 : 0; k.phase += dt * 3.2; if (d > 0.3) heading(k, dx, dz, dt, 8); else k.yaw += angDiff(k.yaw, p.yaw) * (1 - Math.exp(-dt * 4));
     if (p.mode === 'inside') k.hid = true;
   }
   // ------------------------------------------------------------------- initial placement (warm start)
-  NP.init = () => { const c = ctx(); for (const ag of NP.agents) { if (ag.role === 'child') continue; if (ag.post) { ag.hid = false; ag.mode = 'idle'; ag.x = ag.post.x; ag.z = ag.post.z; place(ag); ag.t = 1; plan(ag); const s = ag.steps.shift(); if (s) begin(ag, s); continue; }
+  NP.init = () => { const c = ctx(); for (const ag of NP.agents) { if (ag.role === 'child' || ag.role === 'friend') continue; if (ag.post) { ag.hid = false; ag.mode = 'idle'; ag.x = ag.post.x; ag.z = ag.post.z; place(ag); ag.t = 1; plan(ag); const s = ag.steps.shift(); if (s) begin(ag, s); continue; }
       // spread visitors around the resort at random points of the walking network, then give them a plan
       const nd = nav.nodes[(rnd() * nav.nodes.length) | 0]; ag.x = nd[0] + rr(-2, 2); ag.z = nd[1] + rr(-2, 2); place(ag); ag.hid = false; ag.mode = 'idle'; ag.t = rnd() * 6; plan(ag); const s = ag.steps.shift(); if (s) begin(ag, s); }
-    for (const k of NP.agents) if (k.role === 'child') { k.x = k.parent.x; k.z = k.parent.z; place(k); k.hid = false; k.mode = 'follow'; } for (const p of NP.agents) if (p.kid) { } };
+    for (const k of NP.agents) if (k.role === 'child' || k.role === 'friend') { k.x = k.parent.x; k.z = k.parent.z; place(k); k.hid = false; k.mode = 'follow'; } for (const p of NP.agents) if (p.kid) { } };
   for (const ag of NP.agents) if (ag.role === 'parent') ag.kid = ag.kid;
   // ------------------------------------------------------------------- identity: one plush design per agent for life (from its id, so no simulation
   // random number is drawn). Ski patrol wear the Red Mountain Rescue design; everyone else any of the other nine.
-  const RESCUE = VARIANT_KEYS.indexOf('rescue'), VISITOR = VARIANT_KEYS.map((k, i) => i).filter(i => i !== RESCUE);
-  for (const ag of NP.agents) { ag.look = ag.role === 'patrol' ? RESCUE : VISITOR[(hash2(ag.id, 7, 1301) * VISITOR.length) | 0]; ag.anim = newAnim(); }
+  const RESCUE = VARIANT_KEYS.indexOf('rescue'), INSTR = VARIANT_KEYS.indexOf('instructor'), PHOTOG = VARIANT_KEYS.indexOf('photographer'), VISITOR = VARIANT_KEYS.map((k, i) => i).filter(i => i !== RESCUE);
+  for (const ag of NP.agents) { ag.look = ag.role === 'patrol' ? RESCUE : ag.role === 'instructor' ? INSTR : VISITOR[(hash2(ag.id, 7, 1301) * VISITOR.length) | 0]; ag.anim = newAnim(); }
   NP.lookName = ag => VARIANT_KEYS[ag.look];
   // ------------------------------------------------------------------- render
   // LOD: the closest visible characters (up to NEAR_CAP) within NEAR_IN m are drawn at full detail; one already near stays near until NEAR_OUT m.
@@ -330,7 +417,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     CROWD.near.end(); CROWD.far.end(); M.tube.count = nt; M.bike.count = nb;
     for (const k of Object.keys(M)) { M[k].instanceMatrix.needsUpdate = true; M[k].instanceColor.needsUpdate = true; }
   };
-  NP.update = (dt, c) => { for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
+  NP.update = (dt, c) => { LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); };
   // ------------------------------------------------------------------- pick / highlight
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.95, depthTest: false })); ring.renderOrder = 20; ring.visible = false; scene.add(ring);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffe08a, depthTest: false })); arrow.renderOrder = 21; arrow.visible = false; scene.add(arrow);
@@ -338,7 +425,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   NP.mark = (hover, sel, time) => { const a = sel || hover; if (!a || a.hid) { ring.visible = arrow.visible = false; return; } ring.visible = arrow.visible = true; ring.position.set(a.x, a.y + 0.08, a.z); ring.scale.setScalar((a.child ? 0.8 : 1) * (1 + 0.06 * Math.sin(time * 6))); ring.material.color.set(sel === a ? 0x9be3ff : 0xffe08a); arrow.material.color.copy(ring.material.color); arrow.position.set(a.x, a.y + 2.5 * a.scale + Math.sin(time * 5) * 0.12, a.z); };
   NP.stats = () => { const s = { total: NP.agents.length, active: 0, hidden: 0, byMode: {} }; for (const a of NP.agents) { if (a.hid) s.hidden++; else s.active++; s.byMode[a.mode] = (s.byMode[a.mode] || 0) + 1; } return s; };
   NP.releaseFromLift = (ag) => { if (ag.ride) { const i = ag.ride.c.occ.indexOf(ag); if (i >= 0) ag.ride.c.occ.splice(i, 1); ag.ride = null; } for (const id of Object.keys(Q)) for (const k of ['bottom', 'top']) { const i = Q[id][k].indexOf(ag); if (i >= 0) Q[id][k].splice(i, 1); } if (NP.carpetQ) { const i = NP.carpetQ.indexOf(ag); if (i >= 0) NP.carpetQ.splice(i, 1); } };
-  NP.replanFrom = (ag) => { NP.releaseFromLift(ag); ag.ctrl = false; ag.hid = false; ag.steps = []; ag.gearBad = false; ag.mode = 'idle'; ag.t = 0.2; ag.step = null; ag.roll = 0; ag.pose = 'stand'; ag.spin = 0; finish(ag); };
-  NP.helpers = { plan, begin, finish, stations, labelStep, snowAt, CIRC, RUN_SPEED };
+  NP.replanFrom = (ag) => { NP.releaseFromLift(ag); LF.leave(ag); LF.releaseSeat(ag); if (ag.kid) { LF.leave(ag.kid); LF.releaseSeat(ag.kid); } ag.ctrl = false; ag.hid = false; ag.steps = []; ag.gearBad = false; ag.mode = 'idle'; ag.t = 0.2; ag.step = null; ag.roll = 0; ag.pose = 'stand'; ag.spin = 0; finish(ag); };
+  NP.helpers = { plan, begin, finish, stations, labelStep, snowAt, CIRC, RUN_SPEED, LF };
   return NP;
 }

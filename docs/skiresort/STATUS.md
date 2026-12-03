@@ -23,6 +23,48 @@ Tests: `node tests/skiresort-browser.mjs [--shots=DIR]` (Node 22 + Chrome/Chromi
 **UI / audio** — the shared Lofi Worlds look (VI/EN), season/time/weather/sound/zoom/hide/fullscreen/back controls, mobile layout with touch orbit/pinch and an on-screen pad for skiing/walking. Alpine ambience on the shared radio (wind, pines, snow wind, water, rain, lift hum/clanks, skis, café chatter, crowd, campfire, birds, owl, crickets, chapel bell, firework bangs). No second music player.
 
 
+## Milestone 3.3 — NPC activities and resort life (implemented and tested; awaiting review)
+**Status: implemented, all new tests pass; M3.4 to M3.6 not started.** Goal: make the resort feel lived-in, not just add animations. Reuses the existing simulation and animation architecture (plans of steps, `sr-anim.js` poses, the plush rig); the skiing, the queues and the seasonal designs are untouched (skiing re-verified, see Tests).
+
+**What people do now (all location-aware, deterministic, planned from the clock, the season and the weather)**
+* **Conversations.** Guests meet in small circles (up to 4, radius 1.15 m) on the plaza, in front of the cafés and on the viewpoint decks; newcomers join a circle that already exists (weighted x3). They face the centre; the speaker rotates every 4-7 s (fixed from the sim clock), gestures with both arms; listeners turn the upper body towards the speaker (eased, <= 0.85 rad) and nod. Seated neighbours on a bench talk the same way.
+* **Photography.** A photographer raises the camera, shoots, lowers it to check the picture and looks at the view again (6.5 s cycle, smooth). Group photos at the look-outs and the plaza: one photographer faces two subjects who stand with the view behind them and wave or cheer; the group disperses when the photographer leaves. Photography is 3x as likely in the golden hour (the hour before sunset, per season) and 2.5x for the Cream Alpine Photographer design.
+* **Sightseeing.** Look-out lines on the West Viewpoint, River Bridge, lake shore and plaza: visitors take a reserved place on the deck line and face the view (the peak, the valley or the lake).
+* **Resting.** 18 benches (new props, `sr-props.js`) with 36 seats around the fountain, the tree spot, the rink, the viewpoints, the lake trail and the mid station. Sitting down and standing up are eased (0.5 s); a parent takes a seat with the child or friend beside it.
+* **Walking around the village.** A stroll visits 2-4 shop windows (and the chapel) and looks at the window; friends (8 pairs, made from existing casual guests) walk side by side and follow into lifts, cafés and benches; children sit beside their parent.
+* **Staff.** Lift operators alternate work and waving to the queue. Ski patrol make rounds on foot (two loops: summit terrace, village and lift base) with look-out stops and return to their post. Three ski instructors (existing casual guests turned instructors, Orange Happy Instructor design) hold the **ski school**: winter 09:15-16:10, on the groomed apron at (-6, 47); students are beginner skiers (skill < 0.4) who stand on skis in a half circle (up to 5) facing the instructor, who talks and shows the snowplough; the others watch. Off duty they are indoors.
+* **After skiing** a skier may rest on a bench or chat (planned when they get there, so no seat is reserved minutes ahead). Existing activities (cafés, shops, tubing, skating, snowmen, picnic, camp, lake, hiking, biking, skiing and snowboarding) are unchanged.
+
+**Architecture.** New `skiresort/sr-life.js` (spots and meetups, DOM-free). `sr-npc.js`: new steps `meet`, `rest`, `life`; modes `meet`, `rest`; roles `instructor`, `friend` (a friend is a follower exactly like a child: `updateKid`); small hooks only. `sr-anim.js`: poses `talk`, `wave`, `pose`, `demo`, `lesson`, the camera cycle for `photo`, seated conversation; `onSkis` lets a standing agent wear skis. `sr-props.js`: benches from `benchSpots`. No random number is drawn by the new code except through the simulation's own seeded generator. Weather: in rain or storm nobody plans a look-out, photo or outdoor conversation (café fronts only) and fewer sit outside. Night: instructors and patrol are off duty.
+
+**Tests (new)**
+| Test | What | Result |
+|---|---|---|
+| `tests/skiresort-life.mjs` (headless Chrome, real simulation, page loop frozen, 0.1 s steps) | per second, for 40 simulated minutes (+10 min warm-up) in winter noon (twice), autumn noon, autumn golden hour, autumn rain, summer noon and winter night: conversations (167 different people, circles of 4, place error <= 0.15 m, facing <= 0.4 rad), benches (118 different people, on the seat to 2 cm, facing <= 0.2 rad, no seat taken twice, pairs talk), look-outs (facing <= 0.4 rad), ski school (22 students, 5 at once, always on skis, always an instructor), window shopping, patrol, waves, friends within 3.2 m, golden hour > 1.4x midday photographers (9 336 vs 3 007 samples), rain: no outdoor social activity, night: staff off duty, reservations consistent, no leaks, nobody doing a new activity inside a building or in the water, two fresh loads identical (hash `3314b2d2`), 0.12 ms per simulation step for 250 people | **ALL PASS** |
+| `tests/skiresort-life-anim.mjs` (Node) | joint limits on all new poses (adult and child), smooth transitions (per-frame arms <= 0.09, twist <= 0.04), feet on the ground, bench calibration, ski lesson (boots 0 mm, skis on the ground, hands on poles), camera rise 43 cm, speaker vs listener gestures, facing the speaker (error < 0.1 rad), determinism, 250 people 10 B/person/frame and 0.25 ms | **ALL PASS** |
+| `tests/skiresort-life-shots.mjs` | the review screenshots in `docs/skiresort/screenshots/m3.3/` | 11 scenes |
+Found and fixed by the tests: the camera cycle snapped the torso twist and pitch when the "check the picture" stage began (now eased); the first golden-hour test used summer, when the population model sends casual guests to dinner by 19:00 (autumn is used instead).
+
+**Regression (M3.2 and earlier, run on this tree)**
+| Test | Result |
+|---|---|
+| `skiresort-ski-world.mjs` (real simulation, 64 k winter + 12 k summer skier-frames, 60 skiers, repeatable) | ALL PASS: every open run <= 10 cm under the surface, closed runs never skied |
+| `skiresort-ski-routes.mjs` (120 skiers per run) | ALL PASS |
+| `skiresort-rig.mjs`, `skiresort-anim.mjs`, `skiresort-queue.mjs` | ALL PASS |
+| `skiresort-ski.mjs` | ALL PASS on this machine (250-skier benchmark 0.51 ms; unchanged assertion; on the Cloud machine it exceeded 0.8 ms, documented under M3.2) |
+| `skiresort-browser.mjs` (52 checks: boot, world, seasons, people mix, picking, experiences, gondola, audio wiring, mobile, gallery, civloop, holdfast, tayduky) | ALL PASS |
+| `lofi-audio-browser.mjs` (shared radio across the gallery and framed worlds) | PASS (42 checks) |
+
+**Screenshots (real game, headless Chrome, software GL; `docs/skiresort/screenshots/m3.3/`):** `winter-chat-plaza`, `winter-bench-rest`, `winter-bench-rest-single`, `winter-group-photo`, `winter-look-out`, `winter-ski-lesson`, `winter-window-shopping`, `winter-ski-patrol`, `winter-lift-operator-wave`, `winter-friends-walking`, `winter-village-overview`. Regenerate with `node tests/skiresort-life-shots.mjs [dir] [season] [time]`.
+
+**Limitations (honest list)**
+* Conversations have gestures and turning only: no speech bubbles, no sound; walking friends do not gesture while walking. Photographers have no flash or shutter sound.
+* A ski lesson is a standing lesson (listening, snowplough demonstration and a little snowplough practice in place); students do not ski a practice slope. Lessons run in winter only (the apron is groomed snow).
+* Only the casual guests, parents, friends and beginner skiers join the new activities; the 134 sporty guests keep skiing, snowboarding, hiking and biking (plus the after-ski rest or chat and the ski school).
+* Evening population: the population model (unchanged) sends casual guests to the hotels by about 19:00 in summer, so summer golden-hour photography is mostly hikers; the autumn and winter golden hours are busy.
+* People do not avoid one another; places are reserved, so they do not share one, but walkers can still cross a circle. The older hiker and lake-trail stops are unchanged (a hiker can stop inside a lift station footprint; the lake-shore stop is at the water's edge); lift operators wave from their station booth.
+* Visual review was spot checks of the real game, not an exhaustive sign-off; frame rate on a real GPU or phone was not measured (JS cost 0.12 ms per simulation step in software-rendered Chrome).
+
 ## Milestone 3.2 — completion pass (branch `fix/m3.2-completion`, from checkpoint `0b983da`)
 **Status: M3.2 INCOMPLETE — one automated criterion unmet (the 250-skier Node benchmark, see Performance); everything else passes. M3.3 to M3.6 not started.** Visual verification: real-game spot screenshots were captured and inspected (below), not an exhaustive visual sign-off.
 
