@@ -245,8 +245,8 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       for (const sd of t.solids) { if (sd.n !== 'column' && sd.n !== 'booth') continue; const m = 0.5; if (lx > sd.x0 - m && lx < sd.x1 + m && tt > sd.t0 - m && tt < sd.t1 + m) { const a = lx - (sd.x0 - m), b = sd.x1 + m - lx, c = tt - (sd.t0 - m), d = sd.t1 + m - tt; let tx = 0, tz = 0; { const r = ag.route && ag.route[ag.rp]; if (r) { tx = r[0] - ag.x; tz = r[1] - ag.z; } } const wl = tx * t.d.z - tz * t.d.x, wt = tx * t.d.x + tz * t.d.z, tl = Math.hypot(wl, wt) + 1e-6, es = [[a, -1, 0], [b, 1, 0], [c, 0, -1], [d, 0, 1]];      // the walker leaves by the nearest edge that does not lead away from its target
         let e = null; for (const q of es) if ((q[1] * wl + q[2] * wt) / tl > -0.2 && (!e || q[0] < e[0])) e = q; if (!e) for (const q of es) if (!e || q[0] < e[0]) e = q;
         if (e[1] < 0) lx = sd.x0 - m; else if (e[1] > 0) lx = sd.x1 + m; else if (e[2] < 0) tt = sd.t0 - m; else tt = sd.t1 + m; ch = true; } }
-      if (ag.stage !== 3 && !ag.mnt) { const r = Math.hypot(lx, tt), R = t.R + 0.45; if (r < R && r > 1e-4) { lx *= R / r; tt *= R / r; ch = true; } }
-      if (ch) { const nx = t.cx + lx * t.d.z + tt * t.d.x, nz = t.cz - lx * t.d.x + tt * t.d.z, mx = nx - ag.x, mz = nz - ag.z, ml = Math.hypot(mx, mz), k = ml > 0.15 ? 0.15 / ml : 1; ag.x += mx * k; ag.z += mz * k; } } };      // eased: a walker that starts inside a column margin or the wheel circle (a run ends at the terminal) is led out at up to 1.5 m/s per call, not snapped
+      if (ag.stage !== 3 && !ag.mnt) { const r = Math.hypot(lx, tt), R = t.R + 0.3; if (r < R && r > 1e-4) { lx *= R / r; tt *= R / r; ch = true; } }
+      if (ch) { const nx = t.cx + lx * t.d.z + tt * t.d.x, nz = t.cz - lx * t.d.x + tt * t.d.z, mx = nx - ag.x, mz = nz - ag.z, ml = Math.hypot(mx, mz), k = ml > 0.07 ? 0.07 / ml : 1; if (!blockedAt(ag.x + mx * k, ag.z + mz * k, 0) || blockedAt(ag.x, ag.z, 0)) { ag.x += mx * k; ag.z += mz * k; } } } };      // never pushed from a column into a wall      // eased: a walker that starts inside a column margin or the wheel circle (a run ends at the terminal) is led out at up to 1.5 m/s per call, not snapped
   // a run that starts at a lift's top terminal begins beyond the bullwheel circle (skiers never start under the swinging seats)
   const runOff = r => { const q = r.path.at(0); let off = 2; for (const t of TERMS) if (Math.hypot(q.x - t.cx, q.z - t.cz) < t.R + 5) off = 2 + Math.round(t.R + 4);
     for (let k = 0; k < 8 && inColumn(r.path.at(off)); k++) off += 1.5;      // the start point never lies within reach of a column or booth (walkers there would be pushed back from it)
@@ -288,6 +288,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const wp = (ag, pts) => { if (pts.length > 1) pts = pts.filter((q, i) => i === pts.length - 1 || !inWheel(Array.isArray(q) ? q[0] : q.x, Array.isArray(q) ? q[1] : q.z)); ag.route = detour(ag, routeBuildings(ag, pts)); ag.rp = 0; ag.mode = 'walk'; place(ag); };
   function walkRoute(ag, to) { const d = Math.hypot(to.x - ag.x, to.z - ag.z); wp(ag, d < 24 ? [[to.x, to.z]] : nav.route(ag, to)); }
   function begin(ag, st) {
+    if (ag.hid && blockedAt(ag.x, ag.z, 0.05)) { const f = nearestFree(ag.x, ag.z); if (f) { ag.x = f[0]; ag.z = f[1]; place(ag); } }      // coming out of a building (nobody sees it): appear on the ground in front of the wall
     ag.step = st; labelStep(ag, st); ag.t = 0; ag.hid = false;
     switch (st.t) {
       case 'walk': ag.pose = 'walk'; walkRoute(ag, st.to); break;
@@ -311,15 +312,17 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   }
   function finish(ag) { ag.step = null; const n = ag.steps.shift(); if (n) begin(ag, n); else { plan(ag); const m = ag.steps.shift(); if (m) begin(ag, m); else { ag.mode = 'idle'; ag.t = 2; ag.pose = 'stand'; } } }
   const heading = (ag, dx, dz, dt, rate = 8) => { if (dx * dx + dz * dz < 1e-6) return; const a = Math.atan2(dx, dz); ag.yaw += angDiff(ag.yaw, a) * (1 - Math.exp(-dt * rate)); };
+  // after a waypoint was skipped or passed early the straight leg to the next one may cut a wall: plan the way round it from where the walker stands
+  const fixLeg = ag => { const r = ag.route; if (!r || ag.rp >= r.length) return; const q = r[ag.rp]; if (legClear(ag.x, ag.z, q[0], q[1], 0.0)) return; const sub = routeAround(ag.x, ag.z, q[0], q[1]); ag.route = r.slice(0, ag.rp).concat(sub, r.slice(ag.rp + 1)); };
   function updateWalk(ag, dt, c) {
     const r = ag.route; if (!r || ag.rp >= r.length) { ag.spd = 0; stepArrive(ag); return; }
-    while (ag.rp < r.length - 1 && (inWheel(r[ag.rp][0], r[ag.rp][1]) || inSolid(r[ag.rp][0], r[ag.rp][1]))) ag.rp++;      // a waypoint under a bullwheel cannot be reached (the wheel pushes everyone out): skip it
+    { const rp0 = ag.rp; while (ag.rp < r.length - 1 && (inWheel(r[ag.rp][0], r[ag.rp][1]) || inSolid(r[ag.rp][0], r[ag.rp][1]))) ag.rp++; if (ag.rp !== rp0) { fixLeg(ag); return updateWalk(ag, dt, c); } }      // a waypoint under a bullwheel cannot be reached (the wheel pushes everyone out): skip it
     const tx = r[ag.rp][0], tz = r[ag.rp][1]; let dx = tx - ag.x, dz = tz - ag.z; const d = Math.hypot(dx, dz), slope = T.normalAt(ag.x, ag.z).y;
-    let sp = ag.wsp * (ag.step && ag.step.run ? 1.4 : 1) * (c.storm > 0.6 ? 1.15 : 1) * (0.7 + 0.3 * slope) * (snowAt(ag.x, ag.z, c) && c.season !== 'winter' ? 0.85 : 1); if (ag.hurry) sp *= 1.3;
+    let sp = ag.wsp * (ag.step && ag.step.run ? 1.4 : 1) * (c.storm > 0.6 ? 1.15 : 1) * (0.7 + 0.3 * slope) * (snowAt(ag.x, ag.z, c) && c.season !== 'winter' ? 0.85 : 1); if (ag.hurry) sp *= 1.3; sp = Math.min(sp, 3.2);      // a hurrying runner on a slope never exceeds a brisk jog
     const mv = Math.min(d, sp * dt); if (d > 1e-4) { ag.x += dx / d * mv; ag.z += dz / d * mv; } heading(ag, dx, dz, dt); ag.spd = sp; ag.phase += sp * dt * 2.3; pushOut(ag); easeOutOfBuildings(ag, dt); place(ag);
     // watchdog: a walker that made less than 0.25 m in 3 s (wedged between two overlapping bullwheel circles, a crowd at a door) gives up on that waypoint and takes the next; at the last one it simply arrives where it stands (no teleport)
-    ag.wdT = (ag.wdT || 0) + dt; if (ag.wdT >= 3) { if (ag.wdX !== undefined && Math.hypot(ag.x - ag.wdX, ag.z - ag.wdZ) < 0.25 && d > 0.35) { ag.rp++; NB.skipped = (NB.skipped || 0) + 1; } ag.wdT = 0; ag.wdX = ag.x; ag.wdZ = ag.z; }
-    if (d < 0.35 || (ag.rp < r.length - 1 && d < 1.4)) ag.rp++;
+    ag.wdT = (ag.wdT || 0) + dt; if (ag.wdT >= 3) { if (ag.wdX !== undefined && Math.hypot(ag.x - ag.wdX, ag.z - ag.wdZ) < 0.25 && d > 0.35) { ag.rp++; NB.skipped = (NB.skipped || 0) + 1; fixLeg(ag); } ag.wdT = 0; ag.wdX = ag.x; ag.wdZ = ag.z; }
+    if (d < 0.35 || (ag.rp < r.length - 1 && d < 1.4)) { ag.rp++; fixLeg(ag); }
     if (ag.rp >= r.length) { ag.spd = 0; stepArrive(ag); }
   }
   function stepArrive(ag) {
@@ -433,7 +436,8 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (k.meetObj && k.metHere && p.mode !== 'meet') { LF.leave(k); k.metHere = false; k.mode = 'follow'; k.at = 0; k.speaking = false; }
     if (k.mode === 'meet' && !k.meetObj) k.mode = 'follow';
     if (p.ride) { if (!k.ride) { k.hid = p.hid; k.pose = p.pose; k.mode = 'follow'; k.x = p.x; k.z = p.z; k.y = p.y; } return; } if (k.ride) return;
-    k.hid = p.hid || p.mode === 'inside'; k.gear = p.gear === 'tube' ? 'tube' : 'none'; k.label = k.role === 'friend' ? 'tourist' : 'child';
+    { const was = k.hid; k.hid = p.hid || p.mode === 'inside' || (p.mode === 'sit' && p.step && p.step.t === 'cafe' && !k.bench && blockedAt(p.x, p.z, 0.3)); if (was && !k.hid && !k.ride) { k.x = p.x; k.z = p.z; place(k); } }      // comes out of the building / off the ride together with the leader
+    k.gear = p.gear === 'tube' ? 'tube' : 'none'; k.label = k.role === 'friend' ? 'tourist' : 'child';
     if (k.mode === 'sit' || p.mode === 'sit') { /* sits beside the parent */ }
     const fb = k.role === 'friend' ? 0.25 : 1.1, fs = k.role === 'friend' ? 1.05 : 0.9, bx = -Math.sin(p.yaw) * fb + Math.cos(p.yaw) * fs, bz = -Math.cos(p.yaw) * fb - Math.sin(p.yaw) * fs; let tx = p.x + bx, tz = p.z + bz; if (blockedAt(tx, tz, 0.3)) { tx = p.x; tz = p.z; if (blockedAt(tx, tz, 0.3)) { const nf = nearestFree(tx, tz); if (nf) { tx = nf[0]; tz = nf[1]; } } }      /* the place beside the parent may be inside a building: stay on the parent's spot */
     // a wall between the follower and its place: walk round it (a route to the place, refreshed about every 1.5 s) instead of straight at it
@@ -444,7 +448,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     } else k.kr = null;
     const dx = wx - k.x, dz = wz - k.z, d = Math.hypot(dx, dz), dT = Math.hypot(tx - k.x, tz - k.z);
     if (p.mode === 'ski' || p.mode === 'tube' || p.mode === 'bike' || p.mode === 'skate' || p.mode === 'carpet') { k.x = tx; k.z = tz; place(k); k.yaw = p.yaw; k.pose = p.pose; k.spd = p.spd; k.phase = p.phase; k.roll = p.roll; return; }
-    if (dT > 8 && !k.kr) { k.x = tx; k.z = tz; } else if (d > 0.4) { const mv = Math.min(d, Math.max(1.3, p.spd * 1.35) * (1 + Math.min(1.1, Math.max(0, dT - 4) / 8)) * dt); k.x += dx / d * mv; k.z += dz / d * mv; } easeOutOfBuildings(k, dt); place(k);
+    if ((dT > 8 && !k.kr) || (dT > 9 && blockedAt(k.x, k.z, 0)) || dT > 16) { k.x = tx; k.z = tz; k.kr = null; }      /* far with no wall in the way, or left behind inside a building: rejoin the leader */ else if (d > 0.4) { const mv = Math.min(d, Math.max(1.3, p.spd * 1.35) * (1 + Math.min(1.8, Math.max(0, dT - 3) / 4)) * dt); k.x += dx / d * mv; k.z += dz / d * mv; } easeOutOfBuildings(k, dt); place(k);
     k.pose = d > 0.5 || p.pose === 'walk' ? 'walk' : (p.pose === 'sit' ? 'sit' : p.pose === 'snowball' ? 'snowball' : 'stand'); k.spd = d > 0.5 ? 1.3 : 0; k.phase += dt * 3.2; if (d > 0.3) heading(k, dx, dz, dt, 8); else k.yaw += angDiff(k.yaw, p.yaw) * (1 - Math.exp(-dt * 4));
     if (p.mode === 'inside') k.hid = true;
   }
@@ -494,10 +498,10 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   // M3.9: nobody walks through anybody. Every visible walker (and anybody standing: a talker, a photographer) keeps 0.5 m from the others; the push is gradual (at most 0.08 m per step, so it reads as
   // stepping aside), family and friends are exempt, and a walker never pushes somebody who stands: it steps round. Sorted sweep over x (O(n log n), no allocation beyond the reused list).
   const byX = (a, b) => a.x - b.x || a.id - b.id, fixedMode = m => m === 'idle' || m === 'meet' || m === 'rest' || m === 'sit' || m === 'inside';
-  const separate = () => { sepList.length = 0; for (const ag of NP.agents) { if (ag.hid || ag.mnt || ag.post || ag.mode === 'ski' || ag.mode === 'tube' || ag.mode === 'bike' || ag.mode === 'skate' || ag.mode === 'carpet' || ag.mode === 'queue' || ag.mode === 'ride' || ag.stage === 3 && ag.mode !== 'walk') continue; if (ag.mode === 'walk' || ag.mode === 'follow') { for (const t of TERMS) { const dx = ag.x - t.cx, dz = ag.z - t.cz; if (dx * dx + dz * dz < 400) { pushOut(ag); place(ag); break; } } sepList.push(ag); } else if (fixedMode(ag.mode)) sepList.push(ag); }
+  const separate = () => { sepList.length = 0; for (const ag of NP.agents) { if (ag.hid || ag.mnt || ag.mode === 'ski' || ag.mode === 'tube' || ag.mode === 'bike' || ag.mode === 'skate' || ag.mode === 'carpet' || ag.mode === 'queue' || ag.mode === 'ride' || ag.stage === 3 && ag.mode !== 'walk') continue; if (ag.mode === 'walk' || ag.mode === 'follow') { for (const t of TERMS) { const dx = ag.x - t.cx, dz = ag.z - t.cz; if (dx * dx + dz * dz < 400) { pushOut(ag); place(ag); break; } } sepList.push(ag); } else if (fixedMode(ag.mode)) sepList.push(ag); }
     sepList.sort(byX);
-    for (let i = 0; i < sepList.length; i++) { const a = sepList[i], af = fixedMode(a.mode); for (let j = i + 1; j < sepList.length; j++) { const b = sepList[j]; if (b.x - a.x >= 0.5) break; const bf = fixedMode(b.mode); if (af && bf) continue; if (a.kid === b || b.kid === a || a.parent === b || b.parent === a || a.role === 'friend' || b.role === 'friend' || (a.parent && a.parent === b.parent)) continue;
-      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= 0.5) continue; const nx = d > 1e-4 ? dx / d : (a.id % 2 ? 1 : -1), nz = d > 1e-4 ? dz / d : (a.id % 3 ? 0.4 : -0.4), pu = Math.min(0.08, (0.5 - d) * 0.5);
+    for (let i = 0; i < sepList.length; i++) { const a = sepList[i], af = fixedMode(a.mode); for (let j = i + 1; j < sepList.length; j++) { const b = sepList[j]; if (b.x - a.x >= 0.56) break; const bf = fixedMode(b.mode); if (af && bf) continue; if (a.kid === b || b.kid === a || a.parent === b || b.parent === a || a.role === 'friend' || b.role === 'friend' || (a.parent && a.parent === b.parent)) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= 0.56) continue; const nx = d > 1e-4 ? dx / d : (a.id % 2 ? 1 : -1), nz = d > 1e-4 ? dz / d : (a.id % 3 ? 0.4 : -0.4), pu = Math.min(0.2, (0.56 - d) * 0.8);
       let fa = bf ? 1 : (b.role === 'child' ? 2 : a.role === 'child' ? 0 : 1), fb = af ? 1 : (a.role === 'child' ? 2 : b.role === 'child' ? 0 : 1); if (af) fa = 0; if (bf) fb = 0; if (af) fb = 2; if (bf) fa = 2;
       a.x -= nx * pu * fa; a.z -= nz * pu * fa; b.x += nx * pu * fb; b.z += nz * pu * fb; if (fa) { pushOut(a); easeOutOfBuildings(a, 0.1); place(a); } if (fb) { pushOut(b); easeOutOfBuildings(b, 0.1); place(b); } } } };
   NP.update = (dt, c) => { NP.season = c.season; NP.windClosed = NP.windClosed ? c.wind > 0.7 : c.wind > 0.88; if (lifts.gB) lifts.gB.closed = NP.windClosed; LF.tick(Math.min(dt, 0.1)); for (const ag of NP.agents) updateAgent(ag, Math.min(dt, 0.1), c); updateLifts(dt); separate(); };
