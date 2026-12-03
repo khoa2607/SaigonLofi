@@ -375,7 +375,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (k.mode === 'sit' || p.mode === 'sit') { /* sits beside the parent */ }
     const fb = k.role === 'friend' ? 0.25 : 1.1, fs = k.role === 'friend' ? 1.05 : 0.9, bx = -Math.sin(p.yaw) * fb + Math.cos(p.yaw) * fs, bz = -Math.cos(p.yaw) * fb - Math.sin(p.yaw) * fs; const tx = p.x + bx, tz = p.z + bz, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
     if (p.mode === 'ski' || p.mode === 'tube' || p.mode === 'bike' || p.mode === 'skate' || p.mode === 'carpet') { k.x = tx; k.z = tz; place(k); k.yaw = p.yaw; k.pose = p.pose; k.spd = p.spd; k.phase = p.phase; k.roll = p.roll; return; }
-    if (d > 8) { k.x = tx; k.z = tz; } else if (d > 0.4) { const mv = Math.min(d, Math.max(1.3, p.spd * 1.15) * dt); k.x += dx / d * mv; k.z += dz / d * mv; } place(k);
+    if (d > 8) { k.x = tx; k.z = tz; } else if (d > 0.4) { const mv = Math.min(d, Math.max(1.3, p.spd * 1.35) * dt); k.x += dx / d * mv; k.z += dz / d * mv; } place(k);
     k.pose = d > 0.5 || p.pose === 'walk' ? 'walk' : (p.pose === 'sit' ? 'sit' : p.pose === 'snowball' ? 'snowball' : 'stand'); k.spd = d > 0.5 ? 1.3 : 0; k.phase += dt * 3.2; if (d > 0.3) heading(k, dx, dz, dt, 8); else k.yaw += angDiff(k.yaw, p.yaw) * (1 - Math.exp(-dt * 4));
     if (p.mode === 'inside') k.hid = true;
   }

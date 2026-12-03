@@ -40,6 +40,8 @@ export const LAYOUT = {
     viewW: [[-40, 40], [-70, 20], [-100, -6], [-112, -22]],
     forest: [[-62, 106], [-92, 112], [-120, 96], [-136, 70], [-120, 40]],
     summitWalk: [[6, -150], [12, -156], [14, -160]],
+    ridgeWalk: [[6, -150], [24, -152], [44, -150], [60, -148]],
+    ridgeWalk: [[6, -150], [24, -152], [44, -150], [60, -148]],
     meadowWalk: [[-40, 40], [-50, 46], [-58, 52], [-64, 56]],            // gondola base -> Meadow Chair (beginner slope)
     parkWalk: [[0, 60], [14, 52], [24, 46], [30, 30], [34, 18]],         // plaza -> ski school -> Park Chair
   },
@@ -48,6 +50,7 @@ export const LAYOUT = {
   camp: { x: 78, z: 122 },
   picnic: [{ x: -92, z: 120 }, { x: 40, z: 138 }, { x: -50, z: 140 }],
   viewpoints: [{ x: -112, z: -22, name: 'West Viewpoint' }, { x: 84, z: 40, name: 'River Bridge' }, { x: 14, z: -160, name: 'Summit Terrace' }],
+  summitLodge: { x: 64, z: -149 },
   rink: { x: 34, z: 76, r: 13 },
 };
 
@@ -145,6 +148,7 @@ function carveGullies(H) {
 export function padList() {
   const L = LAYOUT, g = L.gondola, P = [{ x: g.bottom[0], z: g.bottom[1], r: 11 }, { x: g.mid[0], z: g.mid[1], r: 11 }, { x: g.top[0], z: g.top[1], r: 12, dy: -1 }];
   for (const c of Object.values(L.chairs)) P.push({ x: c.bottom[0], z: c.bottom[1], r: 7 }, { x: c.top[0], z: c.top[1], r: 7 });
+  P.push({ x: L.summitLodge.x, z: L.summitLodge.z, r: 14 });                                  // the summit lodge stands on a levelled terrace on the east ridge (M3.7)
   P.push({ x: L.carpet.bottom[0], z: L.carpet.bottom[1], r: 8 }, { x: L.carpet.top[0], z: L.carpet.top[1], r: 6 }, { x: L.camp.x, z: L.camp.z, r: 9 });
   for (const p of L.picnic) P.push({ x: p.x, z: p.z, r: 6 }); for (const v of L.viewpoints) P.push({ x: v.x, z: v.z, r: 5 }); return P;
 }

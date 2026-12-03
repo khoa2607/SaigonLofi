@@ -98,16 +98,34 @@ export function buildBuildings(T, scene, rnd = mulberry32(777)) {
   const B = { list: [], group: new THREE.Group(), lamps: [], stalls: [], interiors: {}, extras: {} }, out = {}; CLS.forEach(c => out[c] = []);
   scene.add(B.group);
   const Lo = LAYOUT, plaza = Lo.plaza, V = Lo.village;
-  const put = (k, x, z, face, name, o = {}) => { // face: yaw (front direction), grounded on the highest corner so nothing floats
-    const hw = k.size.w / 2, hd = k.size.d / 2; let y = -1e9; for (const [a, b] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [0, 0]]) { const c = Math.cos(face), s = Math.sin(face); y = Math.max(y, T.Hs(x + a * c + b * s, z - a * s + b * c)); }
-    k.bake(x, y, z, face, out); const rec = { kind: k.kind, x, z, y, face, name, size: k.size, ...o }; B.list.push(rec);
+  // ---- grounding (M3.7): a building's footprint covers uneven ground, so its base height is chosen from the whole footprint (not its highest corner, which left the downhill side in the air:
+  // up to 3 m under a chalet, 25 m under the summit lodge); the stone plinth is carried down to the ground along all four sides (a terrain-conforming skirt, like the stone cellar walls of real
+  // alpine houses), the uphill side is cut into the slope by at most CUT, and a flight of steps joins the door to the ground when the threshold stands above it. Buildings never tilt.
+  const satSep = (A, Bq) => { const ax = r => [[Math.cos(r.face), -Math.sin(r.face)], [Math.sin(r.face), Math.cos(r.face)]]; const a = ax(A), b = ax(Bq); for (const v of [...a, ...b]) { const pr = (R, q) => R.w / 2 * Math.abs(q[0][0] * v[0] + q[0][1] * v[1]) + R.d / 2 * Math.abs(q[1][0] * v[0] + q[1][1] * v[1]); if (Math.abs((Bq.x - A.x) * v[0] + (Bq.z - A.z) * v[1]) > pr(A, a) + pr(Bq, b)) return true; } return false; };   // separating-axis test of two oriented footprints
+  const CUT = 1.2, SKIRT = 0x8a8a86, STEP_C = 0x9a948c;
+  const footStats = (x, z, face, w, d, m = 0.4) => { const c = Math.cos(face), s = Math.sin(face); let lo = 1e9, hi = -1e9; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const lx = (i / 10 - 0.5) * (w + 2 * m), lz = (j / 10 - 0.5) * (d + 2 * m), h = T.Hs(x + lx * c + lz * s, z - lx * s + lz * c); if (h < lo) lo = h; if (h > hi) hi = h; } return { lo, hi, range: hi - lo }; };
+  B.footStats = footStats;
+  const baseHeight = (x, z, face, w, d) => { const st = footStats(x, z, face, w, d), dx = x + (d / 2 + 1.3) * Math.sin(face), dz = z + (d / 2 + 1.3) * Math.cos(face); let y = Math.max(st.lo + 0.3, st.hi - CUT); y = Math.max(y, T.Hs(dx, dz) + 0.12); return { y, st }; };
+  const skirt = (rec) => { const { x, z, face, y } = rec, w = rec.size.w + 0.3, d = rec.size.d + 0.3, c = Math.cos(face), s = Math.sin(face), top = y - 0.95, G = [];
+    const box = (lx, lz, sx, sz, bot) => { const hgt = top - bot; if (hgt < 0.05) return; const g = new THREE.BoxGeometry(sx, hgt, sz).translate(lx * 0, 0, 0); g.translate(0, bot + hgt / 2, 0); const q = (g.index ? g.toNonIndexed() : g); q.deleteAttribute('uv'); paint(q, SKIRT, 0.12, G.length + 5); q.rotateY(face); q.translate(x + lx * c + lz * s, 0, z - lx * s + lz * c); G.push(q); };
+    const seg = (ax, az, bx, bz, thick, alongX) => { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 1.5)); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, mx = ax + (bx - ax) * (t0 + t1) / 2, mz = az + (bz - az) * (t0 + t1) / 2; let low = 1e9; for (const t of [t0, (t0 + t1) / 2, t1]) for (const o of [-0.25, 0.25]) { const lx = ax + (bx - ax) * t + (alongX ? 0 : o), lz = az + (bz - az) * t + (alongX ? o : 0); low = Math.min(low, T.Hs(x + lx * c + lz * s, z - lx * s + lz * c)); } box(mx, mz, alongX ? L / n + 0.05 : thick, alongX ? thick : L / n + 0.05, low - 0.3); } };
+    seg(-w / 2, -d / 2, w / 2, -d / 2, 0.5, true); seg(-w / 2, d / 2, w / 2, d / 2, 0.5, true); seg(-w / 2, -d / 2, -w / 2, d / 2, 0.5, false); seg(w / 2, -d / 2, w / 2, d / 2, 0.5, false);
+    for (const g of G) out.wall.push(g); rec.skirtN = G.length; };
+  const stepsToDoor = (rec) => { const { x, z, face, y } = rec, gd = T.Hs(rec.door.x, rec.door.z), drop = y - gd; if (drop < 0.3) return; const n = Math.min(14, Math.ceil(drop / 0.2)), c = Math.cos(face), s = Math.sin(face), fw = rec.size.d / 2 + 0.15, G = [];
+    for (let i = 0; i < n; i++) { const top = y - (i + 1) * drop / n * 0.98 + 0.0, lo = Math.min(gd, top) - 0.4, hgt = Math.max(0.1, top - lo); let g = new THREE.BoxGeometry(2.2, hgt, 0.42).translate(0, lo + hgt / 2, 0); g = g.toNonIndexed(); g.deleteAttribute('uv'); paint(g, STEP_C, 0.1, i + 11); const lz = fw + 0.21 + i * 0.4; g.rotateY(face); g.translate(x + lz * s + 0, 0, z + lz * c); G.push(g); }
+    for (const g of G) out.wall.push(g); rec.steps = n; };
+  const put = (k, x, z, face, name, o = {}) => { // face: yaw (front direction)
+    const base = o.role === 'station' ? null : baseHeight(x, z, face, k.size.w, k.size.d);
+    let y; if (base) y = base.y; else { const hw = k.size.w / 2, hd = k.size.d / 2; y = -1e9; for (const [a, b] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [0, 0]]) { const c = Math.cos(face), s = Math.sin(face); y = Math.max(y, T.Hs(x + a * c + b * s, z - a * s + b * c)); } }
+    k.bake(x, y, z, face, out); const rec = { kind: k.kind, x, z, y, face, name, size: k.size, footDepth: k.kind === 'hotel' ? 1.2 : 1.0, ...o }; B.list.push(rec);
     if (k.seats) { const c = Math.cos(face), s = Math.sin(face); rec.seats = k.seats.map(q => ({ x: x + q.x * c + q.z * s, z: z - q.x * s + q.z * c, y: y + 0.55, face: face + q.face, tx: x + q.table.x * c + q.table.z * s, tz: z - q.table.x * s + q.table.z * c })); rec.door = { x: x + (k.size.d / 2 + 1.2) * s, z: z + (k.size.d / 2 + 1.2) * c }; rec.interior = k.interior; B.interiors[name] = rec; }
     else rec.door = { x: x + (k.size.d / 2 + 1.4) * Math.sin(face), z: z + (k.size.d / 2 + 1.4) * Math.cos(face) };
+    if (base) { rec.foot = base.st; skirt(rec); stepsToDoor(rec); }
     return rec; };
   const toward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   const faceP = (x, z) => toward(x, z, plaza.x, plaza.z);
   // the plaza ring: two hotels, the cafe, the lodge restaurant, the chapel
-  put(hotel(rnd), -38, 60, faceP(-38, 60) + 0, 'Hotel Edelweiss', { role: 'hotel' });
+  put(hotel(rnd), -44, 66, faceP(-44, 66) + 0, 'Hotel Edelweiss', { role: 'hotel' });
   put(hotel(rnd), 38, 58, faceP(38, 58), 'Hotel Alpenglow', { role: 'hotel' });
   put(cafe(rnd, 'cafe', false), -12, 92, faceP(-12, 92), 'Café Schneeflocke', { role: 'cafe' });
   put(cafe(rnd, 'lodge', true), 17, 94, faceP(17, 94), 'Bergstube Lodge', { role: 'restaurant' });
@@ -117,12 +135,23 @@ export function buildBuildings(T, scene, rnd = mulberry32(777)) {
   for (const [x, z, n] of shops) put(chalet(rnd, false), x, z, faceP(x, z) + (rnd() - 0.5) * 0.3, n, { role: 'shop' });
   // chalets: a loose ring on the village slopes
   for (let i = 0; i < 44; i++) { let ok = false, x = 0, z = 0; for (let t = 0; t < 30 && !ok; t++) { const a = rnd() * TAU, r = 38 + rnd() * 52; x = V.x + Math.cos(a) * r * 1.1; z = V.z + Math.sin(a) * r * 0.85 + 6; if (z < -2 || z > 150 || Math.hypot(x - plaza.x, z - plaza.z) < 32) continue; if (Math.abs(x - V.x) < 44 && z < 72 && z > 48) continue; ok = B.list.every(b => Math.hypot(b.x - x, b.z - z) > (b.size.w + 12) * 0.62); const y = T.Hs(x, z); if (y < 3.5 || T.normalAt(x, z).y < 0.93) ok = false; if (Math.hypot(x - Lo.lake.x, z - Lo.lake.z) < 52 || T.riverPath.nearest(x, z).d < 14) ok = false; if (T.M.run[T.idx(Math.round((x - T.X0) / T.STEP), Math.round((z - T.Z0) / T.STEP))] > 0.2) ok = false; }
-    if (ok) put(chalet(rnd, rnd() < 0.2), x, z, toward(x, z, plaza.x, plaza.z) + (rnd() - 0.5) * 1.1, 'Chalet', { role: 'home' }); }
+    if (ok) { const k = chalet(rnd, rnd() < 0.2), face = toward(x, z, plaza.x, plaza.z) + (rnd() - 0.5) * 1.1;
+      // a chalet on a footprint that spans more than 2.4 m of height moves to the nearest spot (a few metres, no random numbers) where it spans less and nothing else is in the way
+      const lines = [[Lo.gondola.bottom, Lo.gondola.mid], [Lo.gondola.mid, Lo.gondola.top], ...Object.values(Lo.chairs).map(c => [c.bottom, c.top]), [Lo.carpet.bottom, Lo.carpet.top]];
+      const segD = (px, pz, A, Bq) => { const dx = Bq[0] - A[0], dz = Bq[1] - A[1], t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (pz - A[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(px - A[0] - dx * t, pz - A[1] - dz * t); };
+      const pst = T.pistes && T.pistes.pst ? T.pistes.pst.mask : null, c0 = Math.cos(face), s0 = Math.sin(face);
+      const free = (px, pz) => { for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const lx = (i / 6 - 0.5) * (k.size.w + 3), lz = (j / 6 - 0.5) * (k.size.d + 3), X = px + lx * c0 + lz * s0, Z = pz - lx * s0 + lz * c0, id = T.idx(Math.round((X - T.X0) / T.STEP), Math.round((Z - T.Z0) / T.STEP)); if (T.M.run[id] > 0.2 || (pst && pst[id] > 0.2)) return false; if (lines.some(([A, Bq]) => segD(X, Z, A, Bq) < 6)) return false; }
+        return B.list.every(b => Math.hypot(b.x - px, b.z - pz) > (b.size.w + 12) * 0.62 * 0.8 && satSep({ x: px, z: pz, face, w: k.size.w + 3, d: k.size.d + 3 }, { x: b.x, z: b.z, face: b.face, w: b.size.w + 3, d: b.size.d + 3 })) && T.riverPath.nearest(px, pz).d >= 14 && Math.hypot(px - Lo.lake.x, pz - Lo.lake.z) >= 52 && Math.hypot(px - plaza.x, pz - plaza.z) >= 30 && T.Hs(px, pz) >= 3.5 && (Lo.viewpoints || []).every(v => Math.hypot(px - v.x, pz - v.z) >= 12 + Math.max(k.size.w, k.size.d) / 2); };
+      let best = free(x, z) ? [x, z] : null, br = best ? footStats(x, z, face, k.size.w, k.size.d).range : 1e9;
+      if (!best || br > 2.4) for (const r of [2.5, 5, 7.5, 10, 14, 19, 25]) { for (let a = 0; a < 12; a++) { const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r; if (!free(px, pz)) continue; const fr = footStats(px, pz, face, k.size.w, k.size.d).range; if (fr < br - 0.3) { br = fr; best = [px, pz]; } } if (best && br <= 1.6) break; }
+      if (!best || br > 5.5) continue;      // nowhere clear of pistes, lifts and neighbours within 14 m: this chalet is not built (no random numbers are spent either way)
+      x = best[0]; z = best[1];
+      put(k, x, z, face, 'Chalet', { role: 'home' }); } }
   // stations
   const g = Lo.gondola; for (const [id, p, big] of [['bottom', g.bottom, true], ['mid', g.mid, true], ['top', g.top, true]]) { const face = id === 'bottom' ? toward(p[0], p[1], 0, 76) : id === 'top' ? Math.PI : toward(p[0], p[1], g.top[0], g.top[1]) + Math.PI; B.extras['gondola_' + id] = put(station(id === 'top' ? 'summit' : 'gondola', big), p[0], p[1], face, 'Gondola ' + id, { role: 'station' }); }
   for (const [id, c] of Object.entries(Lo.chairs)) for (const e of ['bottom', 'top']) put(station('chair', false), c[e][0], c[e][1], toward(c[e][0], c[e][1], ...(e === 'bottom' ? c.top : c.bottom)) + Math.PI, c.name + ' ' + e, { role: 'station' });
   // the summit restaurant: a big glazed lodge on the rim of the peak, looking down the valley
-  { const sx = g.top[0] + 4, sz = g.top[1] + 2; B.extras.summit = put(cafe(rnd, 'summit', true), sx + 18, sz - 6, Math.atan2(-0.35, 0.94) + 1.35 + Math.PI * 0.0, 'Gipfel Restaurant', { role: 'restaurant' }); }
+  { const q = Lo.summitLodge; B.extras.summit = put(cafe(rnd, 'summit', true), q.x, q.z, toward(q.x, q.z, 0, -60), 'Gipfel Restaurant', { role: 'restaurant' }); }     // on the east ridge, on a levelled terrace, facing the valley (M3.7: its old site straddled the Summit Shoulder piste and hung over a 26 m drop)
   // merged static meshes
   const MATS = { wall: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), roof: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), snow: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), deco: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     win: new THREE.MeshBasicMaterial({ color: 0x8fb2c8 }), glass: new THREE.MeshBasicMaterial({ color: 0xbfe0f0, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }) };
