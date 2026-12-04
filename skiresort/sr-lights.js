@@ -33,7 +33,7 @@ export function schedule(c, out) {
   lv[KIND.home] = eff * pw(h, OCC.home); lv[KIND.hotel] = eff * pw(h, OCC.hotel); lv[KIND.cafe] = eff * pw(h, OCC.cafe); lv[KIND.shop] = eff * pw(h, OCC.shop); lv[KIND.chapel] = eff * pw(h, OCC.chapel); lv[KIND.station] = eff * pw(h, OCC.station);
   lv[KIND.street] = eff * pw(h, OCC.street); lv[KIND.flood] = c.season === 'winter' ? eff * pw(h, OCC.flood) : 0; lv[KIND.tower] = eff * 0.7 * pw(h, OCC.station) ; lv[KIND.lamp] = lv[KIND.station];
   lv[KIND.tree] = c.season === 'winter' ? lv[KIND.street] : 0; lv[KIND.stall] = c.season === 'winter' || c.season === 'fall' ? lv[KIND.street] : 0; lv[KIND.camp] = c.season === 'spring' ? 0 : lv[KIND.street];
-  lv[KIND.trail] = lv[KIND.flood]; lv[KIND.accent] = eff * pw(h, OCC.station) * (c.season === 'winter' ? 1 : 0.6); out.dusk = eff; return out;      // the coloured trails follow the night-skiing schedule (winter, until about 22:30); the tower and station accents the lift stations' hours
+  lv[KIND.trail] = c.season === 'winter' ? smooth(0.22 + 0.1 * clamp(c.gray, 0, 1), -0.03, c.e) : 0; lv[KIND.accent] = eff * pw(h, OCC.station) * (c.season === 'winter' ? 1 : 0.6); out.dusk = eff; return out;      // the coloured trails are decoration, not night-skiing: winter only, they follow the sun alone (fade in through golden hour from about 45 min before sunset, clearly on at dusk, full all night, fade out as the sun rises; a grey sky brings them on a little earlier) and no longer stop at 22:30 with the floodlights; the tower and station accents the lift stations' hours
 }
 
 const glowVS = `attribute float aKind; attribute float aThr; attribute float aSize; uniform float uLv[15]; uniform vec3 uCol[15]; uniform float scale, uOp; varying vec3 vC; varying float vA; varying float vD;
