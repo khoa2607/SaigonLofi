@@ -3,6 +3,20 @@
 Branch `feature/ski-resort-world`. Run: `python -m http.server 8765` (or `serve.bat`) in the repo root, open `http://localhost:8765/` and choose **Ski Resort**; or `http://localhost:8765/skiresort/index.html` directly. URL options: `?season=spring|summer|fall|winter|auto&time=morning|noon|dusk|night|auto&wx=clear|cloud|rain|snow|fog|wind|auto`.
 Tests: `node tests/skiresort-browser.mjs [--shots=DIR]` (Node 22 + Chrome/Chromium; software WebGL is fine).
 
+## M3.9 — resort life and interaction
+**Navigation (sr-npc.js).** Pedestrians now plan round buildings and terminal obstacles instead of walking through them:
+* `routeAround` is an A* on a 1 m grid (windows of 8–45 m, long legs split into ~90 m stretches, reused buffers, lazily cached cell tests) over *building footprints* (the hotel is a block plus two front wings), terminal columns and booths, and the bullwheel circles (two neighbouring wheels become one blob). Obstacles are bucketed in 12 m cells; route planning costs about 0.5 ms per simulation step (measured 1.7 ms before the optimisation, 0.3 ms before M3.9).
+* Targets inside a footprint or under a wheel are moved to the nearest free ground; a walker standing inside a footprint first leaves it. People leaving a building appear on the ground in front of the wall.
+* Followers (children, friends) route round walls too, catch up at up to 3× speed, come out of buildings with their leader, and a child whose parent sits in a café waits inside with them. They rejoin the leader only if more than 16 m away or stranded inside a building.
+* Sideways corrections share small per-step budgets (walls/wheels 0.16 m, separation 0.34 m, hard columns 0.25 m), so nobody is shoved faster than about 1 m/s on top of their walk. Walkers slide round people standing still. A walker that makes no progress for 1.5 s gives up that waypoint (never the last one unless within 3 m): no teleports.
+* The skating rink moved to (38, 93) because M3.7's hotel footprint overlapped it.
+
+**Interaction (sr-main.js).** Clicking a *building or lift station* opens the same small card as a character: lifts show their name, bottom/top station, Running / closed (wind, other), people waiting and aboard; buildings show their kind, Open/Closed (shops and cafés follow the staff hours of the planner, 7:24–19:12, café terraces until 21:00 in winter) and guests inside. A ring marks the place; × or Esc returns to the free observer camera. Characters keep Follow and the POV buttons.
+
+**Tests.** `node tests/skiresort-m39-nav.mjs [minutes]` (3 seasons: no walker inside a footprint, none stuck 40 s, 0.25 m apart, families within 9 m, no shove above 3.5 m/s, no NaN) and `node tests/skiresort-m39-life.mjs` (place cards for lifts/shops/night/wind, Esc, character card + Follow + return, destination coverage over 12 minutes, shopping follows the clock, determinism). Both pass with the thresholds they were written with. Screenshots: `docs/skiresort/screenshots/m3.9/` (`tests/skiresort-m39-shots.mjs`). Regression: queue, terminals, terminals-browser, life, life-anim, ski, ski-world, ski-routes, seasons, buildings, lights, night-trails, outfits, rig, anim, browser, M3.8 audio/transitions and the shared audio test all pass.
+
+**Limitations.** The nav test's "stuck" check ignores followers that stand still beside a seated or standing parent (pose not walking). The route search is local (no global graph repair); a rare failed search falls back to the straight leg and the watchdog. Seasonal events beyond the existing planners (lessons, golden-hour photographers, lunch, night café) were not added in M3.9.
+
 ## What exists (implemented and covered by `tests/skiresort-browser.mjs`)
 **World** — a 480 × 480 m bowl of real 3D terrain (peak ≈ 165 m, lake and river at ≈ 0 m): five areas, geographically connected.
 * *Summit* — peak, gondola top station, glazed Gipfel restaurant, Summit Terrace viewpoint, black "Summit Face" (snow all year above the summer snow line).
