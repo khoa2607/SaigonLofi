@@ -49,10 +49,12 @@ const SIZE = [5.0, 5.6, 6.8, 5.2, 5.0, 5.4, 5.6, 12, 3.2, 6.5, 2.6, 4.2, 7.5, 6,
 
 // ---- coloured night trails (M3.7): the three night-skiing runs are lit in organised sections of 30-60 m, each in one electric colour (blue, cyan, purple, magenta, and now and then red); some sections fade
 // gradually into the next colour. The colour is baked into a light map (CPU, deterministic), the fixtures are instanced snow poles with an LED cap, the glow is one more Points object.
-export const TRAIL_RUNS = ['park', 'eastBowl', 'meadow'];
+// M3.11: every skiable piste segment is lit (the two closed black chutes, Summit Face and Couloir, have no ground a ski can follow, and the Tubing Lane is not a ski run)
+export const TRAIL_RUNS = ['meadow', 'eagle', 'eagleWest', 'eagleLower', 'forest', 'shoulder', 'panorama', 'pine', 'eastBowl', 'park', 'valley'];
 export const TRAIL_PAL = { blue: [0.16, 0.40, 1.0], cyan: [0.04, 0.88, 1.0], purple: [0.55, 0.22, 1.0], magenta: [1.0, 0.14, 0.82], red: [1.0, 0.12, 0.18] };
 const TRAIL_SEQ = ['blue', 'cyan', 'purple', 'magenta', 'cyan', 'blue', 'red', 'purple', 'cyan', 'magenta', 'blue', 'purple', 'magenta', 'cyan', 'blue'];
-export function trailSections(len, k) { const out = []; let d = 0, i = [0, 4, 9][k % 3]; while (d < len - 0.5) { const L = Math.min(len - d, 30 + 22 * hash2(k + 3, i, 7)), a = TRAIL_SEQ[i % TRAIL_SEQ.length], b = TRAIL_SEQ[(i + 1) % TRAIL_SEQ.length]; out.push({ d0: d, d1: d + L, a, b, fade: hash2(k + 5, i, 11) < 0.4 && a !== 'red' && b !== 'red' }); d += L; i++; } return out; }
+const trailPick = (k, i) => { const c = TRAIL_SEQ[i % TRAIL_SEQ.length]; return c === 'red' && k % 5 !== 4 ? 'magenta' : c; };      // the single red section is on the Forest Trail; elsewhere the sequence's red step is magenta
+export function trailSections(len, k) { const out = []; let d = 0, i = [0, 4, 9][k % 3]; while (d < len - 0.5) { const L = Math.min(len - d, 30 + 22 * hash2(k + 3, i, 7)), a = trailPick(k, i), b = trailPick(k, i + 1); out.push({ d0: d, d1: d + L, a, b, fade: hash2(k + 5, i, 11) < 0.4 && a !== 'red' && b !== 'red' }); d += L; i++; } return out; }
 // colour at a distance along the run (a flat section blends into its neighbours over 4 m, a fading section runs from its colour to the next one)
 export function trailColour(secs, d, out) { let i = 0; while (i < secs.length - 1 && d >= secs[i].d1) i++; const sc = secs[i], A = TRAIL_PAL[sc.a], B = TRAIL_PAL[sc.b], t = clamp((d - sc.d0) / Math.max(1e-6, sc.d1 - sc.d0), 0, 1);
   if (sc.fade) { const u = smooth(0.15, 0.85, t); out[0] = A[0] + (B[0] - A[0]) * u; out[1] = A[1] + (B[1] - A[1]) * u; out[2] = A[2] + (B[2] - A[2]) * u; }
@@ -60,10 +62,10 @@ export function trailColour(secs, d, out) { let i = 0; while (i < secs.length - 
   return out; }
 
 // light map rectangle (metres): the village, the base, the night-skiing runs and the lower lifts; the high mountain is outside on purpose
-export const LMAP = { x0: -130, z0: -125, w: 256, d: 288, nx: 512, nz: 576 };      // 2 px per metre; x from -130 to 126, z from -125 (the Park Chair's East Bowl) to 163 (the lake trail)
+export const LMAP = { x0: -130, z0: -165, w: 256, d: 328, nx: 512, nz: 656 };      // 2 px per metre; x from -130 to 126, z from -165 (the Summit Shoulder) to 163 (the lake trail)
 
 export function buildLights(C) {
-  const { scene, T, B, LI, PR, E, L } = C, LT = { lv: new Float32Array(NKIND), dusk: 0, counts: {} }, Hs = T.Hs;
+  const { scene, T, B, LI, PR, E, L, W } = C, LT = { lv: new Float32Array(NKIND), dusk: 0, counts: {} }, Hs = T.Hs;
   const LV = { value: LT.lv }, COLU = { value: COL.map(c => new THREE.Vector3(...c)) }, UDAY = { value: 1 };
   // ---- windows: kind and switch-on threshold per window, classified by the building the window belongs to
   const wmesh = B.mesh && B.mesh.win, wins = [];                                                        // wins: { x, y, z, kind, thr }
@@ -105,18 +107,33 @@ export function buildLights(C) {
     if (near) for (const p of Lf.pts) if (p.tower) { const x = Lf.A[0] + Lf.ux * p.s, z = Lf.A[1] + Lf.uz * p.s; addGlow(x, p.y + 0.5, z, KIND.tower, 0, 1); } }
   // ---- coloured night trails (M3.7): sections, instanced edge poles with an LED cap, glow points, and the colour light map over the same rectangle as the village map
   const TR = { runs: {}, poles: 0, glowN: 0, towerAccents: 0, stationAccents: 0 }, tglow = { pos: [], col: [], size: [], grp: [] }, col3 = [0, 0, 0];
+  // where a trail pole may stand: not inside the groomed width of any piste (of any run, its own folded-back legs and the tubing lane included; the width varies along a run: r.hw(s)), not in a building
+  // footprint (1.5 m margin), not within a lift terminal and not within 1.4 m of a tree
+  const terms = B.list.filter(b => b.terminal).map(b => b.term), bls = B.list.filter(b => b.size && b.face !== undefined), allRuns = Object.values(T.runs), TC = 6, tgrid = new Map();
+  for (const t of (C.W && C.W.treeSpots) || []) { const k = Math.floor(t.x / TC) + ',' + Math.floor(t.z / TC); (tgrid.get(k) || tgrid.set(k, []).get(k)).push(t); }
+  const poleBlocked = (x, z) => { if (T.M.run[T.idx(Math.round((x - T.X0) / T.STEP), Math.round((z - T.Z0) / T.STEP))] > 0.5) return true; for (const r2 of allRuns) { const q = r2.path.nearest(x, z); if (q.d < (r2.hw ? r2.hw(q.s) : r2.w * 0.5) + 0.3) return true; } for (const t of terms) if (Math.hypot(x - t.cx, z - t.cz) < t.R + 1.2) return true;
+    for (const b of bls) { const dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz > 900) continue; const c = Math.cos(b.face), sn = Math.sin(b.face), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (Math.abs(lx) < b.size.w / 2 + 1.5 && Math.abs(lz) < b.size.d / 2 + 1.5) return true; }
+    const gx = Math.floor(x / TC), gz = Math.floor(z / TC); for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) { const l = tgrid.get((gx + i) + ',' + (gz + k)); if (l) for (const t of l) if ((t.x - x) ** 2 + (t.z - z) ** 2 < 1.4 * 1.4) return true; } return false; };
   const POLE = { step: 7, off: 0.9, h: 1.4 }, poleInst = [];      // a pole every 7 m on both edges of every night trail, 0.9 m beyond the groomed edge
   TRAIL_RUNS.forEach((id, k) => { const r = T.runs[id]; if (!r) return; const len = r.path.len, secs = trailSections(len, k); TR.runs[id] = { id, len, w: r.w, secs };
     for (let d = 4, j = 0; d < len - 3; d += POLE.step, j++) { const q = r.path.at(d), l = Math.hypot(q.dx, q.dz) || 1, nx = -q.dz / l, nz = q.dx / l; trailColour(secs, d, col3);
-      for (const side of [-1, 1]) { const o = r.w * 0.5 + POLE.off, x = q.x + nx * side * o, z = q.z + nz * side * o, y = Hs(x, z); if (T.M.run[T.idx(Math.round((x - T.X0) / T.STEP), Math.round((z - T.Z0) / T.STEP))] > 0.12) continue;      // never on another piste (the runs meet near the park)
-        poleInst.push([x, y, z, col3[0], col3[1], col3[2]]); tglow.pos.push(x, y + POLE.h + 0.12, z); tglow.col.push(col3[0], col3[1], col3[2]); tglow.size.push(5.2); tglow.grp.push(0); } } });
+      for (const side of [-1, 1]) { let x = 0, z = 0, y = 0, ok = false; for (const [extra, along] of [[0, 0], [1.5, 0], [0, -2.5], [0, 2.5], [3, 0], [2, 2.5], [2, -2.5], [5, 0], [7.5, 0]]) { const o = (r.hw ? r.hw(d) : r.w * 0.5) + POLE.off + extra; x = q.x + nx * side * o + (q.dx / l) * along; z = q.z + nz * side * o + (q.dz / l) * along; y = Hs(x, z); if (!poleBlocked(x, z)) { ok = true; break; } } if (!ok) continue;      // never on another piste, inside a building or under a lift station (the runs meet near the park and at the lift bottoms): stand a little further out, else leave the spot
+        poleInst.push([x, y, z, col3[0], col3[1], col3[2]]); tglow.pos.push(x, y + POLE.h + 0.12, z); tglow.col.push(col3[0], col3[1], col3[2]); tglow.size.push(3.8); tglow.grp.push(0); } } });
+  // fill pass: walk every run every 2 m; where an edge position has no marker within 9 m (hairpins, junctions and the foot of a lift, where the regular poles had to move or were dropped) add one on the nearest free spot
+  { const near = (x, z) => { let b = 1e9; for (const q of poleInst) { const d = (q[0] - x) ** 2 + (q[2] - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); }, inTerm = (x, z) => terms.some(t => Math.hypot(x - t.cx, z - t.cz) < t.R + 3); let added = 0;
+    TRAIL_RUNS.forEach(id => { const r = T.runs[id], run = TR.runs[id]; if (!r || !run) return; const len = r.path.len;
+      for (let d = 0; d <= len; d += 2) { const q = r.path.at(Math.min(d, len)), l = Math.hypot(q.dx, q.dz) || 1, tx = q.dx / l, tz = q.dz / l, nx = -tz, nz = tx;
+        for (const side of [-1, 1]) { const o = (r.hw ? r.hw(Math.min(d, len)) : r.w * 0.5) + POLE.off, ex = q.x + nx * side * o, ez = q.z + nz * side * o; if (inTerm(ex, ez) || near(ex, ez) <= 9) continue;
+          let best = null, bs = 1e9; for (const out of [0, 1.5, 3, 5, 7.5]) for (const al of [0, -3, 3, -6, 6]) { const x = ex + nx * side * out + tx * al, z = ez + nz * side * out + tz * al; if (poleBlocked(x, z)) continue; const sc = Math.hypot(x - ex, z - ez) + 0.5 * near(x, z) * -1 * 0; if (near(x, z) < 3.5) continue; if (sc < bs) { bs = sc; best = [x, z]; } }
+          if (!best) continue; trailColour(run.secs, Math.min(d, len), col3); const y = Hs(best[0], best[1]); poleInst.push([best[0], y, best[1], col3[0], col3[1], col3[2]]); tglow.pos.push(best[0], y + POLE.h + 0.12, best[1]); tglow.col.push(col3[0], col3[1], col3[2]); tglow.size.push(3.8); tglow.grp.push(0); added++; } } });
+    TR.filled = added; }
   TR.poles = poleInst.length;
   // lift towers of the night lifts and every terminal canopy carry coloured accents too (a ring of LED on the tower head, LED strips under the canopy edge)
   for (const [id, Lf] of Object.entries(LI.lifts)) { const night = id === 'parkChair' || id === 'meadowChair' || id === 'gA' || id === 'gB' || id === 'eagleChair', cols = Object.keys(TRAIL_PAL);
     if (night) for (const p of Lf.pts) if (p.tower) { const x = Lf.A[0] + Lf.ux * p.s, z = Lf.A[1] + Lf.uz * p.s, c = TRAIL_PAL[cols[Math.floor(p.s / 40 + (id.length)) % 4]]; tglow.pos.push(x, p.y + 0.6, z); tglow.col.push(c[0], c[1], c[2]); tglow.size.push(4.2); tglow.grp.push(1); TR.towerAccents++; } }
   for (const b of B.list) if (b.terminal) { const tm = b.term, c = TRAIL_PAL[['cyan', 'blue', 'purple', 'magenta'][(b.term.id.length + (b.term.end === 'top' ? 1 : 0)) % 4]];
     for (const l of b.lamps) { tglow.pos.push(l.x, l.y - 0.1, l.z); tglow.col.push(c[0], c[1], c[2]); tglow.size.push(5.4); tglow.grp.push(1); TR.stationAccents++; } }
-  { const pg = new THREE.BoxGeometry(0.2, POLE.h, 0.2, 1, 4, 1).translate(0, POLE.h / 2, 0), pp = pg.attributes.position, cc = new Float32Array(pp.count * 3);
+  { const pg = new THREE.BoxGeometry(0.17, POLE.h, 0.17, 1, 4, 1).translate(0, POLE.h / 2, 0), pp = pg.attributes.position, cc = new Float32Array(pp.count * 3);
     for (let i = 0; i < pp.count; i++) { const y = pp.getY(i), cap = clamp((y - POLE.h * 0.72) / (POLE.h * 0.28), 0, 1), v = 0.1 + 0.9 * cap * cap; cc[i * 3] = v; cc[i * 3 + 1] = v; cc[i * 3 + 2] = v * (0.96 + 0.04 * cap); }
     pg.setAttribute('color', new THREE.BufferAttribute(cc, 3));
     const pm = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), im = new THREE.InstancedMesh(pg, pm, Math.max(1, poleInst.length)), m4 = new THREE.Matrix4(), c3 = new THREE.Color();
@@ -126,10 +143,10 @@ export function buildLights(C) {
     const tp = new THREE.Points(tg, new THREE.ShaderMaterial({ vertexShader: trailVS, fragmentShader: trailFS, uniforms: tu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); tp.frustumCulled = false; tp.renderOrder = 7; scene.add(tp); TR.glow = tp; TR.glowU = tu; TR.glowN = tglow.size.length; }
   // the colour light map (RGB = colour x strength): a faint ribbon along the piste, in the colour of the nearest section, plus a pool round every pole (so the light comes in pools, brighter at the edges, and follows the piste)
   { const NX = LMAP.nx, NZ = LMAP.nz, K = NX / LMAP.w, data = new Uint8Array(NX * NZ * 4), rib = new Float32Array(NX * NZ), pool = new Float32Array(NX * NZ), near = new Float32Array(NX * NZ).fill(1e9), col = new Float32Array(NX * NZ * 3), cc = [0, 0, 0]; for (let i = 3; i < data.length; i += 4) data[i] = 255;
-    for (const id of TRAIL_RUNS) { const run = TR.runs[id]; if (!run) continue; const r = T.runs[id], R = run.w * 0.5 + 8.5;
+    for (const id of TRAIL_RUNS) { const run = TR.runs[id]; if (!run) continue; const r = T.runs[id], R = run.w * 0.5 + 7.5;
       for (let d = 0; d <= run.len; d += 1.5) { const q = r.path.at(d); trailColour(run.secs, d, cc); const px = (q.x - LMAP.x0) * K, pz = (q.z - LMAP.z0) * K, rr = R * K, x0 = Math.max(0, Math.floor(px - rr)), x1 = Math.min(NX - 1, Math.ceil(px + rr)), z0 = Math.max(0, Math.floor(pz - rr)), z1 = Math.min(NZ - 1, Math.ceil(pz + rr));
         for (let zz = z0; zz <= z1; zz++) for (let xx = x0; xx <= x1; xx++) { const dist = Math.hypot(xx + 0.5 - px, zz + 0.5 - pz) / K; if (dist >= R) continue; const o = zz * NX + xx; if (dist >= near[o]) continue; near[o] = dist; rib[o] = (1 - smooth(run.w * 0.3, R, dist)) * 0.42; col[o * 3] = cc[0]; col[o * 3 + 1] = cc[1]; col[o * 3 + 2] = cc[2]; } } }
-    const PR2 = 9.5; for (const q of poleInst) { const px = (q[0] - LMAP.x0) * K, pz = (q[2] - LMAP.z0) * K, rr = PR2 * K, x0 = Math.max(0, Math.floor(px - rr)), x1 = Math.min(NX - 1, Math.ceil(px + rr)), z0 = Math.max(0, Math.floor(pz - rr)), z1 = Math.min(NZ - 1, Math.ceil(pz + rr));
+    const PR2 = 8.5; for (const q of poleInst) { const px = (q[0] - LMAP.x0) * K, pz = (q[2] - LMAP.z0) * K, rr = PR2 * K, x0 = Math.max(0, Math.floor(px - rr)), x1 = Math.min(NX - 1, Math.ceil(px + rr)), z0 = Math.max(0, Math.floor(pz - rr)), z1 = Math.min(NZ - 1, Math.ceil(pz + rr));
       for (let zz = z0; zz <= z1; zz++) for (let xx = x0; xx <= x1; xx++) { const dist = Math.hypot(xx + 0.5 - px, zz + 0.5 - pz) / K; if (dist >= PR2) continue; const f = 1 - dist / PR2; pool[zz * NX + xx] += f * f * 0.42; } }
     for (let o = 0; o < NX * NZ; o++) { if (near[o] > 1e8) continue; const v = Math.min(1, rib[o] + pool[o]), e = o * 4; data[e] = Math.min(255, col[o * 3] * v * 255); data[e + 1] = Math.min(255, col[o * 3 + 1] * v * 255); data[e + 2] = Math.min(255, col[o * 3 + 2] * v * 255); }
     const tex = new THREE.DataTexture(data, NX, NZ, THREE.RGBAFormat); tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
@@ -153,8 +170,9 @@ export function buildLights(C) {
     if (LT.U) LT.U.uLvl.value.set(LT.lv[KIND.street], LT.lv[KIND.flood], LT.lv[KIND.lamp]);
     { const fogK = clamp(E.fog * 0.6 + E.precip * 0.25, 0, 1), lvT = LT.lv[KIND.trail], lvA = LT.lv[KIND.accent];      // fog and falling snow dim the pools a little and widen the halo round each LED
       if (LT.UT) LT.UT.uLvlT.value = lvT * (1 - 0.22 * fogK);
-      if (TR.glowU) { TR.glowU.uLvT.value = lvT; TR.glowU.uLvA.value = lvA; TR.glowU.uOp.value = 0.9 * (E.precip > 0.6 ? 0.85 : 1); TR.glowU.uHalo.value = 1 + 0.7 * fogK; }
-      if (TR.poleMat) TR.poleMat.color.setScalar(0.55 + 0.95 * lvT); }
+      if (TR.glowU) { TR.glowU.uLvT.value = lvT; TR.glowU.uLvA.value = lvA; TR.glowU.uOp.value = 0.42 * (E.precip > 0.6 ? 0.85 : 1); TR.glowU.uHalo.value = 1 + 0.7 * fogK; }
+      if (TR.poleMat) TR.poleMat.color.setScalar(0.55 + 0.95 * lvT);
+      if (TR.poleMesh) TR.poleMesh.visible = E.season === 'winter'; }      // the posts belong to the winter night-skiing season: no dark posts along the summer pistes
     if (PR.lampMat) PR.lampMat.color.copy(cLamp0).lerp(cLamp1, LT.lv[KIND.street]);
     if (PR.floodMat) PR.floodMat.color.copy(cLamp0).multiplyScalar(0.55).lerp(cFlood1, LT.lv[KIND.flood]);
     const cab = LT.lv[KIND.lamp]; for (const Lf of Object.values(LI.lifts)) if (Lf.glass) Lf.glass.material.emissive.setRGB(1.0, 0.74, 0.4).multiplyScalar(0.95 * cab);

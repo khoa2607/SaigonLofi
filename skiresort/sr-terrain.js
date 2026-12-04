@@ -378,7 +378,7 @@ export function terrainMaterial(opts = {}) {
       reflectedLight.indirectDiffuse += diffuseColor.rgb * lc * (0.2 + 0.8 * snowW) * srUp * srUp * 0.95; }
     if (uLvlT > 0.001) { vec3 tm = texture2D(uTrailMap, (vWP.xz - uLightRect.xy) * uLightRect.zw).rgb;      // coloured night trails (M3.7): electric light that follows the piste, strongest on snow
       float tUp = clamp(inverseTransformDirection(normal, viewMatrix).y, 0.0, 1.0);
-      reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.75 + 0.25) * tm * uLvlT * (0.25 + 0.75 * snowW) * tUp * tUp * 0.7; }
+      reflectedLight.indirectDiffuse += (diffuseColor.rgb * 0.75 + 0.25) * tm * uLvlT * (0.25 + 0.75 * snowW) * tUp * tUp * 0.23; }
     float direct = dot(reflectedLight.directDiffuse, vec3(0.333)) / max(0.05, dot(diffuseColor.rgb, vec3(0.333)));
     vec3 cell = floor(vWP * 3.0); vec3 vd = normalize(cameraPosition - vWP);
     float tw = srH(cell + floor(vd * 9.0));

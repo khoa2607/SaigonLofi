@@ -64,7 +64,7 @@ async function boot() {
   G.autoSeason = Q.get('season') === 'auto' || (!Q.get('season') && !!pref('auto', false)); NP.init(); for (let i = 0; i < 160; i++) { LI.update(0.1, i * 0.1); NP.update(0.1, getCtx()); } if (window.__proto) window.__proto.pin();                   // warm start: the resort is already busy on the first frame
   XP = buildXP({ OC, cam, T, NP, LI, E, W, B, scene, getCtx, actText, ui: { toast: (txt, ms) => tick(txt, true), xpHud, xpShow: showXpBar, xpEnd }, onCafe: on => SA && SA.cafe(on), statusText: () => statusText() });
   SA = buildAudio(() => MW, { E, XP, NP, LI, W, OC, cam, B, T, getCtx }); EV = buildEvents({ scene, E, PR, B, T, NP, tick, SA, getCtx, OC });
-  LT = buildLights({ scene, T, B, LI, PR, E }); AT = buildAtmos({ scene, T, B, E, W, PR, renderer });
+  LT = buildLights({ scene, T, B, LI, PR, E, W }); AT = buildAtmos({ scene, T, B, E, W, PR, renderer });
   window.SR = { THREE, renderer, scene, cam, T, W, B, LI, PR, E, NP, OC, XP, SA, EV, LT, AT, nav, getCtx, G, MW: () => MW };
   initUI(); resize(); setLoad('sr.l.done', 1); await nextFrame(); $('load').classList.add('done'); G.last = performance.now(); renderer.setAnimationLoop(frame);
 }
