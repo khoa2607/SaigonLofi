@@ -400,3 +400,13 @@ Rig features only; no new activity animation (skiing, snowboarding, tubing, park
 * Visual tuning was done in software GL only; the thumbnail is a 2D pixel postcard like the other cards.
 * Audio is synthesised noise/oscillator layers (no samples); it is tested for wiring and response to weather, not by ear.
 * The tubing lane is groomed snow in spring only because it is a snow-maker run; other low runs are bare in spring/summer by design.
+
+## M3.11 — Complete trail lighting and continuous skiing
+
+**Lighting.** All 11 skiable runs now carry coloured trail lighting from start to end (Blue/Cyan/Purple/Magenta palette; red only on the Forest Trail). Poles follow the groomed half-width of each piste, with offset/along fallbacks and a fill pass so no gap exceeds the spacing limit. Poles are never placed in buildings, trees, lift stations or masked terrain. Glow is an additive instanced Points layer plus a 512x656 light map sampled in the terrain shader (subtle snow glow). Lights fade in gradually from golden hour, stay on all night, fade at sunrise and exist only in winter. Poles 294, glow points 340; draw calls unchanged. `tests/skiresort-m311-trail-coverage.mjs` detects missing branches and uncovered endpoints.
+
+**Continuous skiing.** Root cause: each piste segment was a separate NPC `ski` plan step, so at a segment boundary the NPC ended the step, walked or re-boarded, then started the next. Now `updateRun` hands off to the next segment of the same named route without stopping (`joinRun` blends position and velocity with no snap). Topology is unchanged. `tests/skiresort-m311-descents.mjs` ran 2189 descents across 2 winter scenarios with no walking, no mid-descent boarding, no teleport, no stuck and grounded throughout.
+
+**Tests run (all pass):** anim, browser, buildings, life, lights, m310-camera, m311-descents, m311-trail-coverage, m38-audio, m38-transitions, m39-life, m39-nav, night-trails, outfits, queue, rig, seasons, ski-routes, ski-world, ski, terminals, life-anim.
+
+**Limitations.** Close-up c1 has a large flat slope in the foreground (camera sits on the slope). Software-GL timings are not meaningful; only draw calls and triangle counts are reported. Phone-size lighting was checked only through the existing seasons/lights tests, not a dedicated shot set.
