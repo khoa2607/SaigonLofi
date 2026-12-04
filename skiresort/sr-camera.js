@@ -48,5 +48,8 @@ export class OrbitCam {
     this.place();
   }
   place() { const c = this.c, T = this.T, cp = Math.cos(c.pitch); let x = c.tx + Math.sin(c.yaw) * cp * c.dist, z = c.tz + Math.cos(c.yaw) * cp * c.dist, y = c.ty + Math.sin(c.pitch) * c.dist;
-    const gy = (T.Hview ? T.Hview(x, z) : T.Hs(clamp(x, T.X0, T.X1), clamp(z, T.Z0, T.Z1))) + 3.5; if (y < gy) y = gy; this.cam.position.set(x, y, z); this.cam.lookAt(c.tx, c.ty, c.tz); }
+    const gy = (T.Hview ? T.Hview(x, z) : T.Hs(clamp(x, T.X0, T.X1), clamp(z, T.Z0, T.Z1))) + 3.5; if (y < gy) y = gy;
+    // never inside a building or a station: the camera rides up over the roof (smoothed by the damped orbit that feeds it)
+    if (this.obstacles) for (const b of this.obstacles) { const dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz > 1600) continue; const cc = Math.cos(b.face), ss = Math.sin(b.face), lx = dx * cc - dz * ss, lz = dx * ss + dz * cc; { const e = Math.max(Math.abs(lx) - b.size.w / 2, Math.abs(lz) - b.size.d / 2) - 1.4, k = e <= 0 ? 1 : e >= 6 ? 0 : 1 - e / 6, base = b.y !== undefined ? b.y : T.Hs(b.x, b.z), need = base + (b.size.h + 1.4) * (k * k * (3 - 2 * k)); if (y < need) y = need; } }
+    this.cam.position.set(x, y, z); this.cam.lookAt(c.tx, c.ty, c.tz); }
 }

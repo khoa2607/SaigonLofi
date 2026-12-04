@@ -58,7 +58,7 @@ async function boot() {
   B = buildBuildings(T, scene); LI = buildLifts(T, scene); PR = buildProps(T, paths, scene, B); E = buildEnv(T, scene, renderer, W, B, { quality: cfg.shadow }); E.lampMat = PR.lampMat; E.onSeason = s => PR.applySeason(s); setLoad('sr.l.people', 0.75); await nextFrame();
   nav = buildNav(T, paths, B, LI); NP = buildNPC(T, paths, B, LI, nav, scene, getCtx, { count: cfg.npc, cam, season: () => E.season });
   if (Q.get('proto') === 'char') window.__proto = (await import('./sr-chars.js')).placePrototypes(scene, T, 'all', NP);   // dev only: plush character prototype beside the NPCs
-  OC = new OrbitCam(cam, $('c'), T);
+  OC = new OrbitCam(cam, $('c'), T); OC.obstacles = B.list;
   // initial preferences / URL
   const season = SEASONS.includes(Q.get('season')) ? Q.get('season') : pref('season', 'winter'); E.setSeason(season); { const tm = Q.get('time') || pref('time', 'auto'); E.setTime(tm); if (E.hourTarget !== null) { E.hour = E.hourTarget; E.hourTarget = null; } else if (tm === 'auto') E.hour = Q.get('hour') ? +Q.get('hour') : 10.5; const wx = Q.get('wx') || pref('wx', 'auto'); E.setWeather(wx); if (wx !== 'auto') { const w = E.tgt; E.cloud = w.cloud; E.precip = w.precip; E.fog = w.fog; E.wind = w.wind; } }
   G.autoSeason = Q.get('season') === 'auto' || (!Q.get('season') && !!pref('auto', false)); NP.init(); for (let i = 0; i < 160; i++) { LI.update(0.1, i * 0.1); NP.update(0.1, getCtx()); } if (window.__proto) window.__proto.pin();                   // warm start: the resort is already busy on the first frame
