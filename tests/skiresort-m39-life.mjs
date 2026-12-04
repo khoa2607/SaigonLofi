@@ -30,7 +30,7 @@ await withChrome(1000, 600, async ({ base, send, ev }) => {
   check('click on a shop at midday: name, kind and Open', day.name === 'Bakery' && /Shop|Cửa hàng/.test(day.role) && /Open|Đang mở/.test(day.act), day);
   await ev(SET('winter', 23.5, 'clear')); const night = await ev(CLICK(shop.x, shop.y, shop.z), true);
   check('the same shop at night says Closed', /Closed|Đã đóng/.test(night.act), night);
-  await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 0`);
+  await ev(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 0`);
   const esc = await ev(`({ hidden: document.getElementById('npcCard').hidden, ring: SR.scene.children.some(o => o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x9be3ff && o.visible && o.geometry.type === 'RingGeometry') })`);
   check('Esc closes the place card and removes its ring (back to the free observer camera)', esc.hidden && !esc.ring, esc);
   // ---- character card: click, follow, return
