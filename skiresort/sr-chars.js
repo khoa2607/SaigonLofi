@@ -340,6 +340,13 @@ function fitSkis(P, sc, spread, yaw, hipY, F, roll) {
     DY[side] = cl(oy - vL.y, -0.4, 0.7) / sc; DTH[side] = dth;
   }
 }
+// the base frame of a pose exactly as computePose builds it (position, heading, then the tilt with the ground by P.align). Gear that is not part of the rig (the bicycle,
+// the paddle board, the kayak, the fishing rod: sr-actgear.js) is placed in this frame, so it follows the rider on slopes and in turns. Writes into out and returns it.
+export function poseBase(P, out) {
+  const al = P.align || 0, sc = (P.scale || 1) * CHAR_SCALE; tE.set(0, P.yaw || 0, 0, 'YXZ'); qBase.setFromEuler(tE);
+  if (al > 0 && P.ny !== undefined && P.ny < 0.99999) { vA.set(P.nx * al, 1 + (P.ny - 1) * al, P.nz * al).normalize(); qTilt.setFromUnitVectors(UPV, vA); qBase.premultiply(qTilt); }
+  return out.compose(tV.set(P.x, P.y, P.z), qBase, tS.set(sc, sc, sc));
+}
 const CARRY = new THREE.Matrix4(); let carryReady = false;               // the carried board relative to the left hand (see initCarry)
 export function computePose(P) {
   const sc = (P.scale || 1) * CHAR_SCALE, cr = P.crouch || 0, sit = !!P.sit, board = P.gear === 'board' && !sit, skiG = P.gear === 'ski' && (!sit || !!P.sitSki);

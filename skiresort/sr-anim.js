@@ -6,6 +6,7 @@
 // two steps, and a stance foot moves backwards relative to the hip at exactly the walking speed, so it stays planted on the ground.
 import { CHAR_SCALE } from './sr-chars.js';
 import { newSki, skiPose } from './sr-skianim.js';
+import { newBike, bikePose, newPaddle, supPose, newKayak, kayakPose, newFish, fishPose } from './sr-actanim.js';
 
 // gait constants (model units; world = model * CHAR_SCALE * agent scale). Leg reach (hip to sole) is 0.398.
 export const GAIT = {
@@ -21,7 +22,7 @@ export const GAIT = {
 export const stepLength = scale => GAIT.STEP * CHAR_SCALE * scale;     // metres per step
 
 export function newAnim() {
-  return { px: NaN, pz: NaN, ph: 0, w: 0, feet: new Float32Array(4), pl: new Float32Array(2), sk: newSki(), tsp: 0, ttw: 0, nx: 0, ny: 1, nz: 0, seen: false, sy: 0, qp: 0,
+  return { px: NaN, pz: NaN, ph: 0, w: 0, feet: new Float32Array(4), pl: new Float32Array(2), sk: newSki(), bk: newBike(), pd: newPaddle(), kp: newKayak(), fh: newFish(), hands: new Float32Array(6), tsp: 0, ttw: 0, nx: 0, ny: 1, nz: 0, seen: false, sy: 0, qp: 0,
     P: { x: 0, y: 0, z: 0, yaw: 0, lean: 0, pitch: 0, twist: 0, crouch: 0, arms: [0, 0], armOut: 0, legSpread: undefined, skiYaw: 0, wedge: 0, edge: 0,
       sit: false, sitSki: false, gear: 'none', poles: false, boardHold: false, scale: 1, hip: 0.4, feet: null, hands: null, poleLift: null, groundH: null, nx: 0, ny: 1, nz: 0, align: 0 } };
 }
@@ -88,11 +89,14 @@ export function poseFromAgent(ag, dt, nrm, groundH) {
   switch (pose) {
     case 'ski': if (onSnowGear && gear === 'ski') { A.sk.dt = dt; skiPose(A, P, ag); if (groundH) P.groundH = groundH; } else { P.crouch = 0.35; P.pitch = 0.25; P.arms[0] = P.arms[1] = -0.35; } break;
     case 'board': P.yaw += Math.PI / 2 * (ag.sdir || 1); if (onSnowGear) P.gear = 'board'; P.crouch = 0.35; P.pitch = 0.1; P.arms[0] = -0.5; P.arms[1] = 0.4; P.armOut = 0.25; break;
-    case 'sit': case 'tube': case 'bike': {
+    case 'bike': A.bk.dt = dt; A.bk.dist = d; bikePose(A, P, ag); break;
+    case 'sup': supPose(A, P, ag); break;
+    case 'kayak': kayakPose(A, P, ag); break;
+    case 'fish': fishPose(A, P, ag); break;
+    case 'sit': case 'tube': {
       // the old rig's seated hip was 0.5 * scale above ag.y: rest the round bottom of the bean (0.27 * scale above the root) just below it
       P.sit = true; P.arms[0] = P.arms[1] = -0.3;
       if (pose === 'tube') { P.y = ag.y + 0.02; P.yaw += ag.spin || 0; P.arms[0] = P.arms[1] = -0.6; P.armOut = 0.35; }
-      else if (pose === 'bike') { P.y = ag.y + 0.65 - 0.27 * sc; P.arms[0] = P.arms[1] = -1.0; P.pitch = 0.35; }
       else { P.y = ag.y + 0.23 * sc - 0.06; if (mode === 'ride' && gear === 'ski') { P.gear = 'ski'; P.sitSki = true; }
         if (mode === 'rest') { A.tsp += ((ag.speaking ? 1 : 0) - A.tsp) * (1 - Math.exp(-dt * 4)); A.ttw += ((ag.at || 0) - A.ttw) * (1 - Math.exp(-dt * 2)); P.twist = A.ttw; P.arms[0] = -0.2 - A.tsp * (0.35 + 0.3 * Math.sin(ph * 2.4 + ag.id)); P.arms[1] = -0.2 - A.tsp * 0.25; P.pitch += 0.03 * Math.sin(ph * 0.8 + ag.id); } }
       break; }
