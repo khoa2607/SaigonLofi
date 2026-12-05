@@ -428,3 +428,40 @@ Rig features only; no new activity animation (skiing, snowboarding, tubing, park
 **Pre-existing failure, unrelated:** `skiresort-lights` "night run view is dark overall" reads 0.204 against the 0.2 limit; HEAD (M3.11) gives identical numbers. Not touched.
 
 **Limitations.** In the real summer and fall the snow line leaves the Summit Shoulder / Panorama snow-covered, so only 9 of the 11 skiable segments are bikeable then; all 11 are exercised in the test with a snow-free override (`snowLine: 200` in the page context only). A skier already on a multi-lift plan when a circuit changes mode finishes the plan. Screenshots are in `docs/skiresort/screenshots/m312/`; they have not been reviewed or approved by the owner.
+
+### M3.12 completion — activity density, lake population, release
+
+**Diagnosis (why bikes and boards were rare).** Measured with `tests/skiresort-m312-density.mjs` (agents doing each activity *at the same moment*, 10 simulated minutes, fixed 0.1 s steps) on `fe950ec`: summer ~11 riders, spring ~5 bikers + ~3 skiers, **SUP 1-2 at a time**. Causes, in order of impact:
+1. *Choice is not concurrency.* `pickKind` only set how often a visitor chooses an activity; 70 % of an outing is walking to the lift, queueing, riding up and walking back, and a bike plan took only one lap on multi-lift circuits. Lake outings ended with a long walk back to the plaza, so lake users spent about a third of their time off the water.
+2. *Nobody steered by what was happening.* No feedback from the number currently on the water / on the circuits, so a handful of paddlers out of ~130 sport visitors was the equilibrium.
+3. *Lake capacity.* Six lanes in total, shared by SUP, kayak and (indirectly) the cooldown rule; a SUP outing lasted 80-170 s.
+4. *Queues.* Bikers piled up in lift queues (up to 20 in spring) and the queue itself counted as "busy" with nothing visible on the slopes.
+Not causes: snow thresholds (the same circuits are open), camera, spawn positions, population size (230-240 of 250 agents are visible at midday).
+
+**Changes (all in `skiresort/sr-npc.js`; winter RNG sequence and behaviour unchanged, verified: winter 21.17 skiers on average before and after).**
+- Concurrency targets per season (`TARGET`, scaled by the visitor population): the planner counts what is happening (`activeNow`) and boosts an activity below its target, damps one at its target; lake activities and snow/bike below target are chosen first with a probability that grows with the gap. Casual visitors join the lake with the same boost.
+- Bike laps: up to 3 (spring skiing too), a lake outing no longer ends with a walk to the plaza, SUP outings last 160-280 s, nobody joins a circuit whose lift queue already holds 9 people (outside winter).
+- Lake: 12 concentric lanes (was 6) with interleaved radii (0.27-0.89 of the shoreline radius), at most 10 SUP reservations and 3-4 kayaks at once; a craft keeps 2.8 m from lower-numbered craft by a smooth sidestep (never onto land). Lanes are reserved while occupied and released on return (0 stranded in all runs).
+- The shared geometry, rigs, gear instances and snow rules are untouched.
+
+**Measured (10 simulated minutes after a 4-minute warm-up, noon unless stated; simultaneous counts, not unique agents):**
+
+| | riders (on slope) | skiers | SUP avg (min-max) | kayak | anglers |
+|---|---|---|---|---|---|
+| Spring | 6.7 (+ ~8 queueing / on lifts) | 4.4 | 6.6 (3-10), 90 % of the time 4-10 | 2.2 | 3.1 |
+| Summer 12h | 15.7 (7-24) | 0.7 | 6.4 (4-9) | 2.3 | 3.7 |
+| Summer 15h | 16.2 (7-27) | 0.8 | 6.4 (4-9) | 2.3 | 3.5 |
+| Fall | 16.0 (9-27) | 0.6 | 0 | 0 | 4.0 |
+| Winter | 0 | 22.3 | 0 | 0 | 0 |
+
+Summer and fall riders spread over all 6-7 open bike circuits (forest, bowl, park, eagleWest, pine, meadow, eagle). Spring has three bike circuits (the lower mountain) and three ski circuits (eagle, summit, upper), so spring bikers are bounded by the lift capacity of the lower lifts. All 12 lanes are used; minimum separation between two craft 1.0-1.4 m (boards are ~1 m wide).
+
+**Tests.** New `tests/skiresort-m312-density.mjs` (simultaneous counts, circuits used, lane reservation/separation/stranding, seasonal matrix). `skiresort-m312-world.mjs` now ignores descents that are already half way down at the start of the observation (the world is warm-started with people on the mountain); everything else unchanged: 2098 bike descents on all 11 skiable segments (snow-free override) + real snow lines, 2098 clean, 0 walk / lift / jump / stuck, lift compatibility 2724 bike rides, 0 wrong. Full Ski Resort suite: see the final report; all pass. `skiresort-lights` "night run view is dark overall" measures 0.198 against the 0.2 limit in this run (the earlier 0.204 report was not reproduced; the margin is 0.002, no lighting code was touched).
+
+**Visual review** (`docs/skiresort/screenshots/m312-final/`, made by `tests/skiresort-m312-final-shots.mjs`): spring/summer/fall/winter aerials, lake views (spring and summer with 7-8 boards, kayaks and anglers; fall with anglers only), rider-cluster views, bike close-ups (side and front), a biker's continuous East Bowl -> Valley descent (`seq-bike-summer.mp4`, key frames) and a skier's Shoulder -> Panorama descent in mixed spring conditions down to the Park Chair top (`seq-ski-spring-mixed.mp4`). Reviewed by me, not by the owner. Wide aerials show riders only as small dots (full-detail rendering is near-LOD only); the numeric concurrency tests are the evidence for "many riders", not the aerial frames.
+
+**Known limitations.**
+- In spring/summer/fall a skier on a circuit whose lower part is bare (eagle, summit) skis to the snow line, then walks to the Mid Station (`updateRun`, M3.12 behaviour kept: nobody skis on grass). A fully snow-covered descent exists only on `upper` (Shoulder -> Panorama -> Park Chair top).
+- In the real summer and fall the Summit Shoulder / Panorama stay snow-covered, so 9 of the 11 segments are bikeable then; all 11 are exercised with a snow-free override.
+- Spring concurrency is capped by lift capacity of the three lower circuits; the planner no longer sends riders into queues of 9 or more.
+- Software-GL timings are not meaningful; draw calls (<= 118), triangles (~1.0 M), geometries (151, constant) and simulation time (~1 ms) are reported.

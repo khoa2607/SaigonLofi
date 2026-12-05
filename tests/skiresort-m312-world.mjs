@@ -14,14 +14,15 @@ const PAGE = cfg => `(() => {
   const note = (...a) => { if (who.length < 10) who.push(a); };
   const endOf = (name) => { const R = routes[name]; if (R) { const nd = node(R.to); return [nd.x, nd.z]; } const C = NP.CIRC[name], s = C.segs || routes[C.route].segs, r = T.runs[s[s.length - 1]], q = r.path.at(r.path.len); return [q.x, q.z]; };
   const startOf = (name) => { const R = routes[name]; if (R) { const nd = node(R.from); return [nd.x, nd.z]; } const C = NP.CIRC[name], s = C.segs || routes[C.route].segs, r = T.runs[s[0]], q = r.path.at(0); return [q.x, q.z]; };
-  let both = 0;
+  let both = 0; const T0 = SR.G.t, ign = new Map();
   for (let i = 0; i < cfg.minutes * 600; i++) { step(); let sk = 0, bk = 0;
     for (const a of NP.agents) { if (a.hid) continue; const st = a.step; if (a.mode === 'ski') sk++; if (a.mode === 'bike') bk++;
       if (st && st.t === 'ride' && st.dir !== 'down' && a.mode === 'ride' && rideSeen.get(a.id) !== st) { rideSeen.set(a.id, st); const lm = NP.act.liftModes(st.lift), judge = cfg.snowLine === undefined;   /* the snow-free override swaps the snow away at t=0, so skiers already on their way (planned under the real snow) finish their plans: only the real-snow configurations are judged */
         if (a.gear === 'bike') { glob.bikeLiftRides++; if (judge && !lm.bike && cfg.season !== 'winter') { glob.wrongLift++; note(a.id, 'bike on lift', st.lift, JSON.stringify(lm)); } }
         else if ((a.gear === 'ski' || a.gear === 'board') && cfg.season !== 'winter') { glob.skiLiftRides++; if (judge && !lm.ski) { glob.wrongLift++; note(a.id, 'ski on lift', st.lift, JSON.stringify(lm)); } } }
       const biking = st && st.t === 'ski' && st.bike, d = rec.get(a.id);
-      if (!d) { if (biking && a.mode === 'bike') { const s0 = startOf(st.desc), r = P(st.desc); const startD = Math.hypot(a.x - s0[0], a.z - s0[1]); rec.set(a.id, { name: st.desc, r, px: a.x, pz: a.z, t0: SR.G.t, sdl: a.sd, still: 0, segs: 1, last: st.run, startD, bad: false }); glob.runs[st.run] = (glob.runs[st.run] || 0) + 1;
+      if (!d) { if (biking && a.mode === 'bike' && (SR.G.t - T0 < 30 && a.sd > 5 || ign.get(a.id) === st)) { ign.set(a.id, st); continue; }   /* already part-way down at the start of the observation (the world is warm-started with people on the mountain): not a descent that can be followed from push-off */
+        if (biking && a.mode === 'bike') { const s0 = startOf(st.desc), r = P(st.desc); const startD = Math.hypot(a.x - s0[0], a.z - s0[1]); rec.set(a.id, { name: st.desc, r, px: a.x, pz: a.z, t0: SR.G.t, sdl: a.sd, still: 0, segs: 1, last: st.run, startD, bad: false }); glob.runs[st.run] = (glob.runs[st.run] || 0) + 1;
           if (cfg.snowLine === undefined && NP.act.mode(st.desc) !== 'bike') { glob.wrongDesc++; note(a.id, 'bike on', st.desc, NP.act.mode(st.desc)); } if (a.gear !== 'bike') glob.dupGear++; } continue; }
       if (biking && st.desc === d.name) { if (st.run !== d.last) { d.last = st.run; d.segs++; glob.runs[st.run] = (glob.runs[st.run] || 0) + 1; }
         if (a.mode === 'walk' || a.pose === 'walk') { if (!d.fw) { d.fw = 1; glob.walk++; d.bad = true; note(a.id, 'walk', d.name); } } else if (a.mode === 'ride' || a.mode === 'queue') { if (!d.fr) { d.fr = 1; glob.ride++; d.bad = true; note(a.id, 'ride', d.name); } }

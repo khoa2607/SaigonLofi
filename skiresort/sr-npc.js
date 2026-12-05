@@ -175,24 +175,36 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const KW = { spring: { snow: 3.2, bike: 2.6, tube: 1.1, sup: 1.4, kayak: 1.2, fish: 1.5, hike: 1.5, photo: 0.8 }, summer: { snow: 0.7, bike: 3.6, sup: 1.9, kayak: 1.7, fish: 1.9, hike: 1.5, photo: 0.7 }, fall: { snow: 0.7, bike: 3.2, fish: 2.2, hike: 2.2, photo: 1.7 } };
   const KIX = ['snow', 'bike', 'tube', 'sup', 'kayak', 'fish', 'hike', 'photo'], affinity = (ag, k) => 0.55 + 0.9 * hash2(ag.id, KIX.indexOf(k) + 11, 4177);
   const lakeWx = c => !bad0(c) && c.wind < 0.6;
+  // Concurrency targets (M3.12 completion). Weights alone only set how often a visitor CHOOSES an activity; how many are doing it at one moment also depends on how long it takes and how many
+  // visitors are free to choose, so the planner steers by what is actually happening: an activity that is below its target of simultaneous participants is boosted (up to x6), one at or above
+  // its target is damped. Targets follow the season and the time of day (the visitor population scales them), never exceed what the circuits and the lake can hold, and are the numbers
+  // tests/skiresort-m312-density.mjs measures.
+  const TARGET = { spring: { snow: 14, bike: 26, sup: 7, kayak: 2, fish: 4 }, summer: { snow: 2, bike: 44, sup: 7, kayak: 3, fish: 4 }, fall: { snow: 2, bike: 40, fish: 4 } };      // snow/bike: skiers or riders on a circuit, in a queue or on a lift; sup/kayak/fish: on the water or at a spot
+  function activeNow() { const o = { snow: 0, bike: 0, sup: 0, kayak: 0, fish: 0 }; for (const a of NP.agents) { if (a.hid) continue; const m = a.mode;
+      if (m === 'ski' || ((m === 'queue' || m === 'ride') && (a.gear === 'ski' || a.gear === 'board'))) o.snow++; else if (m === 'bike' || ((m === 'queue' || m === 'ride') && a.gear === 'bike')) o.bike++; else if (m === 'water' && a.lk) o[a.lk.kind]++; else if (m === 'fish') o.fish++; } return o; }
+  function boostFor(k, c, act) { const tg = TARGET[c.season] || TARGET.summer, sc = Math.max(0.35, Math.min(1, c.pop / 0.7)), t = tg[k] === undefined ? 0 : tg[k] * sc; if (!t) return 1; const u = act[k] / t; return u >= 1 ? 0.3 : 1 + 4 * (1 - u) * (1 - u); }
   function pickKind(ag, c, snowOK, bikeOK) {
-    const tab = KW[c.season] || KW.summer, ks = Object.keys(tab), LK = NP.lake, ok = lakeWx(c), free = LK.slots.some(x => x === null);
-    const av = { snow: snowOK.length > 0, bike: bikeOK.length > 0, tube: c.season === 'spring' && !bad0(c), sup: ok && free && seasonAllows(c.season, 'sup'), kayak: ok && free && seasonAllows(c.season, 'kayak'), fish: ok && seasonAllows(c.season, 'fish') && LK.spots.some(x => x.user === null), hike: true, photo: true };
-    return pickW(ks, ks.map(k => av[k] ? tab[k] * affinity(ag, k) * (k === ag.lastKind ? 0.35 : 1) : 0)) || 'hike'; }
+    const tab = KW[c.season] || KW.summer, ks = Object.keys(tab), LK = NP.lake, ok = lakeWx(c), nSl = LK.slots.filter(x => x === null).length, act = activeNow(), tg = TARGET[c.season] || TARGET.summer, sc = Math.max(0.35, Math.min(1, c.pop / 0.7));
+    const kayaks = act.kayak, av = { snow: snowOK.length > 0, bike: bikeOK.length > 0, tube: c.season === 'spring' && !bad0(c), sup: ok && nSl > 0 && LK.slots.filter(id => id !== null && NP.byId[id] && NP.byId[id].lk && NP.byId[id].lk.kind === 'sup').length < 10 && seasonAllows(c.season, 'sup'), kayak: ok && nSl > 0 && kayaks < 4 && seasonAllows(c.season, 'kayak'), fish: ok && seasonAllows(c.season, 'fish') && LK.spots.some(x => x.user === null), hike: true, photo: true };
+    const boost = k => boostFor(k, c, act);
+    // a lake activity below its target is chosen first, with a probability that grows with the gap (the circuits cannot crowd the lake out: both draw on the same visitors)
+    for (const k of ['sup', 'kayak', 'fish', 'snow', 'bike']) if (av[k] && tg[k] && act[k] < tg[k] * sc && rnd() < (k === 'sup' ? 1.7 : k === 'snow' ? 0.45 : k === 'bike' ? 0.8 : 0.3) * (1 - act[k] / (tg[k] * sc))) return k;
+    return pickW(ks, ks.map(k => av[k] ? tab[k] * affinity(ag, k) * (k === ag.lastKind ? 0.35 : 1) * boost(k) : 0)) || 'hike'; }
   // a lake visit is one step ('water': launch from the shore, paddle a lane, come back; 'fish': a shoreline spot), reserved when it begins and released when it ends
   function planLake(ag, c, S, kind) {
     const LK = NP.lake; if (ag.kid || ag.parent || !lakeWx(c) || !seasonAllows(c.season, kind)) return false;
     if (kind === 'fish') { if (!LK.spots.some(x => x.user === null)) return false; ag.gear = 'rod'; ag.label = 'angler'; S.push({ t: 'fish', dur: rr(90, 200), act: 'fish', dst: 'Lake shore' }); }
-    else { if (!LK.slots.some(x => x === null)) return false; ag.gear = kind; ag.label = kind === 'sup' ? 'paddler' : 'kayaker'; S.push({ t: 'water', kind, dur: rr(80, 170), act: kind, dst: 'Lake' }); }
-    if (rnd() < 0.3) { const cf = cafes[(rnd() * cafes.length) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(40, 100), act: 'cafe', dst: cf.name }); } else S.push(walkTo(plazaPt(), { act: 'walk', dst: 'Plaza' }));
+    else { if (!LK.slots.some(x => x === null)) return false; ag.gear = kind; ag.label = kind === 'sup' ? 'paddler' : 'kayaker'; S.push({ t: 'water', kind, dur: kind === 'sup' ? rr(160, 280) : rr(90, 190), act: kind, dst: 'Lake' }); }
+    if (rnd() < 0.25) { const cf = cafes[(rnd() * cafes.length) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(40, 100), act: 'cafe', dst: cf.name }); }      // otherwise the next plan starts from the shore: no long walk back to the plaza between two outings
     return true; }
   function releaseLake(ag) { const LK = NP.lake; if (ag.lk) { if (LK.slots[ag.lk.slot] === ag.id) LK.slots[ag.lk.slot] = null; ag.lk = null; } if (ag.spot) { if (ag.spot.user === ag.id) ag.spot.user = null; ag.spot = null; } }
   NP.releaseLake = releaseLake;
   function planSport(ag, c) {
     const S = [], hr = c.hour, night = c.night > 0.5;
     const winter = c.season === 'winter', gearSki = ag.pref < 0.5;
-    const snowOK = Object.keys(CIRC).filter(n => circuitAvail(c, n, 'ski') && (!night || (n === 'park' || n === 'meadow')));
-    const bikeOK = night || winter ? [] : Object.keys(CIRC).filter(n => circuitAvail(c, n, 'bike'));
+    const shortQ = n => winter || CIRC[n].lifts.every(l => Q[l].bottom.length < 9);          // outside winter nobody joins a circuit whose lift queue is already long (the other circuits and the lake are on offer)
+    const snowOK = Object.keys(CIRC).filter(n => circuitAvail(c, n, 'ski') && shortQ(n) && (!night || (n === 'park' || n === 'meadow')));
+    const bikeOK = night || winter ? [] : Object.keys(CIRC).filter(n => circuitAvail(c, n, 'bike') && shortQ(n));
     let kind;
     if (winter) kind = 'snow';
     else if (night) kind = 'night';
@@ -206,7 +218,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     if (kind === 'snow' || kind === 'bike') {
       const bk = kind === 'bike'; ag.gear = bk ? 'bike' : gearSki ? 'ski' : 'board'; ag.label = bk ? 'biker' : gearSki ? 'skier' : 'board'; const names = bk ? bikeOK : snowOK;
       if (!bk && gearSki && ag.skill < 0.4 && lessonHours(c) && rnd() < 0.55) { const r = LF.joinLesson(ag); if (r) S.push(walkTo({ x: r.x, z: r.z }, { act: 'walk', dst: 'Ski school' }), { t: 'meet', kind: 'lesson', role: 'student', meet: r.meet, slot: r.slot, dur: rr(70, 140), act: 'lesson', dst: 'Ski school' }); } let w = names.map(n => { const C = CIRC[n]; const f = C.pick === 'beg' ? (1 - ag.skill) * 1.4 : C.pick === 'park' ? (bk ? 0.8 : ag.pref > 0.25 && ag.pref < 0.4 || !gearSki ? 1.2 : 0.3) : C.pick === 'adv' ? ag.skill * 1.2 : 0.7; return 0.1 + f; }); let r = rnd() * w.reduce((a, b) => a + b, 0), pick = names[0]; for (let i = 0; i < names.length; i++) { r -= w[i]; if (r <= 0) { pick = names[i]; break; } }
-      const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const route = circuitSegs(C), runsNow = route; for (let rep = 0; rep < 2; rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid && rep === 0) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: bk ? 'bike' : gearSki ? 'ski' : 'board', dst: T.runs[rid].name, desc: pick, bike: bk }); } if (C.lifts.length > 1) break; }
+      const C = CIRC[pick]; const nearMid = Math.hypot(ag.x - L.gondola.mid[0], ag.z - L.gondola.mid[1]) < 48; const route = circuitSegs(C), runsNow = route; for (let rep = 0; rep < (bk || c.season === 'spring' ? 3 : 2); rep++) { for (const lid of C.lifts) { if (lid === 'gA' && nearMid && rep === 0) continue; S.push({ t: 'ride', lift: lid, act: lifts[lid].type === 'gondola' ? 'gondola' : 'chair', dst: lifts[lid].name }); } for (const rid of runsNow) { S.push({ t: 'ski', run: rid, act: bk ? 'bike' : gearSki ? 'ski' : 'board', dst: T.runs[rid].name, desc: pick, bike: bk }); } if (C.lifts.length > 1 && !bk && c.season !== 'spring') break; if (rep === 1 && (bk || c.season === 'spring') && rnd() < 0.5) break; }
       if (C.after) S.push({ t: 'ride', lift: C.after, dir: 'down', act: 'chair', dst: lifts[C.after].name });
       if (rnd() < 0.22) { const cf = cafes[(rnd() * 2) | 0]; S.push(walkTo(cf.door, { act: 'walk', dst: cf.name }), { t: 'cafe', cafe: cf, dur: rr(50, 120), act: 'cafe', dst: cf.name }); }
       else if (rnd() < 0.3) S.push({ t: 'life', what: rnd() < 0.5 ? 'rest' : 'chat', act: 'walk', dst: '' });          // after skiing: a rest on a bench or a chat, planned when the skier gets there
@@ -221,6 +233,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
     const S = [], bad = bad0(c); ag.gear = 'none'; ag.label = fam ? 'parent' : 'tourist'; const night = c.night > 0.5;
     if (night) return planCasualNight(ag, c);
     const gold = golden(c), lun = lunch(c) ? 1.8 : 1, w = { chat: bad ? 0.8 : 2.8, rest: bad ? 0.2 : 1.8, stroll: bad ? 0.6 : 2.6, photo: bad ? 0 : 0.7 + (gold ? 3 : 0) + (ag.look === PHOTOG ? 2.5 : 0), plaza: 1.2, shop: 1.4, cafe: 2.0 * lun, gondola: bad ? 0 : 2.2, view: bad ? 0 : 1.0 + (gold ? 1.5 : 0), lake: bad || c.season === 'winter' ? 0 : 1.2, church: 0.5, skate: c.season === 'winter' ? 1.5 : 0, snow: (c.season === 'winter' || c.season === 'spring') && !bad ? 1.5 : 0, picnic: bad || c.season === 'winter' || c.season === 'fall' ? 0 : 1.2, camp: c.season === 'summer' || c.season === 'fall' ? 0.6 : 0, tube: (c.season === 'winter' || c.season === 'spring') && !bad ? (fam ? 2.2 : 0.9) : 0, fish: !bad && !ag.kid && seasonAllows(c.season, 'fish') ? 0.9 : 0, sup: !bad && !ag.kid && seasonAllows(c.season, 'sup') ? 0.45 : 0, kayak: !bad && !ag.kid && seasonAllows(c.season, 'kayak') ? 0.4 : 0 };
+    { const act = activeNow(); for (const k of ['fish', 'sup', 'kayak']) if (w[k]) w[k] *= boostFor(k, c, act) * (k === 'sup' ? 6 : 1.5); }
     let tot = 0; for (const k in w) tot += w[k]; let r = rnd() * tot, kind = 'plaza'; for (const k in w) { r -= w[k]; if (r <= 0) { kind = k; break; } }
     if (kind === 'chat' && !planChat(ag, c, S)) kind = 'plaza'; else if (kind === 'rest' && !planRest(ag, c, S)) kind = 'plaza'; else if (kind === 'stroll' && !planStroll(ag, c, S)) kind = 'plaza'; else if (kind === 'photo' && !planPhoto(ag, c, S)) kind = 'view'; else if ((kind === 'fish' || kind === 'sup' || kind === 'kayak') && !planLake(ag, c, S, kind)) kind = 'plaza'; if (kind === 'view' && !planView(ag, c, S)) kind = 'plaza';
     if (kind === 'chat' || kind === 'rest' || kind === 'stroll' || kind === 'photo' || kind === 'view') { }
@@ -333,7 +346,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   const easeOutOfBuildings = (ag, dt) => { if ((ag.mode !== 'walk' && ag.mode !== 'follow') || ag.hid || ag.stage === 3) return; for (let i = 0; i < rects.length; i++) { const r = rects[i], dx = ag.x - r.cx, dz = ag.z - r.cz; if (dx * dx + dz * dz > r.R2) continue; const lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c, ex = r.hw + 0.15 - Math.abs(lx), ez = r.hd + 0.15 - Math.abs(lz); if (ex > 0 && ez > 0) { const mv = Math.min(Math.min(ex, ez), 3 * dt), ox = ex < ez ? (lx < 0 ? -1 : 1) * mv : 0, oz = ex < ez ? 0 : (lz < 0 ? -1 : 1) * mv; ag.x += ox * r.c + oz * r.s; ag.z += -ox * r.s + oz * r.c; place(ag); return; } } };
   NP.easeOut = easeOutOfBuildings; NP.navTools = { blockedAt, legClear, routeAround };
   // M3.12: the lake (shoreline radii, fishing spots, six paddling lanes) from the real heightfield; the spots keep clear of buildings
-  NP.lake = buildLakeSites(Hs, WATER_Y, L.lake, (x, z) => blockedAt(x, z, 1.5)); NP.lake.slots = [null, null, null, null, null, null];
+  NP.lake = buildLakeSites(Hs, WATER_Y, L.lake, (x, z) => blockedAt(x, z, 1.5)); NP.lake.slots = new Array(12).fill(null);
   const wp = (ag, pts) => { if (ag.stage === 0 && ag.step && ag.step.t === 'ski') rimOut(ag); if (pts.length > 1) pts = pts.filter((q, i) => i === pts.length - 1 || !inWheel(Array.isArray(q) ? q[0] : q.x, Array.isArray(q) ? q[1] : q.z)); ag.route = detour(ag, routeBuildings(ag, pts)); ag.rp = 0; ag.mode = 'walk'; place(ag); };
   function walkRoute(ag, to) { const d = Math.hypot(to.x - ag.x, to.z - ag.z); wp(ag, d < 24 ? [[to.x, to.z]] : nav.route(ag, to)); }
   function begin(ag, st) {
@@ -355,7 +368,7 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
       case 'tube': { const r = T.runs[st.run]; ag.stage = 0; ag.pose = 'walk'; const off = runOff(r), p0 = r.path.at(off); walkRoute(ag, { x: p0.x, z: p0.z }); ag.sd = off; ag.vel = 0.8; ag.lat = 0; ag.latPh = rnd() * 6; break; }
       case 'water': { const LK = NP.lake, sl = LK.slots.indexOf(null); if (sl < 0) { ag.mode = 'idle'; ag.t = 0.05; ag.pose = 'stand'; break; }
         const th = Math.atan2(ag.z - LK.cz, ag.x - LK.cx); let best = th, bs = -1; for (let j = 0; j < 12; j++) { const a = th + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.35; let md = 9; for (const id of LK.slots) { const o = id !== null && NP.byId[id]; if (o && o.lk) md = Math.min(md, Math.abs(angDiff(a, o.lk.th))); } if (md > 0.9) { best = a; break; } if (md > bs) { bs = md; best = a; } }
-        LK.slots[sl] = ag.id; ag.lk = { kind: st.kind, slot: sl, th: best, k: 1.02, k0: 0.4 + 0.085 * sl, dir: sl % 2 ? -1 : 1, v: st.kind === 'kayak' ? 1.5 : 1.0 }; ag.stage = 0; ag.pose = 'walk'; walkRoute(ag, LK.pt(best, 1.02, { x: 0, z: 0 })); break; }
+        LK.slots[sl] = ag.id; ag.lk = { kind: st.kind, slot: sl, th: best, k: 1.02, k0: 0.27 + 0.62 * LANE_RANK[sl] / 11, dir: sl % 2 ? -1 : 1, v: st.kind === 'kayak' ? 1.5 : 1.0 }; ag.stage = 0; ag.pose = 'walk'; walkRoute(ag, LK.pt(best, 1.02, { x: 0, z: 0 })); break; }
       case 'fish': { const LK = NP.lake; let sp = null, bd = 1e9; for (const q of LK.spots) { if (q.user !== null) continue; const d = Math.hypot(q.x - ag.x, q.z - ag.z) + rnd() * 40; if (d < bd) { bd = d; sp = q; } } if (!sp) { ag.mode = 'idle'; ag.t = 0.05; ag.pose = 'stand'; break; }
         sp.user = ag.id; ag.spot = sp; ag.stage = 0; ag.pose = 'walk'; ag.fishT = 0; walkRoute(ag, { x: sp.x, z: sp.z }); break; }
       case 'carpet': { const cp = LI.carpet; ag.stage = 0; ag.pose = 'walk'; const q = QANCHOR; ag.anchor = q; { const list = NP.carpetQ || []; qLane(list, ag); walkRoute(ag, qSlot(q, QBACK, false, list.length, ag.id % 2 ? 4 : -3, { x: 0, z: 0 }, 1.05)); } break; }
@@ -410,13 +423,19 @@ export function buildNPC(T, paths, B, LI, nav, scene, getCtx, opts = {}) {
   }
   // ---- M3.12 the lake. A craft follows a polar lane round the lake (radius = a share k of the local shoreline radius, so it never leaves the water); it leaves the shore inwards,
   // paddles its lane and comes back to the shore when its time is up, the season stops allowing the activity, or the weather turns (rain, storm, a gale)
-  const tpt = { x: 0, z: 0 };
+  const tpt = { x: 0, z: 0 }, LANE_RANK = [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 11];      // twelve concentric lanes (a share of the shoreline radius, 0.27-0.89); consecutive reservations take lanes far apart
+
   function updateWater(ag, dt, c) {
     const LK = NP.lake, w = ag.lk; if (!w) { ag.mode = 'idle'; ag.t = 0.1; return; }
     ag.t -= dt; ag.phase += dt; const out = ag.t <= 0 || !seasonAllows(c.season, w.kind) || bad0(c) || c.wind >= 0.75;
     const tk = out ? 1.04 : w.k0, R = LK.shoreR(w.th), dk = 0.85 * dt / Math.max(R, 20); w.k += clamp(tk - w.k, -dk, dk);
     w.th += w.dir * w.v * dt / Math.max(10, R * w.k) * (Math.abs(w.k - tk) > 0.02 ? 0.5 : 1);
-    const x0 = ag.x, z0 = ag.z; LK.pt(w.th, w.k, tpt); ag.x = tpt.x; ag.z = tpt.z; ag.y = WATER_Y + 0.04 + Math.sin(ag.phase * 1.3 + ag.id) * 0.025 + Math.sin(ag.phase * 2.1 + ag.id * 2) * 0.012;
+    // water-space separation: lanes are concentric so craft on their own lanes never meet; craft crossing the lanes (launching, coming back) can. A craft keeps 2.8 m from every lower-numbered craft by sidestepping smoothly
+    // (an offset that follows the push and relaxes to zero, never onto land), so two craft never overlap and nobody freezes in the water
+    let px = 0, pz = 0; LK.pt(w.th, w.k, tpt);
+    for (const id of LK.slots) { if (id === null || id >= ag.id) continue; const o = NP.byId[id]; if (!o || o === ag || !o.lk || o.mode !== 'water') continue; const ex = tpt.x + (w.ox || 0) - o.x, ez = tpt.z + (w.oz || 0) - o.z, nd = Math.hypot(ex, ez); if (nd < 2.8) { const u = nd > 0.05 ? 1 / nd : 0, f = 2.8 - nd; px += (nd > 0.05 ? ex * u : Math.cos(w.th + 1.57)) * f; pz += (nd > 0.05 ? ez * u : Math.sin(w.th + 1.57)) * f; } }
+    { const pl = Math.hypot(px, pz); if (pl > 3) { px *= 3 / pl; pz *= 3 / pl; } const kk = 1 - Math.exp(-dt * 4); w.ox = (w.ox || 0) + (px - (w.ox || 0)) * kk; w.oz = (w.oz || 0) + (pz - (w.oz || 0)) * kk; if (Hs(tpt.x + w.ox, tpt.z + w.oz) > WATER_Y - 0.25) { w.ox *= 0.5; w.oz *= 0.5; } }
+    const x0 = ag.x, z0 = ag.z; ag.x = tpt.x + (w.ox || 0); ag.z = tpt.z + (w.oz || 0); ag.y = WATER_Y + 0.04 + Math.sin(ag.phase * 1.3 + ag.id) * 0.025 + Math.sin(ag.phase * 2.1 + ag.id * 2) * 0.012;
     const dx = ag.x - x0, dz = ag.z - z0; if (dx * dx + dz * dz > 1e-9) heading(ag, dx, dz, dt, 3); ag.spd = ag.vel = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
     if (out && w.k >= 1.03) { releaseLake(ag); ag.mode = 'walk'; ag.stage = 2; ag.pose = 'walk'; ag.spd = 0; place(ag); finish(ag); } }
   function updateFish(ag, dt, c) {
