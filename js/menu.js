@@ -21,9 +21,10 @@ Object.assign(UI, {
   'w.holdfast': ['Holdfast — Bên bờ sinh tồn', 'Holdfast — Edge of Survival'], 'w.holdfast.d': ['Một khu định cư có tường bao, sống sót giữa đại dịch xác sống.', 'A walled settlement holding out through the zombie years.'],
   'w.tayduky': ['Tây Du Ký — Huyền Thoại Sống', 'Journey to the West — Living Legend'], 'w.tayduky.d': ['Bốn thầy trò, vạn dặm thỉnh kinh. Một thế giới thần thoại đang sống.', 'Four pilgrims, ten thousand miles. A mythic world, alive.'],
   'w.civloop': ['Vòng Lặp Văn Minh', 'Civilization Loop'], 'w.civloop.d': ['Ngắm các nền văn minh hình thành, phát triển và biến đổi. Khám phá thế giới Người và Chim.', 'Watch civilizations emerge, evolve, and transform. Explore Human and Avian worlds.'],
+  'w.skiresort': ['Ski Resort', 'Ski Resort'], 'w.skiresort.d': ['Một khu nghỉ dưỡng trên núi tuyết: cáp treo, dốc trượt và bốn mùa. Xoay quanh thung lũng, nhập vai từng du khách.', 'A living alpine resort in 3D: gondolas, ski runs and four seasons. Orbit the valley and step into any guest\'s skis.'],
   'w.fall': ['Sau Cơn Sụp Đổ', 'After The Fall'], 'w.fall.d': ['Một vùng an toàn, đống lửa và dây đèn.', 'A safe zone, a campfire and string lights.']
 });
-const WORLDS = [{ id: 'saigon', live: true }, { id: 'snow' }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }];
+const WORLDS = [{ id: 'saigon', live: true }, { id: 'snow' }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }, { id: 'skiresort', live: true }];
 
 // ---------------------------------------------------------------- pixel-art thumbnails: 96x96 postcards, shared palette, light from the left
 const MS = 96, MINK = '#2b1a16', BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -210,6 +211,22 @@ SCENES.civloop = (g, t) => {
   Sky(g, 84, 96, ['#2c5a62', '#3e7a7a', '#4f8e8a']); for (let i = 0; i < 10; i++) Rc(g, (mh(i, 41) * MS + t * 3 * (i % 3 + 1)) % MS, 86 + (mh(41, i) * 9 | 0), 3, 1, '#7ab8b0');
 };
 
+// Ski Resort: a pixel-art postcard of the 3D world: snow peaks over a pine valley, a gondola on its cable, chalets with warm windows and falling snow.
+SCENES.skiresort = (g, t) => {
+  Sky(g, 0, 70, ['#2c4a7a', '#6a9ac8', '#cfe2ee', '#f3e6d2']); El(g, 78, 14, 5, 5, '#fff2d0');
+  for (const [cx, h, w, c] of [[22, 46, 56, '#8aa0b8'], [60, 54, 62, '#7a90aa'], [90, 38, 44, '#93a8be']]) { Tri(g, cx, 66, w, h, c); Tri(g, cx, 66 - h + 14, w * 0.3, 14, '#f4f8fb'); }
+  Tri(g, 38, 66, 40, 24, '#a8bccc'); Tri(g, 38, 52, 12, 8, '#ffffff');
+  Rc(g, 0, 62, MS, 34, '#e6eef4'); for (let x = 0; x < MS; x += 2) P(g, x, 62 + ((x * 7) % 3), '#cfdde8');
+  // the cable and two cabins
+  for (let x = 6; x < 80; x++) P(g, x, 58 - ((x - 6) * 34) / 74 + Math.sin(x * 0.2) * 0.4, '#2b3440'); for (const [x0, c] of [[0, '#d2483a'], [0.5, '#2f7ec2']]) { const u = (t * 0.07 + x0) % 1, x = 6 + u * 74, y = 58 - u * 34 + 1; Rc(g, x - 2, y + 1, 5, 4, c); Rc(g, x - 1, y + 2, 3, 2, '#bfe0f0'); P(g, x, y, '#2b3440'); }
+  P(g, 25, 30, '#2b3440'); for (let y = 31; y < 62; y++) P(g, 25, y, '#4a5866'); for (let y = 42; y < 62; y++) P(g, 56, y, '#4a5866');
+  // pines
+  for (const [x, y, h] of [[8, 80, 16], [16, 84, 12], [30, 86, 14], [70, 82, 16], [82, 86, 12], [90, 80, 14], [58, 88, 10]]) { Rc(g, x, y - 2, 1, 3, '#4a3a2a'); for (let i = 0; i < 3; i++) Tri(g, x + 0.5, y - 2 - i * h / 4, h / 2.3 + 3 - i * 1.5, h / 3, '#3a6a4a'); P(g, x, y - h + 2, '#f4f8fb'); }
+  // chalets with warm windows
+  for (const [x, y, w, c] of [[34, 76, 14, '#8a5a3a'], [52, 80, 12, '#9a6a44'], [14, 70, 10, '#7a4c32']]) { Rc(g, x, y, w, 8, c); Tri(g, x + w / 2, y, w + 4, 6, '#f4f8fb'); Rc(g, x + 2, y + 2, 3, 3, mh(x, 3) > 0.2 ? '#ffd27a' : '#c8a060'); Rc(g, x + w - 5, y + 2, 3, 3, '#ffd27a'); }
+  // a skier on the slope and falling snow
+  const u = (t * 0.1) % 1; P(g, 74 - u * 26, 70 + u * 14, '#d2483a'); P(g, 74 - u * 26, 69 + u * 14, '#f2d0a8'); for (let i = 0; i < 26; i++) P(g, (mh(i, 2) * MS + t * 3 + i) % MS, (mh(2, i) * MS + t * 9) % 90, '#ffffff');
+};
 // ---------------------------------------------------------------- DOM
 const $m = id => document.getElementById(id);
 function menuBuild() {
@@ -303,7 +320,8 @@ function hfBedsOff() { try { for (const b of [AU.rainBed, AU.windBed, AU.humBed,
 const FRAMED = {
   holdfast: { src: 'holdfast/index.html?embed=1', frame: 'hfFrame', cls: 'hfopen', title: 'w.holdfast' },
   tayduky: { src: 'tayduky/index.html?embed=1', frame: 'tdFrame', cls: 'tdopen', title: 'w.tayduky' },
-  civloop: { src: 'civilization-loop/index.html?embed=1', frame: 'clFrame', cls: 'clopen', title: 'w.civloop' }
+  civloop: { src: 'civilization-loop/index.html?embed=1', frame: 'clFrame', cls: 'clopen', title: 'w.civloop' },
+  skiresort: { src: 'skiresort/index.html?embed=1', frame: 'skFrame', cls: 'skopen', title: 'w.skiresort' }
 };
 let WF_CUR = null;
 function wfMsg(f, id, k) { try { f.contentWindow.postMessage({ hf: k, lw: k, world: id, lang: LANG.cur }, '*'); } catch (e) { } }
