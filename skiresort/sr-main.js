@@ -61,7 +61,7 @@ async function boot() {
   OC = new OrbitCam(cam, $('c'), T); OC.obstacles = B.list;
   // initial preferences / URL
   const season = SEASONS.includes(Q.get('season')) ? Q.get('season') : pref('season', 'winter'); E.setSeason(season); { const tm = Q.get('time') || pref('time', 'auto'); E.setTime(tm); if (E.hourTarget !== null) { E.hour = E.hourTarget; E.hourTarget = null; } else if (tm === 'auto') E.hour = Q.get('hour') ? +Q.get('hour') : 10.5; const wx = Q.get('wx') || pref('wx', 'auto'); E.setWeather(wx); if (wx !== 'auto') { const w = E.tgt; E.cloud = w.cloud; E.precip = w.precip; E.fog = w.fog; E.wind = w.wind; } }
-  G.autoSeason = Q.get('season') === 'auto' || (!Q.get('season') && !!pref('auto', false)); NP.init(); for (let i = 0; i < 160; i++) { LI.update(0.1, i * 0.1); NP.update(0.1, getCtx()); } if (window.__proto) window.__proto.pin();                   // warm start: the resort is already busy on the first frame
+  G.autoSeason = Q.get('season') === 'auto' || (!Q.get('season') && !!pref('auto', false)); NP.init(); catchUp(season === 'winter' ? 160 : 1800); if (window.__proto) window.__proto.pin();                   // warm start: the resort is already busy on the first frame
   XP = buildXP({ OC, cam, T, NP, LI, E, W, B, scene, getCtx, actText, ui: { toast: (txt, ms) => tick(txt, true), xpHud, xpShow: showXpBar, xpEnd }, onCafe: on => SA && SA.cafe(on), statusText: () => statusText() });
   SA = buildAudio(() => MW, { E, XP, NP, LI, W, OC, cam, B, T, getCtx }); EV = buildEvents({ scene, E, PR, B, T, NP, tick, SA, getCtx, OC });
   LT = buildLights({ scene, T, B, LI, PR, E, W }); AT = buildAtmos({ scene, T, B, E, W, PR, renderer });
@@ -75,7 +75,7 @@ function fail() { const d = document.createElement('div'); d.id = 'fail'; d.text
 let accT = 0;
 function frame(now) {
   if (G.asleep) return; let dt = Math.min(0.1, (now - G.last) / 1000); G.last = now; if (!(dt > 0)) dt = 0.016; G.t += dt; G.frames++;
-  if (G.autoSeason) { G.seasonT += dt; if (G.seasonT > 150) { G.seasonT = 0; E.setSeason(SEASONS[(SEASONS.indexOf(E.season) + 1) % 4]); save(); uiRefresh(); } }
+  if (G.autoSeason) { G.seasonT += dt; if (G.seasonT > 150) { G.seasonT = 0; E.setSeason(SEASONS[(SEASONS.indexOf(E.season) + 1) % 4]); if (E.season !== 'winter') catchUp(1200); save(); uiRefresh(); } }
   LI.update(dt, G.t); NP.update(dt, getCtx()); EV.update(dt, G.t);
   if (G.follow) { const a = G.follow; if (a.hid) { } }
   OC.update(dt); const c = XP.cur ? cam.position : null; if (!XP.cur) { E.viewDist = OC.c.dist; E.update(dt, G.t, v3.set(OC.c.tx, OC.c.ty, OC.c.tz)); } else E.update(dt, G.t, cam.position);
@@ -92,7 +92,9 @@ function tick(text, force) { const now = performance.now() / 1000; if (!force &&
 function statusText() { const sm = { clear: 'clear', cloud: 'cloud', rain: 'rain', snow: 'snow', fog: 'fog', wind: 'wind' }; let k = E.precip > 0.3 ? (E.limitY < 10 ? 'snow' : 'rain') : E.fog > 0.5 ? 'fog' : E.wind > 0.7 ? 'wind' : E.cloud > 0.55 ? 'cloud' : 'clear'; return t('sr.st.' + sm[k]); }
 function uiStatus() { const h = E.hour, hh = String(Math.floor(h)).padStart(2, '0'), mm = String(Math.floor((h % 1) * 60)).padStart(2, '0'), s = `${t('season.' + E.season)} · ${hh}:${mm} · ${statusText()}`; if (G.statusHtml !== s) { G.statusHtml = s; $('status').textContent = s; } }
 function uiRefresh() { for (const [k, attr] of Object.entries(SEG)) { const cur = k === 'time' ? E.timeMode : k === 'wx' ? E.wxMode : E.season; document.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', b.getAttribute(attr) === cur)); } $('autoSeason').setAttribute('aria-pressed', G.autoSeason); dockUpdate(); uiStatus(); }
-function setKind(kind, v) { if (kind === 'season') { G.seasonT = 0; E.setSeason(v); } else if (kind === 'time') E.setTime(v); else if (kind === 'wx') E.setWeather(v); save(); uiRefresh(); }
+// fast-forward the resort with the screen still: outside winter a season takes a few minutes to fill the bike runs and the lake (people have to reach the lifts and the shore), so the first frame and a season change show it already busy
+function catchUp(n) { for (let i = 0; i < n; i++) { LI.update(0.1, G.t += 0.1); NP.update(0.1, getCtx()); } }
+function setKind(kind, v) { if (kind === 'season') { G.seasonT = 0; E.setSeason(v); if (v !== 'winter') catchUp(1200); } else if (kind === 'time') E.setTime(v); else if (kind === 'wx') E.setWeather(v); save(); uiRefresh(); }
 function hideUI() { document.body.classList.add('clean'); tick(t('sr.hide.msg'), true); }
 function xpShow(on) { $('xpBar').hidden = !on; if (!on) { $('xpTitle').textContent = $('xpStats').textContent = $('xpHelp').textContent = ''; } }
 function showXpBar(on) { xpShow(on); if (on) closeCard(); const pad = $('xpPad'); if (pad) pad.hidden = !on || !XP || !['ski', 'board', 'tube', 'walk'].includes(XP.id); }

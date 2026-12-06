@@ -19,7 +19,7 @@ await withChrome(1920, 1080, async ({ base, send, ev, on }) => {
   const J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
   const info = await J(`({ cards: [...document.querySelectorAll('.mcard')].map(c => c.dataset.world + ':' + c.className.replace('mcard ', '')), title: document.querySelector('.mcard[data-world=tayduky] .mt').textContent, desc: document.querySelector('.mcard[data-world=tayduky] .md').textContent, tag: document.querySelector('.mcard[data-world=tayduky]').tagName })`);
   ok(info.cards.length === 8 && info.cards.includes('tayduky:live') && info.cards.includes('civloop:live'), 'gallery shows 8 cards incl. live Tây Du Ký and Civilization Loop cards: ' + info.cards.join(' '));
-  ok(info.cards.slice(0, 6).join() === 'saigon:live,snow:soon,wild:soon,clean:soon,ocean:soon,holdfast:live', 'existing six cards untouched, same order');
+  ok(info.cards.join() === 'saigon:live,holdfast:live,tayduky:live,civloop:live,skiresort:live,wild:soon,clean:soon,ocean:soon', 'active worlds first (Saigon, Holdfast, Tây Du Ký, Civilization Loop, Ski Resort), then the coming-soon cards; the old Snow Mountain card is gone');
   ok(info.title === 'Tây Du Ký — Huyền Thoại Sống' && info.tag === 'BUTTON', 'title + native <button> (focusable) : ' + info.title);
   const pos = await J(probe); let orderOk = true, still = true; const base0 = pos['0'];
   for (const [t, r] of Object.entries(pos)) { if (!(r.sha >= 0 && r.sha < r.baj && r.baj < r.tang && r.tang < r.wuk)) orderOk = false; for (const k of Object.keys(r)) if (Math.abs(r[k] - base0[k]) > 2.5) still = false; }

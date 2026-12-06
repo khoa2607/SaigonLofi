@@ -24,7 +24,8 @@ Object.assign(UI, {
   'w.skiresort': ['Ski Resort', 'Ski Resort'], 'w.skiresort.d': ['Một khu nghỉ dưỡng trên núi tuyết: cáp treo, dốc trượt và bốn mùa. Xoay quanh thung lũng, nhập vai từng du khách.', 'A living alpine resort in 3D: gondolas, ski runs and four seasons. Orbit the valley and step into any guest\'s skis.'],
   'w.fall': ['Sau Cơn Sụp Đổ', 'After The Fall'], 'w.fall.d': ['Một vùng an toàn, đống lửa và dây đèn.', 'A safe zone, a campfire and string lights.']
 });
-const WORLDS = [{ id: 'saigon', live: true }, { id: 'snow' }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }, { id: 'skiresort', live: true }];
+// active worlds first, then the coming-soon cards (Snow Mountain was replaced by the Ski Resort world)
+const WORLDS = [{ id: 'saigon', live: true }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }, { id: 'skiresort', live: true }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }];
 
 // ---------------------------------------------------------------- pixel-art thumbnails: 96x96 postcards, shared palette, light from the left
 const MS = 96, MINK = '#2b1a16', BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
