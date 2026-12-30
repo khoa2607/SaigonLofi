@@ -1,7 +1,7 @@
 // Adds audio files to the radio's library (js/library.js). Needs ffmpeg and ffprobe on the PATH.
 //   node tools/music-import.mjs <folder>     import every audio file in <folder> that has a <same name>.json beside it
 //   node tools/music-import.mjs --check      verify the library: files exist, decode, are distinct, and match the recorded hash, length and loudness
-// The .json holds what cannot be measured: { "id", "title", "titleEn", "artist", "ai", "lang", "vocal", "genre": [], "mood": [], "source", "license" }.
+// The .json holds what cannot be measured: { "id", "title", "titleEn", "artist", "ai", "lang", "vocal", "genre": [], "mood": [], "bpm" (optional), "set" (optional release name), "source", "license" }.
 // Each file is loudness-normalised (EBU R128, two passes, linear gain), trimmed of leading/trailing silence, encoded to music/<id>.mp3, and measured.
 // A record without rights information, or a file that is silent or a duplicate, is refused. Importing an existing id replaces it.
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import vm from 'vm'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url';
@@ -40,7 +40,7 @@ if (arg === '--check') {
     const a = measure(src, trim); if (!(+a.input_i > -50)) throw new Error(f + ': silent'); const out = path.join(OUT, m.id + '.mp3');
     // plain gain up to a true peak of -1.5 dB, never dynamic compression; what is left of the difference is evened out by the player (lufs)
     const gain = Math.min(-16 - a.input_i, -1.5 - a.input_tp); run('ffmpeg', ['-y', '-v', 'error', '-i', src, '-map', '0:a:0', '-map_metadata', '-1', '-af', `${trim},volume=${gain.toFixed(2)}dB`, '-ar', '44100', '-c:a', 'libmp3lame', '-q:a', '4', '-metadata', 'title=' + m.title, '-metadata', 'artist=' + m.artist, '-metadata', 'copyright=' + m.license, out]);
-    const rec = { id: m.id, title: m.title, titleEn: m.titleEn, artist: m.artist, ai: !!m.ai, lang: m.lang || null, vocal: m.vocal, genre: m.genre, mood: m.mood, src: 'music/' + m.id + '.mp3', dur: +dur(out).toFixed(1), lufs: +(+measure(out).input_i).toFixed(1), source: m.source, license: m.license, sha: sha(out) };
+    const rec = { id: m.id, title: m.title, titleEn: m.titleEn, artist: m.artist, ai: !!m.ai, lang: m.lang || null, vocal: m.vocal, genre: m.genre, mood: m.mood, bpm: m.bpm, set: m.set, src: 'music/' + m.id + '.mp3', dur: +dur(out).toFixed(1), lufs: +(+measure(out).input_i).toFixed(1), source: m.source, license: m.license, sha: sha(out) };
     const at = lib.findIndex(k => k.id === m.id); if (lib.some((k, i) => i !== at && k.sha === rec.sha)) throw new Error(f + ': already in the library'); if (at >= 0) lib[at] = rec; else lib.push(rec); n++; console.log(`${rec.id}  ${rec.dur}s  ${rec.lufs} LUFS`);
   }
   write(lib); console.log(`${n} imported, ${lib.length} in the library`);
