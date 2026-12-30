@@ -49,7 +49,7 @@ await withChrome(1600, 900, async ({ base, send, ev, on }) => {
   ok(a.playing && a.cls && a.hint, 'music: play starts the radio, button state + hint hidden');
   await click('#play'); await wait(300); a = await J(`({playing: AU.playing})`); ok(!a.playing, 'music: pause');
   await click('#next'); a = await J(`({tr: AU.track, name: document.getElementById('tname').textContent})`); ok(a.tr === 1, 'music: next track -> ' + a.name);
-  await click('#prev'); await click('#prev'); a = await J(`({tr: AU.track})`); ok(a.tr === 5, 'music: prev wraps (' + a.tr + ')');
+  await click('#prev'); await click('#prev'); a = await J(`({tr: AU.track})`); ok(a.tr === await J('trackQueue().slice(-1)[0]'), 'music: prev wraps (' + a.tr + ')');
   await click('#more');
   await slide('vMusic', 20); a = await J(`({v: AU.vol.music, saved: JSON.parse(localStorage.getItem('saigonlofi')).vol.music})`); ok(Math.abs(a.v - 0.2) < 0.01 && Math.abs(a.saved - 0.2) < 0.01, 'music: volume slider + saved to prefs');
   await slide('vMusic', 0); a = await J(`({v: AU.vol.music})`); ok(a.v === 0, 'music: mute (volume 0)');
@@ -62,7 +62,7 @@ await withChrome(1600, 900, async ({ base, send, ev, on }) => {
   await click('#hide'); a = await J(`({clean: document.body.classList.contains('clean'), dr: getComputedStyle(document.getElementById('deco')).display})`); ok(a.clean && a.dr === 'none', 'view: hide panels hides dragon too');
   await ev(`dispatchEvent(new KeyboardEvent('keydown',{key:'h'}))`); a = await J(`({clean: document.body.classList.contains('clean')})`); ok(!a.clean, 'view: H restores');
   await send('Page.navigate', { url: base + 'tayduky/index.html?at=hqs&zoom=2&seed=7' }); await wait(4500);
-  a = await J(`({tr: AU.track, v: AU.vol.music, tm: localStorage.getItem('tayduky-time'), tod: TWR.tod})`); ok(a.tr === 5 && Math.abs(a.v - 0.7) < 0.01 && a.tm === 'night' && a.tod === 'night', 'prefs restored after reload ' + JSON.stringify(a));
+  a = await J(`({tr: AU.track, v: AU.vol.music, tm: localStorage.getItem('tayduky-time'), tod: TWR.tod})`); ok(a.tr === await J('trackQueue().slice(-1)[0]') && Math.abs(a.v - 0.7) < 0.01 && a.tm === 'night' && a.tod === 'night', 'prefs restored after reload ' + JSON.stringify(a));
   ok(!errs.length, 'no JS errors in interaction run ' + errs.join('|'));
 });
 console.log(fails ? `${fails} FAIL` : 'ALL PASS'); process.exit(fails ? 1 : 0);

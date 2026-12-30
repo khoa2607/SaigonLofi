@@ -1,6 +1,16 @@
 # Lofi Worlds audio
 
-One shared music player for every world, three independent layers, a soundscape per world, and an original 8-bit soundtrack that only Tây Du Ký offers. Everything is synthesized with the Web Audio API at run time: no samples, no recordings, no generated assets.
+One shared music player for every world, three independent layers, a soundscape per world, and an original 8-bit soundtrack that only Tây Du Ký offers. The radio plays **recorded songs** (`music/*.mp3`, listed in `js/library.js`); ambience, world sounds and the 8-bit suite are synthesized with the Web Audio API at run time.
+
+## The song library
+- **Why the first radio sounded synthetic:** its six "tracks" were not recordings. `scheduleBar` in `js/audio.js` played one four-chord loop per track with sine/triangle oscillators, noise-burst drums and randomly chosen pentatonic plucks, all in the same arrangement through a 3 kHz low-pass and pitch wobble. Those pieces are now only the safety net when no song can be loaded; they are never counted with the songs.
+- **Records:** one per file, with id, title, artist, `ai`, language, vocal, genre, mood, source, license, duration, measured loudness and file hash. `tools/music-import.mjs` writes them; nothing is typed by hand, so a title without a real file cannot appear.
+- **Adding songs:** put `song.wav` (or flac/mp3/m4a/ogg) and `song.json` (what cannot be measured, see the tool's header) in a folder, then `node tools/music-import.mjs <folder>` and `node tools/music-import.mjs --check`. Only add audio you have the right to redistribute; `source` and `license` are required.
+- **Current songs:** original, generated for this project with ACE-Step 1.5 XL Turbo (open weights, MIT license) from lyrics and style prompts written for it. No artist is named or imitated in any prompt. They are marked `ai: true` and shown as "AI" in the player.
+- **Making more:** `tools/music-gen/songs.py` holds every lyric and style prompt, `gen.py` renders them (Python with `torch`, `diffusers`, `transformers`, `soundfile`; about 3.5 minutes per song on 4 CPU cores, `mkdir out` first). Each sung take was transcribed with Whisper and kept only if at least 70 % of the lyric's words, ignoring tones, were recognised; four songs were rendered twice. Automated checks cannot judge taste: listen before adding.
+- **Categories** (`TRACK_CATS`) are rules over the metadata; a category without songs is not shown. Next, Previous and the count use `trackQueue()`, the playable songs of the chosen category. A song that belongs to a newly chosen category keeps playing.
+- **Playback:** two `<audio>` decks on the one AudioContext feed `AU.rec` -> `AU.mus` (same volume, mute and meter). Songs crossfade over 3 s, the next one is loaded 25 s ahead, and each deck's gain brings its song to the same loudness (`REF_LUFS`). Pause, YouTube and the 8-bit suite keep the song's place.
+- **Failures:** a file that errors or stalls for 15 s leaves the queue and the count for ten minutes and the next song starts. Three in a row mean the connection is gone: the live band covers for a minute and the dock says so.
 
 ## Why the music stopped in Tây Du Ký (root cause)
 The radio (`js/audio.js` built-in lofi band, `js/yt.js` YouTube player) lives in the gallery page (`index.html`). Holdfast opens in a kept-alive iframe and drives that radio (`window.LW`). Tây Du Ký and Civilization Loop were opened with `location.href = …`, which **replaced the gallery page**: its AudioContext and YouTube player were destroyed, and the Tây Du Ký page built a second radio of its own, which browsers keep silent until the next user gesture (autoplay policy). Hence "press Play again". Civilization Loop had no radio at all.
@@ -10,13 +20,14 @@ The radio (`js/audio.js` built-in lofi band, `js/yt.js` YouTube player) lives in
 ## Architecture
 | Part | File | Role |
 |---|---|---|
-| Radio (music service) | `js/audio.js` | the one AudioContext; layers `AU.mus` (music + vinyl), `AU.amb` (ambience), `AU.str` (world sounds/events); the shared playlist `lofi` (TRACKS) and Tây Du Ký's exclusive `chip` (CHIP); `setPlaylist`, `leaveExclusive`, `setMute`, `musicLevel`; `AU.sched` counts the bars scheduled per playlist |
+| Song library | `js/library.js`, `music/`, `tools/music-import.mjs` | song records, category rules, importer and checker |
+| Radio (music service) | `js/audio.js` | the one AudioContext; the two song decks; layers `AU.mus` (music + vinyl), `AU.amb` (ambience), `AU.str` (world sounds/events); the shared playlist `lofi` (TRACKS) and Tây Du Ký's exclusive `chip` (CHIP); `setPlaylist`, `leaveExclusive`, `setMute`, `musicLevel`; `AU.sched` counts the bars scheduled per playlist |
 | 8-bit suite | `js/chip.js` | sequencer and voices of *8-bit Tây Du Ký*; scheduled bar by bar by the radio, on its own bus (not through the lofi tape filter) |
 | YouTube | `js/yt.js` | official IFrame API, player kept visible (200x200); follows the music volume and mute |
 | Shared state | `window.LW` (gallery) | the radio object every framed world uses |
 | Ambient mixer | `js/ambient.js` | `lwAmbient(MW)`: beds crossfaded by scene, spot sounds from a 200 ms timer, reverb, voice cap 6 |
 | Dock controls | `js/dock.js` (`lwExtrasInit`, `lwTrackName`, …) | the three mutes in Saigon, Holdfast and Tây Du Ký; the playlist switch exists only in Tây Du Ký's dock |
-| Preferences | `localStorage['saigonlofi']` | `vol`, `mute`, `track` (always the shared Lofi track), `streetOn` (read-modify-write by every world; the gallery restores them at load) |
+| Preferences | `localStorage['saigonlofi']` | `vol`, `mute`, `track`/`tid` (always the shared playlist's song, by index and id), `cat` (category), `streetOn` (read-modify-write by every world; the gallery restores them at load) |
 | Profiles | `tayduky/td-audio.js`, `civilization-loop/src/app/sound.js`; Saigon `js/audio.js` (`ambTick`), Holdfast `holdfast/hf-audio.js` | what each world sounds like |
 
 Layers (each with its volume slider and mute): **Music** (`vol.music`, default 70 %, mutes the band, the 8-bit soundtrack, the vinyl and YouTube), **Ambience** (`vol.amb`, default 50 % of a layer mixed 12-20 dB under the music), **Sounds** (`vol.street`, default 40 %, the existing World/street switch is its mute). Like before, all world sound follows the radio's play/pause. No audio work runs in a render loop: scenes update every 0.5 s, spot sounds every 0.2 s; all beds and buses are created once; spot and note voices stop themselves.
@@ -54,6 +65,7 @@ Story phase: *fore* gathers tension (drone, whispers; sacred places shimmer), *s
 Balance (offline, default mix, 30 s scenes): ambience is 15-20 dB under the music in most places (a calm temple and a village night about 20 dB under, the demon climax about 11 dB under). Peaks stay under 0.06 against the music's 0.38.
 
 ## Tests and measurements
+- `node tests/radio-library.mjs [--shots <dir>]`: every song file loads, categories, Next/Previous/count, crossfade at the end of a song, pause, layer independence, failed file, lost connection, preferences, phone layout.
 - `node tests/lofi-audio-browser.mjs` (42 checks, headless Chrome, writes no files). Measured on the actual audio: signal level on the Lofi bus and on the 8-bit bus (analysers), bars scheduled per playlist, AudioContexts created in all frames, playback clock and position. Scenarios: gallery -> Saigon -> Holdfast -> Civilization Loop -> Tây Du Ký keep one Lofi stream (same track, 8-bit bus silent); choosing 8-bit in Tây Du Ký replaces Lofi (Lofi bus silent, only 8-bit bars); places and story phases change the arrangement within the same player; leaving Tây Du Ký stops 8-bit and resumes Lofi at the remembered track and bar; the gallery shows the shared track; the 8-bit option is absent from every other world and never saved; Tây Du Ký (8-bit) -> gallery -> Holdfast hears Lofi only; the ambience plays with the music muted and its own mute leaves the music untouched; plus the soundscapes (places, phases, day/night, crossfades, Human/Avian progressions) and preferences after a reload.
 - Frame rate with audio running vs silent: no measurable change (Avian aurora night alternating 44.7 / 44.2 / 40.9 / 48.4 fps, Human cyberpunk night 39.2 / 39.7, Tây Du Ký 58-60 / 60). JS heap flat (24.8 MB over 90 s with the 8-bit suite and 270 forced spot sounds; voice cap held).
 

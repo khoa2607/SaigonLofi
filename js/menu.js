@@ -262,10 +262,12 @@ function menuCont() {
   const era = ['199x', '200x', '201x', '202x'][st.era | 0], ss = st.season ? t('season.' + st.season) : '';
   chip.hidden = false; $m('mcontT').textContent = t('menu.saigon') + ' · ' + era + (ss ? ' · ' + ss : '');
 }
+function menuPrefs() { try { const st = JSON.parse(localStorage.getItem('saigonlofi') || '{}') || {}; localStorage.setItem('saigonlofi', JSON.stringify(Object.assign(st, radioPrefs()))); } catch (e) { } }
 function menuMusic() {
   const yt = typeof YTS !== 'undefined' && YTS.on, on = yt ? YTS.playing : AU.playing;
   $m('mplay').classList.toggle('playing', !!on); $m('mbars').classList.toggle('on', !!on);
-  $m('mtrack').textContent = yt ? (YTS.title || 'YouTube') : TRACKS[AU.track].name; $m('mstate').textContent = on ? t('menu.radio') : t('menu.paused');
+  $m('mtrack').textContent = yt ? (YTS.title || 'YouTube') : lwTitle(TRACKS[AU.track]); $m('mstate').textContent = on ? t('menu.radio') : t('menu.paused');
+  const s = $m('mcat'), cats = trackCats(), L = LANG.cur === 'en' ? 1 : 0, key = L + cats.map(c => c.id).join(); if (s.dataset.key !== key) { s.dataset.key = key; s.replaceChildren(...cats.map(c => new Option(c.names[L], c.id))); s.onchange = () => { setCategory(s.value); menuMusic(); menuPrefs(); }; } s.value = AU.cat;
 }
 function menuShow(byKey) {
   leaveExclusive();
@@ -311,8 +313,8 @@ function menuStart() {
 // the gallery owns the radio: its preferences (volumes, mutes, playlist, track, world sounds) are restored as soon as the page loads, before any world
 (function lwRadioPrefs() { let st = {}; try { st = JSON.parse(localStorage.getItem('saigonlofi') || '{}') || {}; } catch (e) { }
   if (st.vol) Object.assign(AU.vol, st.vol); if (st.mute) Object.assign(AU.mute, st.mute); if (st.streetOn === false) AU.streetOn = false;
-  if (st.track !== undefined) AU.track = (st.track | 0) % TRACKS.length; })();   // only the shared Lofi playlist is ever restored
-window.LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, musicLevel, setPlaylist, leaveExclusive, lofiTrack, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
+  radioRestore(st); })();   // only the shared Lofi playlist is ever restored
+window.LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, trackQueue, trackCats, setCategory, radioRestore, radioPrefs, musicLevel, setPlaylist, leaveExclusive, lofiTrack, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
 function hfBedsOff() { try { for (const b of [AU.rainBed, AU.windBed, AU.humBed, AU.murBed, AU.cicBed]) if (b) b.g.gain.setTargetAtTime(0, AU.ctx.currentTime, 0.3); } catch (e) { } }   // Saigon's city beds would otherwise keep droning under Holdfast
 // Framed worlds: one iframe per world, kept alive (hidden) between visits. To add a world: an entry here, a WORLDS card, and in the world's page
 // post {lw:'exit', world:id, lang} to leave and handle {lw:'sleep'|'wake', world:id, lang} (Holdfast still uses the older {hf:...} keys, sent too).

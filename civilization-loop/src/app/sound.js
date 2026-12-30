@@ -5,23 +5,26 @@
 // day/night, rain, population and traffic; construction and new eras/plateaus give event cues. Human and Avian use different sound vocabularies.
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search), EMBED = Q.get('embed') === '1';
-const LOCAL = typeof AU !== 'undefined' ? { AU, YTS, TRACKS, curTracks, musicLevel, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume } : null;
+const LOCAL = typeof AU !== 'undefined' ? { AU, YTS, TRACKS, curTracks, trackQueue, trackCats, setCategory, radioRestore, radioPrefs, musicLevel, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume } : null;
 let MW = LOCAL; try { if (EMBED && window.parent !== window && window.parent.LW && window.parent.LW.AU) MW = window.parent.LW; } catch (e) { MW = LOCAL; }
 const remote = MW !== LOCAL;
 const KEY = 'saigonlofi';   // the radio's preference record, shared with Saigon, Holdfast and Tây Du Ký (read-modify-write)
 function loadPrefs() { if (remote || !MW) return; let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { }
   if (st.vol) Object.assign(MW.AU.vol, st.vol); if (st.mute) Object.assign(MW.AU.mute, st.mute); if (st.streetOn === false) MW.AU.streetOn = false;
-  if (st.track !== undefined) MW.AU.track = (st.track | 0) % MW.TRACKS.length; }   // the shared Lofi playlist only
-function savePrefs() { const A = MW.AU; let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { } Object.assign(st, { vol: A.vol, track: A.list === 'chip' && A.lofiPos ? A.lofiPos.track : A.track, mute: A.mute, streetOn: A.streetOn }); delete st.list; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+  MW.radioRestore(st); }   // the shared Lofi playlist only
+function savePrefs() { const A = MW.AU; let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { } Object.assign(st, { vol: A.vol, ...MW.radioPrefs(), mute: A.mute, streetOn: A.streetOn }); delete st.list; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
 const EN = k => (typeof UI !== 'undefined' && UI[k] ? UI[k][1] : k);
 // ---------------------------------------------------------------- the music panel
 function trackName() {
   const A = MW.AU; if (MW.YTS && MW.YTS.on) return [MW.YTS.title || 'YouTube', 'YouTube playlist'];
-  return [EN('track.' + A.track), `Lofi radio · ${A.track + 1}/${MW.TRACKS.length}`];
+  const k = MW.TRACKS[A.track], q = MW.trackQueue(); return [k.nameKey ? EN(k.nameKey) : k.title, k.fb ? EN('tnum.fb') : `Lofi radio · ${q.indexOf(A.track) + 1}/${q.length}` + (k.live ? '' : ` · ${k.vocal ? EN('lang.' + k.lang) : EN('kind.inst')}${k.ai ? " · AI" : ""} · ${k.artist}`)];
 }
 function ytStatus() { try { const d = remote ? window.parent.document : document, e = d.getElementById('ytMsg'); return e ? [e.textContent, e.classList.contains('bad')] : ['', false]; } catch (e) { return ['', false]; } }
+function cats() {   // the category menu, from the same metadata as the other docks
+  const s = $('mCat'), list = MW.trackCats(), key = list.map(c => c.id).join(); if (s.dataset.key !== key) { s.dataset.key = key; s.replaceChildren(...list.map(c => new Option(c.names[1], c.id))); } s.value = MW.AU.cat;
+}
 function ui() {
-  if (!MW) return; const A = MW.AU, yt = !!(MW.YTS && MW.YTS.on), playing = yt ? MW.YTS.playing : A.playing, [n1, n2] = trackName();
+  if (!MW) return; cats(); const A = MW.AU, yt = !!(MW.YTS && MW.YTS.on), playing = yt ? MW.YTS.playing : A.playing, [n1, n2] = trackName();
   $('mName').textContent = n1; $('mNum').textContent = n2; $('mPlay').classList.toggle('playing', !!playing); $('mPlay').setAttribute('aria-label', playing ? 'Pause the music' : 'Play the music');
   $('bMusic').classList.toggle('on', !$('music').classList.contains('hidden'));
   $('mMuteMusic').setAttribute('aria-pressed', A.mute.music); $('mMuteAmb').setAttribute('aria-pressed', A.mute.amb); $('mMuteFx').setAttribute('aria-pressed', !A.streetOn);
@@ -40,6 +43,7 @@ function wire() {
   $('mPlay').onclick = play;
   $('mPrev').onclick = () => { if (MW.YTS.on) MW.ytNext(-1); else MW.nextTrack(-1); ui(); savePrefs(); };
   $('mNext').onclick = () => { if (MW.YTS.on) MW.ytNext(1); else MW.nextTrack(1); ui(); savePrefs(); };
+  $('mCat').onchange = e => { MW.setCategory(e.target.value); ui(); savePrefs(); };
   const vol = (id, k, after) => $(id).oninput = e => { MW.AU.vol[k] = e.target.value / 100; MW.setVol(); if (after) after(); savePrefs(); };
   vol('mVolMusic', 'music'); vol('mVolAmb', 'amb'); vol('mVolFx', 'street');
   $('mMuteMusic').onclick = () => { MW.setMute('music', !MW.AU.mute.music); ui(); savePrefs(); };

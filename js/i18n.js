@@ -27,6 +27,8 @@ const UI = {
   'more': ['Mở bảng tuỳ chỉnh', 'Open settings panel'],
   'track.0': ['Cà phê sữa đá', 'Iced Milk Coffee'], 'track.1': ['Mưa Sài Gòn', 'Saigon Rain'], 'track.2': ['Xích lô chiều', 'Cyclo Afternoon'],
   'track.3': ['Hẻm nhỏ', 'Little Alley'], 'track.4': ['Đèn đường khuya', 'Late-Night Streetlights'], 'track.5': ['Sáng chợ Bến Thành', 'Bến Thành Market Morning'],
+  'tnum.fb': ['không tải được bài hát · nhạc dự phòng', 'songs unavailable · backup music'], 'cat.group': ['Chọn thể loại nhạc', 'Choose a music category'], 'kind.inst': ['Không lời', 'Instrumental'],
+  'lang.fr': ['Tiếng Pháp', 'French'], 'lang.ja': ['Tiếng Nhật', 'Japanese'], 'lang.ko': ['Tiếng Hàn', 'Korean'],
   'tnum': ['bản {n}/{total}', 'track {n}/{total}'], 'tnum.chip': ['8-bit · bản {n}/{total}', '8-bit · track {n}/{total}'],
   'mute.lab': ['Tắt tiếng', 'Mute'], 'mute.group': ['Tắt tiếng từng lớp âm thanh', 'Mute each sound layer'], 'mute.music': ['Nhạc', 'Music'], 'mute.amb': ['Âm nền', 'Ambience'], 'mute.fx': ['Tiếng động', 'Sounds'], 'ytTrack': ['playlist YouTube', 'YouTube playlist'],
   'autoSeason': ['Tự đổi', 'Auto'], 'autoSeason.t': ['Tự chuyển mùa sau mỗi 2 phút rưỡi', 'Switch season automatically every 2.5 minutes'],

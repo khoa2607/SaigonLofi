@@ -4,7 +4,7 @@
 // 15-biome navigator. It never touches the simulation: navigation is a camera move through window.TWNAV (tw-main.js).
 (function () {
   const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
-  const LOCAL_LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, musicLevel, setPlaylist, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
+  const LOCAL_LW = { AU, YTS, TRACKS, CHIP: typeof CHIP !== 'undefined' ? CHIP : null, curTracks, trackQueue, trackCats, setCategory, radioRestore, radioPrefs, musicLevel, setPlaylist, setMute, audioInit, audioPlay, audioPause, nextTrack, setVol, ytLoad, ytOff, ytToggle, ytNext, ytVolume, setLang };
   // embedded in the Lofi Worlds gallery (?embed=1): drive the gallery's radio, so the music, its position and YouTube carry on across worlds
   const EMBED = Q.get('embed') === '1';
   let MW = LOCAL_LW; try { if (EMBED && window.parent !== window && window.parent.LW && window.parent.LW.AU) MW = window.parent.LW; } catch (e) { MW = LOCAL_LW; }

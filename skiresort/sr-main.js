@@ -37,7 +37,7 @@ const SEG = { time: 'data-time', wx: 'data-wx', season: 'data-season' };
 const G = { asleep: false, last: performance.now(), autoSeason: false, seasonT: 0, tickT: -99, tickFn: null, sel: null, hov: null, follow: null, t: 0, frames: 0, errs: [] };
 addEventListener('error', e => G.errs.push(String(e.message).slice(0, 200))); addEventListener('unhandledrejection', e => G.errs.push(String(e.reason).slice(0, 200)));
 const globalOf = n => { try { return (0, eval)(n); } catch (e) { return undefined; } };
-const LOCAL_LW = {}; for (const n of ['AU', 'YTS', 'TRACKS', 'CHIP', 'curTracks', 'musicLevel', 'setPlaylist', 'setMute', 'audioInit', 'audioPlay', 'audioPause', 'nextTrack', 'setVol', 'ytLoad', 'ytOff', 'ytToggle', 'ytNext', 'ytVolume', 'setLang']) LOCAL_LW[n] = globalOf(n);
+const LOCAL_LW = {}; for (const n of ['AU', 'YTS', 'TRACKS', 'CHIP', 'curTracks', 'trackQueue', 'trackCats', 'setCategory', 'radioRestore', 'radioPrefs', 'musicLevel', 'setPlaylist', 'setMute', 'audioInit', 'audioPlay', 'audioPause', 'nextTrack', 'setVol', 'ytLoad', 'ytOff', 'ytToggle', 'ytNext', 'ytVolume', 'setLang']) LOCAL_LW[n] = globalOf(n);
 let MW = LOCAL_LW; try { if (EMBED && window.parent !== window && window.parent.LW && window.parent.LW.AU) MW = window.parent.LW; } catch (e) { MW = LOCAL_LW; }
 const pref = (k, d) => { try { const o = JSON.parse(localStorage.getItem('skiresort') || '{}'); return o[k] === undefined ? d : o[k]; } catch (e) { return d; } };
 function save() { try { localStorage.setItem('skiresort', JSON.stringify({ season: E.season, time: E.timeMode, wx: E.wxMode, auto: G.autoSeason })); } catch (e) { } }

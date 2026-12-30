@@ -11,14 +11,14 @@ const DOCK_KEY = 'saigonlofi';                                      // the same 
 function dockLoadPrefs(MW) {             // volumes, track and street-sound switch, shared with Saigon
   let st = {}; try { st = JSON.parse(localStorage.getItem(DOCK_KEY) || '{}') || {}; } catch (e) { }
   if (st.vol) Object.assign(MW.AU.vol, st.vol);
-  if (st.track !== undefined && !MW.AU.playing) MW.AU.track = (st.track | 0) % MW.TRACKS.length;
+  if (!MW.AU.playing) MW.radioRestore(st);
   if (st.streetOn === false) MW.AU.streetOn = false;
   if (st.mute) Object.assign(MW.AU.mute, st.mute);
   return st;
 }
 function dockSavePrefs() {               // read-modify-write: never clobbers Saigon's own fields
   const A = DOCK.MW.AU; let st = {}; try { st = JSON.parse(localStorage.getItem(DOCK_KEY) || '{}') || {}; } catch (e) { }
-  st.vol = A.vol; st.track = A.list === 'chip' && A.lofiPos ? A.lofiPos.track : A.track; st.streetOn = A.streetOn; st.mute = A.mute; delete st.list;
+  st.vol = A.vol; Object.assign(st, DOCK.MW.radioPrefs()); st.streetOn = A.streetOn; st.mute = A.mute; delete st.list;
   try { localStorage.setItem(DOCK_KEY, JSON.stringify(st)); } catch (e) { }
 }
 // track name / counter / play state / YouTube status line (the gallery owns the YouTube box when embedded; its status text is mirrored here)
@@ -33,13 +33,28 @@ function dockUpdate() {
 }
 // ---- shared by every dock (Saigon's main.js too): track names, the three layer mutes, and the playlist switch where a page offers one (only Tây Du Ký)
 function lwChip(M) { return M.AU.list === 'chip' && M.CHIP ? M.CHIP : null; }
-function lwTrackName(M) { const c = lwChip(M); return c ? c.tracks[M.AU.track % c.tracks.length].names[LANG.cur === 'en' ? 1 : 0] : t('track.' + M.AU.track); }
-function lwTrackNum(M) { const c = lwChip(M); return t(c ? 'tnum.chip' : 'tnum', { n: M.AU.track + 1, total: (c ? c.tracks : M.TRACKS).length }); }
+function lwTrackName(M) { const c = lwChip(M); return c ? c.tracks[M.AU.track % c.tracks.length].names[LANG.cur === 'en' ? 1 : 0] : lwTitle(M.TRACKS[M.AU.track]); }
+const lwTitle = k => (k.nameKey ? t(k.nameKey) : k.title);
+function lwTrackNum(M) {
+  const c = lwChip(M); if (c) return t('tnum.chip', { n: M.AU.track + 1, total: c.tracks.length });
+  const k = M.TRACKS[M.AU.track], q = M.trackQueue(); if (k.fb) return t('tnum.fb');
+  const n = t('tnum', { n: q.indexOf(M.AU.track) + 1, total: q.length }); return k.live ? n : n + ' · ' + (k.vocal ? t('lang.' + k.lang) : t('kind.inst')) + (k.ai ? ' · AI' : '') + ' · ' + k.artist;
+}
+// category pills under the track title, in every dock: built from the categories the library's metadata fills (TRACK_CATS in js/library.js)
+function lwCats(M) {
+  const first = document.querySelector('#dock .row'); if (!first) return; let box = dk('cats'); const L = LANG.cur === 'en' ? 1 : 0, cats = M.trackCats(), key = L + cats.map(c => c.id).join();
+  if (!box) { box = document.createElement('div'); box.id = 'cats'; box.setAttribute('role', 'group'); first.after(box); box.addEventListener('wheel', e => { if (!e.deltaX && box.scrollWidth > box.clientWidth) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); }
+  if (box.dataset.key !== key) { box.dataset.key = key; box.dataset.on = ''; box.setAttribute('aria-label', t('cat.group')); box.replaceChildren(...cats.map(c => { const b = document.createElement('button'); b.dataset.cat = c.id; b.textContent = c.names[L]; b.onclick = () => { M.setCategory(c.id); if (DOCK.catChanged) DOCK.catChanged(); }; return b; })); }
+  const on = M.YTS && M.YTS.on || lwChip(M) ? '-' : M.AU.cat; if (box.dataset.on === on) return; box.dataset.on = on;
+  for (const b of box.children) { const p = b.dataset.cat === on; b.setAttribute('aria-pressed', p); if (p) box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; }
+}
 function lwExtrasUpdate(M) {
-  const A = M.AU; document.querySelectorAll('[data-pl]').forEach(b => b.setAttribute('aria-pressed', !(M.YTS && M.YTS.on) && b.dataset.pl === A.list));
+  lwCats(M); const tn = dk('tname'), k = M.TRACKS[M.AU.track]; if (tn) tn.title = lwChip(M) || (M.YTS && M.YTS.on) || k.live ? '' : [k.title + (k.titleEn ? ' / ' + k.titleEn : ''), k.artist, k.source, k.license].filter(Boolean).join(' · ');
+  const A = M.AU, hint = dk('hint'); if (hint && A.playing) hint.classList.add('gone'); document.querySelectorAll('[data-pl]').forEach(b => b.setAttribute('aria-pressed', !(M.YTS && M.YTS.on) && b.dataset.pl === A.list));
   const set = (id, on) => { const e = dk(id); if (e) e.setAttribute('aria-pressed', !!on); }; set('muteMusic', A.mute.music); set('muteAmb', A.mute.amb); set('muteFx', !A.streetOn);
 }
 function lwExtrasInit(M, changed) {   // changed(): refresh the page's dock and save the preferences
+  DOCK.catChanged = changed; const sig = () => [M.AU.list, M.AU.track, M.AU.playing, M.AU.cat, M.trackQueue().length].join(); let was = sig(); setInterval(() => { const s = sig(); if (s !== was) { was = s; changed(); } }, 500);   // songs also change by themselves (end of a song, a failed file)
   document.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { if (M.YTS && M.YTS.on) M.ytOff(); if (M.setPlaylist && b.dataset.pl !== M.AU.list) M.setPlaylist(b.dataset.pl, b.dataset.pl === 'chip' ? 0 : undefined); if (!M.AU.playing) M.audioPlay(); const h = dk('hint'); if (h) h.classList.add('gone'); changed(); });
   const tog = (id, fn) => { const e = dk(id); if (e) e.onclick = () => { fn(); changed(); }; };
   tog('muteMusic', () => M.setMute('music', !M.AU.mute.music)); tog('muteAmb', () => M.setMute('amb', !M.AU.mute.amb)); tog('muteFx', () => { M.AU.streetOn = !M.AU.streetOn; M.setVol(); });

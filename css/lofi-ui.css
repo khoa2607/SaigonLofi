@@ -93,6 +93,13 @@ body.clean #hud, body.clean #dock, body.clean #lang { display: none; }
 .seg button { overflow: hidden; text-overflow: ellipsis; }
 .lab { overflow-wrap: anywhere; }
 @media (max-width: 700px) { #ytbox { top: 56px; } #dock { max-height: calc(100% - 66px); overflow-y: auto; } }   /* keep the open panel clear of the language toggle */
+/* --- music categories: one row of pills under the track title, scrolls sideways when it does not fit --- */
+#cats { position: relative; display: flex; gap: 6px; flex: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 1px 1px 4px; margin-top: -2px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+#cats::-webkit-scrollbar { display: none; }
+#cats::after { content: ''; flex: 0 0 16px; }
+#dock #cats button { flex: none; min-height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 14px; }
+@media (max-width: 480px) { .trk #viz { display: none; } #tname { white-space: normal; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } #tnum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lab:empty { display: none; } }
+@media (pointer: coarse) { #dock #cats button { min-height: 34px; padding: 0 12px; } }
 @media (max-width: 480px) { html[lang="en"] .seg button { padding: 0 2px !important; gap: 3px; font-size: 11px; } }
 @media (max-width: 380px) { html[lang="en"] .seg button { font-size: 10.5px; gap: 2px; padding: 0 1px !important; } html[lang="en"] .seg .dot { width: 7px; height: 7px; } #lang { right: 8px; top: 8px; } #lang button { min-width: 30px; padding: 0 5px; } }
 

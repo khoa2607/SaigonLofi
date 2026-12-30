@@ -40,7 +40,7 @@ await withChrome(1366, 768, async ({ base, send, ev, on }) => {
   check('dock: play button resumes it', (await ev(`${lw}.playing`)) === true);
   const tr0 = await ev(`${lw}.track`); await ev(`${H}.document.getElementById("next").click(); 0`); await wait(200);
   const tr1 = await ev(`${lw}.track`), nm = await ev(`${H}.document.getElementById("tname").textContent`), tn = await ev(`${H}.document.getElementById("tnum").textContent`);
-  check('dock: next track changes the track and the title/counter', tr1 === (tr0 + 1) % 6 && nm.length > 2 && /\d\/6/.test(tn), [tr0, tr1, nm, tn]);
+  check('dock: next track changes the track and the title/counter', tr1 === (tr0 + 1) % 6 && nm.length > 2 && /\d\/\d+/.test(tn), [tr0, tr1, nm, tn]);
   await ev(`${H}.document.getElementById("prev").click(); 0`); await wait(200); check('dock: previous track', (await ev(`${lw}.track`)) === tr0);
   await ev(`${H}.document.getElementById("more").click(); 0`); await wait(200);
   check('dock: ··· opens the same panel', await ev(`!${H}.document.getElementById("panel").hidden`));

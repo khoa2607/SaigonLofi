@@ -1,0 +1,58 @@
+// The recorded library of the radio, in headless Chrome: every file loads and decodes, categories follow the metadata, Next/Previous stay in the category, songs crossfade
+// into the next, positions survive a pause, failed files leave the queue, a lost connection falls back to the live band and recovers. Desktop and phone layout.
+// Usage: node tests/radio-library.mjs [--shots <dir>]
+import fs from 'fs'; import path from 'path'; import { withChrome, until, wait } from './cdp.mjs';
+const fails = [], errors = []; let n = 0; const check = (k, ok, info) => { n++; console.log((ok ? 'PASS ' : 'FAIL ') + k + (info !== undefined ? '  ' + JSON.stringify(info).slice(0, 400) : '')); if (!ok) fails.push(k); };
+const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null; if (shots) fs.mkdirSync(shots, { recursive: true });
+await withChrome(1366, 768, async ({ base, send, ev, on }) => {
+  on(d => { if (d.method === 'Runtime.exceptionThrown') errors.push(String(d.params.exceptionDetails.exception && d.params.exceptionDetails.exception.description || d.params.exceptionDetails.text).slice(0, 200)); });
+  const J = async (e, a) => JSON.parse(await ev(`(async () => JSON.stringify(await (${e})))()`, true)), shot = async name => { if (!shots) return; const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(r.data, 'base64')); };
+  await send('Page.navigate', { url: base + 'index.html' }); await until(ev, 'typeof MENU !== "undefined" && MENU.built', 60, 500);
+  const N = await ev('LIBRARY.length'); if (!N) { console.log('SKIP: the library is empty (no recorded songs imported yet)'); return; }
+  const files = await J(`Promise.all(LIBRARY.map(k => new Promise(r => { const a = new Audio(k.src); a.preload = 'metadata'; a.onloadedmetadata = () => r(Math.abs(a.duration - k.dur) < 1 ? null : k.id + ' ' + a.duration); a.onerror = () => r(k.id + ' error'); })))`);
+  check(`all ${N} files load in the browser with the recorded length`, files.every(x => !x), files.filter(Boolean));
+  await ev(`document.querySelector('.mcard[data-world="saigon"]').click(); 0`); await until(ev, 'document.getElementById("menu").hidden && document.getElementById("cats")', 60, 500);
+  await ev(`(() => { const a = AU.ctx.createAnalyser(); a.fftSize = 2048; AU.rec.connect(a); window.__rms = async ms => { const b = new Float32Array(2048), o = []; const t0 = performance.now(); while (performance.now() - t0 < ms) { a.getFloatTimeDomainData(b); let s = 0; for (const v of b) s += v * v; o.push(Math.sqrt(s / b.length)); await new Promise(r => setTimeout(r, 50)); } return { mean: o.reduce((x, y) => x + y, 0) / o.length, max: Math.max(...o), min: Math.min(...o) }; }; })(); 0`);
+  const live = 'DECK.live && DECK.live.on && !DECK.live.el.paused && DECK.live.el.currentTime > 0.3 && DECK.live.i === AU.track';
+  check('entering Saigon starts a recorded song', await until(ev, live, 40, 250), await J('({ tr: AU.track, ac: AU.ctx.state })')); await wait(1500);
+  const r0 = await J('__rms(2500)'); check('the song sounds on the music layer; the live band is silent', r0.mean > 0.001 && !(await ev('AU.sched.lofi')), r0);
+  // ---- categories
+  const q = await J(`TRACK_CATS.map(c => ({ id: c.id, shown: !!document.querySelector('[data-cat="' + c.id + '"]'), n: LIBRARY.filter(c.test).length }))`); check('a pill for each category that has songs, none for an empty one', q.every(c => c.shown === (c.n > 0)), q);
+  for (const c of q.filter(c => c.n)) {
+    await wait(300); const b = await J('({ tr: AU.track, belongs: TRACK_CATS.find(c => c.id === "' + c.id + '").test(TRACKS[AU.track]), t: DECK.live.el.currentTime })'); await ev(`document.querySelector('[data-cat="${c.id}"]').click(); 0`); await wait(300);
+    const a = await J('({ tr: AU.track, in: trackQueue().includes(AU.track), num: document.getElementById("tnum").textContent, name: document.getElementById("tname").textContent, on: document.querySelector("#cats [aria-pressed=true]").dataset.cat, t: DECK.live.el.currentTime })');
+    const seen = [a.tr]; for (let i = 0; i < c.n; i++) { await ev('document.getElementById("next").click(); 0'); seen.push(await ev('AU.track')); } const okAll = await ev(`${JSON.stringify(seen)}.every(i => TRACK_CATS.find(c => c.id === '${c.id}').test(TRACKS[i]))`);
+    await ev('document.getElementById("prev").click(); 0'); const pv = await ev('AU.track');
+    check(`${c.id}: count, membership, Next walks all ${c.n} and wraps, Previous goes back${b.belongs ? ', the song playing went on' : ''}`, a.in && a.on === c.id && new RegExp(`/${c.n}( |$)`).test(a.num) && okAll && new Set(seen).size === c.n && seen[c.n] === seen[0] && pv === seen[c.n - 1] && (!b.belongs || (a.tr === b.tr && a.t >= b.t)), { num: a.num, name: a.name });
+    if (['all', 'vi', 'vocal', 'inst'].includes(c.id)) { await until(ev, live, 40, 250); await wait(700); await shot('desktop-' + c.id); }
+  }
+  await ev('setCategory("all"); 0'); await until(ev, live, 40, 250);
+  // ---- pause keeps the place
+  await ev('DECK.live.el.currentTime = 6; 0'); await wait(900); await ev('document.getElementById("play").click(); 0'); await wait(900); const p0 = await J('({ t: DECK.live.el.currentTime, paused: DECK.d.every(d => d.el.paused) })'); await ev('document.getElementById("play").click(); 0'); await wait(900);
+  const p1 = await J('({ t: DECK.live.el.currentTime, paused: DECK.live.el.paused })'); check('pause stops the song and Play goes on from the same place', p0.paused && !p1.paused && p1.t >= p0.t && p1.t < p0.t + 2.5, { p0, p1 });
+  // ---- end of a song: crossfade into the next, dock follows by itself
+  const e0 = await ev('AU.track'); await ev('DECK.live.el.currentTime = DECK.live.el.duration - 6; 0'); const x = await J('__rms(8000)'); await until(ev, live, 20, 250); const e1 = await J('({ tr: AU.track, want: trackQueue()[(trackQueue().indexOf(' + e0 + ') + 1) % trackQueue().length], others: DECK.d.filter(d => d !== DECK.live).every(d => d.el.paused), name: document.getElementById("tname").textContent, title: lwTitle(TRACKS[AU.track]) })');
+  check('a song that ends flows into the next one in the queue (one song at a time afterwards, dock updated)', e1.tr === e1.want && e1.tr !== e0 && e1.others && e1.name === e1.title, { ...e1, x });
+  // ---- layers stay independent
+  await ev('document.getElementById("muteMusic").click(); 0'); await wait(600); const m = await J('({ mus: AU.mus.gain.value, amb: AU.amb.gain.value, str: AU.str.gain.value })'); check('muting Music leaves Ambience and Sounds as they were', m.mus < 0.01 && m.amb > 0.1 && m.str > 0.1, m); await ev('document.getElementById("muteMusic").click(); 0');
+  // ---- YouTube takes the one player over and gives it back (the real site is not needed: a stand-in for its player API)
+  await ev(`window.YT = { PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, CUED: 5 }, Player: function (id, o) { Object.assign(this, { setVolume() { }, setLoop() { }, playVideo() { }, pauseVideo() { }, stopVideo() { }, loadPlaylist() { }, getPlayerState: () => 1, getVideoData: () => ({ title: 'YT song' }) }); setTimeout(() => { o.events.onReady({ target: this }); o.events.onStateChange({ data: 1, target: this }); }, 50); } }; document.getElementById('ytUrl').value = 'https://www.youtube.com/playlist?list=PLabcdefghijklmnop'; document.getElementById('ytGo').click(); 0`);
+  await wait(1500); const y = await J('({ on: YTS.on, name: document.getElementById("tname").textContent, box: !document.getElementById("ytbox").hidden, silent: DECK.d.every(d => d.el.paused), t: DECK.live.el.currentTime })'); await ev('document.getElementById("ytOff").click(); 0'); await wait(1200);
+  const y2 = await J('({ on: YTS.on, playing: !DECK.live.el.paused, t: DECK.live.el.currentTime })'); check('a YouTube playlist replaces the song in the same player; Off resumes the song where it was', y.on && y.box && y.silent && y.name === 'YT song' && !y2.on && y2.playing && y2.t >= y.t && y2.t < y.t + 2.5, { y, y2 });
+  // ---- a missing file, then no connection at all
+  const f = await J(`(() => { const q = trackQueue(), i = q[(q.indexOf(AU.track) + 1) % q.length]; window.__src = TRACKS[i].src; TRACKS[i].src = 'music/missing.mp3'; for (const d of DECK.d) if (d !== DECK.live) d.i = -1; return { i, n: q.length }; })()`); await ev('document.getElementById("next").click(); 0'); await wait(500); await until(ev, live, 40, 250); await wait(600);
+  const g = await J(`({ tr: AU.track, inq: trackQueue().includes(${f.i}), n: trackQueue().length, num: document.getElementById('tnum').textContent })`); check('a file that fails is skipped and no longer counted', g.tr !== f.i && !g.inq && g.n === f.n - 1 && g.num.includes('/' + g.n), g); await ev(`TRACKS[${f.i}].src = __src; TRACKS[${f.i}].bad = 0; 0`);
+  await ev(`window.__all = TRACKS.map(k => k.src); TRACKS.forEach(k => { if (k.src) k.src = 'music/none/' + k.id + '.mp3'; }); for (const d of DECK.d) if (d !== DECK.live) d.i = -1; document.getElementById('next').click(); 0`);
+  const down = await until(ev, 'TRACKS[AU.track].fb && AU.sched.lofi > 0', 40, 500); await wait(700); check('no connection: the live band covers and the dock says so', down, await J('({ num: document.getElementById("tnum").textContent, bars: AU.sched.lofi })'));
+  await ev('TRACKS.forEach((k, i) => { if (k.src) { k.src = __all[i]; k.bad = 0; } }); DECK.downTill = 0; 0'); check('... and recorded songs come back by themselves', await until(ev, live, 40, 250));
+  // ---- preferences
+  await ev('document.querySelector(\'[data-cat="inst"]\') && document.querySelector(\'[data-cat="inst"]\').click(); 0'); await wait(700); const s0 = await J('({ id: TRACKS[AU.track].id, cat: AU.cat })'); await send('Page.reload', {}); await until(ev, 'typeof MENU !== "undefined" && MENU.built && document.getElementById("mcat").options.length', 60, 500);
+  const s1 = await J('({ id: TRACKS[AU.track].id, cat: AU.cat, sel: document.getElementById("mcat").value, name: document.getElementById("mtrack").textContent })'); check('category and song restored after a reload, also in the gallery', s1.id === s0.id && s1.cat === s0.cat && s1.sel === s0.cat, s1); await shot('gallery');
+  // ---- phone
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await ev(`document.querySelector('.mcard[data-world="saigon"]').click(); 0`); await until(ev, 'document.getElementById("menu").hidden && document.getElementById("cats")', 60, 500); await ev(`document.querySelector('[data-cat="vi"]') && document.querySelector('[data-cat="vi"]').click(); 0`); await until(ev, live, 40, 250); await wait(1500);
+  const ph = await J(`(() => { const d = document.getElementById('dock').getBoundingClientRect(), c = document.getElementById('cats'), b = document.getElementById('next').getBoundingClientRect(); return { left: d.left, right: d.right, page: document.documentElement.scrollWidth, scrolls: c.scrollWidth > c.clientWidth, h: c.children[0].offsetHeight, next: b.right <= 390, tname: document.getElementById('tname').clientWidth }; })()`);
+  check('phone: the dock fits the screen, the pills scroll sideways, Next is reachable', ph.left >= 0 && ph.right <= 390 && ph.page <= 390 && ph.next && ph.h >= 28, ph); await shot('phone-vi'); await ev('document.getElementById("more").click(); 0'); await wait(400); await shot('phone-panel');
+  check('no page errors', !errors.length, errors.slice(0, 4));
+});
+console.log(fails.length ? `FAIL (${fails.length} of ${n})` : `PASS (${n} checks)`); process.exit(fails.length ? 1 : 0);

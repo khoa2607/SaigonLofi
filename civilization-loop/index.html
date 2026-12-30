@@ -105,6 +105,7 @@
   #music .mlab { width: 72px; flex: none; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
   #music .mseg { display: flex; gap: 5px; flex: 1; min-width: 0; } #music .mseg button { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #music input[type=range] { flex: 1; min-width: 0; accent-color: var(--jade); height: 24px; margin: 0; }
+  #mCat { flex: 1; min-width: 0; height: 32px; padding: 0 6px; font: inherit; font-weight: 700; color: var(--ink); background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; }
   #mYt { flex: 1; min-width: 0; height: 32px; padding: 0 8px; font: inherit; color: var(--ink); background: var(--paper-hi); border: 2px solid var(--ink); border-radius: 4px; -webkit-user-select: text; user-select: text; }
   #mYtMsg { font-size: 11.5px; color: var(--soft); min-height: 15px; } #mYtMsg.bad { color: var(--bad); font-weight: 700; }
   #ytbox { position: fixed; left: 12px; bottom: 66px; z-index: 5; background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 3px 0 var(--ink); padding: 5px; }
@@ -165,6 +166,7 @@
   <div class="mrow"><button id="mPlay" aria-label="Play the music"><svg class="iplay" viewBox="0 0 12 12"><path d="M3.5 1.5v9l7-4.5z"/></svg><svg class="ipause" viewBox="0 0 12 12"><rect x="2.5" y="1.5" width="2.6" height="9"/><rect x="6.9" y="1.5" width="2.6" height="9"/></svg></button>
     <div class="mnames"><div id="mName">—</div><div id="mNum">—</div></div><canvas id="mViz" width="40" height="14" aria-hidden="true"></canvas>
     <button id="mPrev" aria-label="Previous track"><svg viewBox="0 0 12 12"><rect x="1.5" y="2" width="2" height="8"/><path d="M10.5 2v8l-6-4z"/></svg></button><button id="mNext" aria-label="Next track"><svg viewBox="0 0 12 12"><path d="M1.5 2v8l6-4z"/><rect x="8.5" y="2" width="2" height="8"/></svg></button><button id="mClose" aria-label="Close the music panel">&times;</button></div>
+  <div class="mrow"><label class="mlab" for="mCat">Category</label><select id="mCat"></select></div>
   <div class="mrow"><label class="mlab" for="mVolMusic">Music</label><input id="mVolMusic" type="range" min="0" max="100"><button id="mMuteMusic" aria-pressed="false" aria-label="Mute the music">Mute</button></div>
   <div class="mrow"><label class="mlab" for="mVolAmb">Ambience</label><input id="mVolAmb" type="range" min="0" max="100"><button id="mMuteAmb" aria-pressed="false" aria-label="Mute the ambience">Mute</button></div>
   <div class="mrow"><label class="mlab" for="mVolFx">Sounds</label><input id="mVolFx" type="range" min="0" max="100"><button id="mMuteFx" aria-pressed="false" aria-label="Mute the world's sounds">Mute</button></div>
@@ -178,7 +180,7 @@
 <!-- the Lofi Worlds radio (shared with the gallery, Saigon, Holdfast and Tay Du Ky) and the ambient engine: classic scripts sharing globals. They live one level up,
      so they are loaded only when this page is served inside the Lofi Worlds repository (the gallery frame, the deployment); served on its own, the page has no radio
      and hides its Music button. Written during parsing so that they run before the modules below. -->
-<script>if (/\/civilization-loop\//.test(location.pathname)) document.write(['i18n', 'core', 'audio', 'yt', 'ambient'].map(n => '<script src="../js/' + n + '.js"><\/script>').join('') + "<script>UI.title = ['Civilization Loop', 'Civilization Loop'];<\/script>");</script>
+<script>if (/\/civilization-loop\//.test(location.pathname)) document.write(['i18n', 'core', 'library', 'audio', 'yt', 'ambient'].map(n => '<script src="../js/' + n + '.js"><\/script>').join('') + "<script>UI.title = ['Civilization Loop', 'Civilization Loop'];<\/script>");</script>
 <script type="module" src="src/app/chrome.js"></script>
 <script type="module" src="src/app/shell.js"></script>
 </body>

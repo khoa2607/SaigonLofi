@@ -15,8 +15,11 @@ await withChrome(1366, 768, async ({ base, send, ev, on }) => {
   await ev('document.getElementById("mplay").click(); 0'); await until(ev, 'AU.playing && AU.ctx && AU.ctx.state === "running"', 30, 300);
   // analysers on the two music buses (the Lofi band's bus and the 8-bit suite's bus) and on the ambience layer; the measurement: mean RMS over a window
   await ev(`(() => { chipEnsure(); const tap = n => { const a = AU.ctx.createAnalyser(); a.fftSize = 2048; n.connect(a); return a; }; window.__an = { lofi: tap(AU.bus), chip: tap(CHIP.bus), amb: tap(AU.amb) };
+    AU.rec.connect(__an.lofi);   // the live band's bus and the recorded songs together: 'Lofi'
+    setInterval(() => { const d = DECK.live; if (d && d.on && d.el.currentTime > 70) d.el.currentTime = 5; }, 1000);   // this test outlasts a song: stay on it
+    const songT = () => (DECK.live && DECK.live.on ? DECK.live.el.currentTime : -1);
     window.__rms = async ms => { const out = { lofi: 0, chip: 0, amb: 0 }, buf = new Float32Array(2048); let k = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { for (const key in out) { __an[key].getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; out[key] += Math.sqrt(s / buf.length); } k++; await new Promise(r => setTimeout(r, 60)); } for (const key in out) out[key] = +(out[key] / k).toFixed(5); return out; };
-    window.__win = async ms => { const s0 = { lofi: AU.sched.lofi || 0, chip: AU.sched.chip || 0 }, c0 = AU.ctx.currentTime, r = await __rms(ms); return { rms: r, lofiBars: (AU.sched.lofi || 0) - s0.lofi, chipBars: (AU.sched.chip || 0) - s0.chip, clock: +(AU.ctx.currentTime - c0).toFixed(2), list: AU.list, yt: !!(YTS && YTS.on), playing: AU.playing, ac: window.__acN }; }; })(); 0`);
+    window.__win = async ms => { const s0 = { lofi: AU.sched.lofi || 0, chip: AU.sched.chip || 0, song: songT() }, c0 = AU.ctx.currentTime, r = await __rms(ms); return { rms: r, lofiBars: (AU.sched.lofi || 0) - s0.lofi + (songT() >= 0 && songT() !== s0.song ? 1 : 0), chipBars: (AU.sched.chip || 0) - s0.chip, clock: +(AU.ctx.currentTime - c0).toFixed(2), list: AU.list, yt: !!(YTS && YTS.on), playing: AU.playing, ac: window.__acN }; }; })(); 0`);
   const win = async ms => JSON.parse(await ev(`(async () => JSON.stringify(await __win(${ms})))()`, true));
   const LOUD = 0.002, QUIET = 0.0004;   // RMS on a bus: music clearly present / nothing left playing
   const oneLofi = w => w.list === 'lofi' && w.playing && !w.yt && w.rms.lofi > LOUD && w.rms.chip < QUIET && w.lofiBars > 0 && w.chipBars === 0 && w.ac === 1 && w.clock > 1;
@@ -102,7 +105,7 @@ await withChrome(1366, 768, async ({ base, send, ev, on }) => {
   await wait(4500); const s7 = await win(4000);
   check('7. ... the 8-bit suite has stopped (its bus silent, no 8-bit bars) and Lofi plays (one stream)', oneLofi(s7), s7);
   // ---------------------------------------------------------------- 8. the gallery shows the shared playlist again
-  const g8 = JSON.parse(await ev('JSON.stringify({ track: document.getElementById("mtrack").textContent, expect: TRACKS[AU.track].name, playing: document.getElementById("mplay").classList.contains("playing") })'));
+  const g8 = JSON.parse(await ev('JSON.stringify({ track: document.getElementById("mtrack").textContent, expect: lwTitle(TRACKS[AU.track]), playing: document.getElementById("mplay").classList.contains("playing") })'));
   check('8. back in the gallery: the shared Lofi track is shown and playing', g8.track === g8.expect && g8.playing, g8);
   // ---------------------------------------------------------------- 9. the 8-bit option exists nowhere else
   const absent = JSON.parse(await ev(`JSON.stringify((() => { const has = d => !!d.querySelector('[data-pl="chip"]') || /8-bit/i.test(d.body.textContent || ''); return { gallery: has(document), holdfast: has(${HF}.document), civloop: has(${CLF}.document), tayduky: !!${TD}.document.querySelector('[data-pl="chip"]') }; })())`));
