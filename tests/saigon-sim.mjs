@@ -1,0 +1,32 @@
+// Saigon city world, traffic and street life in Node: legality of every move, signals, lanes, cyclo streets, bus stops, people, flow, determinism.
+//   node tests/saigon-sim.mjs [seconds] [seed]
+import { load } from './saigon-load.mjs';
+const SECS = +process.argv[2] || 120, SEED = +process.argv[3] || 7, W = load(['sg-sim']), { SG, SGS, SGSP, V } = W; let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+function world(x, y, hour, p = 4, seed = SEED) { const w = 1280 / 2 / p, h = 800 / p, u = x - y, v = (x + y) / 2, B = { u0: u - w, u1: u + w, v0: v - h / 2, v1: v + h / 2 }, S = SGS.make(V, seed); S.hour = hour; for (const c of V.chunks) if (Math.abs(c[0] * 1024 + 512 - x) < 1400 && Math.abs(c[1] * 1024 + 512 - y) < 1400) { const C = W.chunk(c[0], c[1]); for (const e of C.edges) { delete e.bs; delete e.dead; delete e.sp; } S.addChunk(C); } return { S, B, opt: { max: 420, ped: 260, lod: 1 } }; }
+function run(name, x, y, hour, p, each) {
+  const { S, B, opt } = world(x, y, hour, p), r = { name, red: 0, off: 0, wrong: 0, cyc: 0, cycBad: 0, jump: 0, hit: 0, pairs: 0, ped: 0, pedRoad: 0, kinds: {}, v: 0, n: 0, maxWait: 0, stuck: 0, turns: 0, ms: 0 }; S.warm(B, opt, 15); const prev = new Map(), q = {}; const ran0 = S.stat.ran;
+  for (let i = 0; i < SECS * 10; i++) {
+    const t0 = performance.now(); S.step(.1, B, opt); r.ms += performance.now() - t0;
+    for (const v of S.veh) { const o = prev.get(v.id); if (o && Math.hypot(o[0] - v.x, o[1] - v.y) > 2.6) { r.jump++; if (r.jump < 4) console.log('     jump', v.kind, Math.hypot(o[0] - v.x, o[1] - v.y).toFixed(1), v.e.id, v.e.L.toFixed(1), v.turn && v.turn.L.toFixed(1)); } prev.set(v.id, [v.x, v.y]); if (i % 10) continue; r.n++; r.v += v.v; r.kinds[v.kind] = (r.kinds[v.kind] || 0) + 1; r.maxWait = Math.max(r.maxWait, v.wait); if (v.wait > 60) r.stuck++; if (v.e.ow && v.dir < 0) r.wrong++; if (!v.turn && Math.abs(v.lat) + v.w / 2 > v.e.w / 2 + .35 && v.e.w > 3.2) r.off++; if (!v.turn && !v.e.ow && v.e.w > 5 && v.lat < 0) r.wrong++; if (v.kind === 'cyclo') { r.cyc++; if (!(v.e.c === 4 || v.e.c === 5) || v.e.br || !SGS.cycloZone(v.x, v.y) && Math.hypot(v.x, v.y) < 1) r.cycBad++; } }
+    if (i % 10 === 0) { for (let a = 0; a < S.veh.length; a++) for (let b = a + 1; b < S.veh.length; b++) { const A = S.veh[a], C = S.veh[b]; if (Math.abs(A.x - C.x) > 8 || Math.abs(A.y - C.y) > 8 || Math.abs(A.z - C.z) > 2 || A.tn !== C.tn) continue; const dx = C.x - A.x, dy = C.y - A.y, f = Math.abs(dx * A.ux + dy * A.uy), l = Math.abs(-dx * A.uy + dy * A.ux), c = A.ux * C.ux + A.uy * C.uy; if (c > .9) { r.pairs++; if (f < (A.len + C.len) / 2 * .8 && l < (A.w + C.w) / 2 * .7) r.hit++; } } for (const p of S.ped) { r.ped++; if (p.e && !p.to) { SG.at(p.e, p.dir > 0 ? p.s : p.e.L - p.s, q); if (Math.hypot(p.x - q.x, p.y - q.y) < p.e.w / 2 - .2) r.pedRoad++; } } }
+    if (each) each(S, i);
+  }
+  r.red = S.stat.ran - ran0; r.S = S; if (S.log.length) console.log('     red', JSON.stringify(S.log.slice(0, 6))); r.avg = r.v / r.n; r.turns = S.stat.turns; r.veh = r.n / SECS; r.pp = r.ped / SECS; r.ms /= SECS * 10; console.log(`     ${name}: ${r.veh.toFixed(0)} vehicles, ${r.pp.toFixed(0)} people, mean speed ${r.avg.toFixed(2)} m/s, longest wait ${r.maxWait.toFixed(0)} s, step ${r.ms.toFixed(2)} ms, ${JSON.stringify(Object.fromEntries(Object.entries(r.kinds).map(([k, n]) => [k, +(n / SECS).toFixed(1)])))}`); return r;
+}
+const R = [run('Ben Thanh, 17:20', 20, 40, 17.3, 4), run('Nguyen Hue, 9:00', 640, -140, 9, 2), run('Cho Lon, 10:00', -4700, 2150, 10, 4), run('Hang Xanh, 7:30', 1250, -3200, 7.5, 2)];
+for (const r of R) {
+  ok(r.jump === 0, `${r.name}: nobody jumps (${r.jump})`); ok(r.red === 0, `${r.name}: nobody enters a junction on red (${r.red})`); ok(r.wrong === 0, `${r.name}: right-hand traffic, one-way streets respected (${r.wrong})`); ok(r.off < r.n * .002, `${r.name}: vehicles stay inside the carriageway (${r.off} of ${r.n})`);
+  ok(r.hit < r.n * .03, `${r.name}: vehicles going the same way rarely overlap (${(r.hit / r.n * 100).toFixed(2)} %)`); ok(r.avg > 1.2, `${r.name}: traffic flows (${r.avg.toFixed(2)} m/s)`); ok(r.stuck < r.n * .02, `${r.name}: no gridlock (${(r.stuck / r.n * 100).toFixed(2)} % waited over a minute)`); ok(r.pedRoad === 0, `${r.name}: people walk on the pavement, not in the lane (${r.pedRoad})`); ok(r.cycBad === 0, `${r.name}: cyclos only on slow streets`); ok(r.turns > 5, `${r.name}: vehicles turn at junctions (${r.turns})`);
+}
+ok(R[0].kinds.moto / R[0].n > .55 && R[0].kinds.moto / R[0].n < .9, `motorbikes dominate (${(R[0].kinds.moto / R[0].n * 100).toFixed(0)} %)`); ok(R[1].cyc + R[2].cyc > 0, `cyclos ride in the centre and Cho Lon (${R[1].cyc}, ${R[2].cyc})`); ok(!R[3].kinds.cyclo, 'no cyclos at Hang Xanh');
+// signals: never two greens at one junction; every phase gets a turn
+{ let both = 0, g = [0, 0]; for (let t = 0; t < 92; t += .25) { const a = SGS.signal(40, t), b = SGS.signal(41, t); if (a && b) both++; if (a === 2) g[0]++; if (b === 2) g[1]++; } ok(!both && g[0] > 60 && g[0] === g[1], `signals: phases alternate, never both open (${g})`); }
+// buses stop at their stops
+{ const { S, B, opt } = world(20, 40, 8, 2); S.warm(B, opt, 5); for (let i = 0; i < SECS * 10; i++) S.step(.1, B, opt); const n = S.stat.served || 0; ok(n > 0, `buses serve their stops (${n} calls)`); }
+// scale: drawn sizes against a 3.1 m lane
+ok(SGSP.DIM.bus[0] * SGSP.VS > 4 * 1.9 * SGSP.VS * .9 && SGSP.DIM.sedan[1] * SGSP.VS < 3.1, 'vehicle scale: a sedan fits its lane, a bus is at least four motorbikes long');
+// boats stay on water, trains keep to their line
+{ const S = SGS.make(V, 3), B = { u0: 0, u1: 1, v0: 0, v1: 1 }; for (let i = 0; i < 300; i++) S.step(.5, B, { max: 0, ped: 0, lod: 1 }); let dry = 0, n = 0; for (const b of S.boats) { if (b.ferry) continue; const c = W.chunk(Math.floor(b.x / 1024), Math.floor(b.y / 1024)); if (!c) continue; n++; if (!c.ground.some(g => g.k === 0 && SG.inGround(g, b.x, b.y))) dry++; } ok(dry < n * .06, `boats are on the water (${n - dry} of ${n})`); ok(S.trains.length > 6 && S.trains.every(t => t.s >= 0 && t.s <= t.l.L), `metro trains run on the line (${S.trains.length})`); }
+// same seed, same city
+{ const f = () => { const { S, B, opt } = world(20, 40, 17, 4, 11); S.warm(B, opt, 10); for (let i = 0; i < 300; i++) S.step(.1, B, opt); return S.digest(); }; const a = f(), b = f(); ok(a === b, `deterministic (${a})`); }
+console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
