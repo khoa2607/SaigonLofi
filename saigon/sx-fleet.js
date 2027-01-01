@@ -45,7 +45,7 @@ const SXF = (() => {
     case 'stall': return S.get('st' + e.t + e.um, e.a, p, 0, B => F.stall(B, e.t, e.um), {}); case 'stool': return S.get('so' + (s & 1), 0, p, 0, B => T.stool(B, 0, 0, 0, s & 1 ? 0xd8392e : 0x2f6fb0, 1.25), {}); case 'umb': return S.get('um' + s, 0, p, 0, B => F.umbrella(B, s), { toon: 1 }); case 'lion': return S.get('li' + s, e.a, p, e.f, B => F.lion(B, s, e.f), { toon: 1 }); case 'train': return S.get('tr' + s, e.a, p, 0, B => F.train(B, { lead: s - 1 }), {});
     default: return S.get('bo' + e.k + s, e.a, p, 0, B => F.BOAT[e.k](B, { seed: s }), {}); } };
   // ready to send: only what the page needs, colours and depths packed
-  F.pack = r => { const n = r.C.length, C = new Uint32Array(n), T = new Int16Array(n); for (let i = 0; i < n; i++) if (r.idx[i] >= 0) { C[i] = r.C[i]; T[i] = Math.round(r.T[i] * 64); } return { W: r.W, H: r.H, ax: r.ax, ay: r.ay, C, S: r.S, E: r.E, T, sh: r.sh, sh2: r.sh2, ct: r.ct }; };
+  F.pack = r => { const n = r.C.length, C = new Uint32Array(n), T = new Int16Array(n); for (let i = 0; i < n; i++) if (r.idx[i] >= 0) { C[i] = r.C[i]; T[i] = Math.round(r.T[i] * 64); } K.pigment(C, n); return { W: r.W, H: r.H, ax: r.ax, ay: r.ay, C, S: r.S, E: r.E, T, sh: r.sh, sh2: r.sh2, ct: r.ct }; };
   return F;
 })();
 if (typeof module !== 'undefined') module.exports = SXF;
