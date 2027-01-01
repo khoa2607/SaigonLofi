@@ -21,7 +21,7 @@ const PLACES = { centre: [['Chợ Bến Thành', 'Bến Thành Market', -10, 0, 
 for (const g in PLACES) for (const p of PLACES[g]) { const q = SG.rot(p[2], p[3]); p[2] = q[0]; p[3] = q[1]; }
 const SEASONS = ['spring', 'summer', 'fall', 'winter'], WX = { clear: [0, 0, .06, 0], cloud: [.8, 0, .15, 0], rain: [.85, .7, .2, 0], storm: [1, 1, .7, 0], wind: [.25, 0, .9, 0], fog: [.5, 0, .02, .8] }, TIMES = { morning: 7.9, noon: 12, dusk: 17.75, night: 20.3 }, DAY = 900;
 const pref = (k, d) => { try { const o = JSON.parse(localStorage.getItem('saigoncity') || '{}'); return o[k] === undefined ? d : o[k]; } catch (e) { return d; } }, one = (v, l, d) => l.includes(v) ? v : d;
-const G = { asleep: false, last: 0, t: 0, frames: 0, errs: [], ms: 16, cost: 8, hour: 8, timeMode: 'auto', wxMode: 'auto', wxKind: 'clear', wxT: 60, season: 'spring', autoSeason: false, seasonT: 0, ev: 'none', labels: true, env: { cloud: 0, rain: 0, wind: .06, fog: 0, wet: 0, flash: 0 }, loads: 0, tileMs: [], fps: 0 };
+const G = { asleep: false, last: 0, t: 0, frames: 0, errs: [], ms: 16, cost: 8, hour: 8, timeMode: 'auto', wxMode: 'auto', wxKind: 'clear', wxT: 60, season: 'spring', autoSeason: false, seasonT: 0, ev: 'none', labels: true, env: { cloud: 0, rain: 0, wind: .06, fog: 0, wet: 0, pud: 0, flash: 0 }, loads: 0, tileMs: [], fps: 0 };
 const HOME = SG.rot(620, -170), C = { x: HOME[0], y: HOME[1], z: 7, vx: 0, vy: 0, fly: null, k: 2, w: 0, h: 0 };
 // zoom 12 is zoom 11 shown twice as large: the art is painted for at most 32 pixels a metre
 const ZTOP = 12, AZ = () => Math.min(SG.ZMAX, C.z), PM = () => SG.ppm(AZ());
@@ -61,7 +61,7 @@ function streamSim() {
   for (const k of [...S.chunks.keys()]) if (!need.has(k) && C.z >= 6) S.dropChunk(k); return need.size;
 }
 let simLag = 0, warmed = null, scale = 1;
-const simOpt = () => { const z = C.z, k = scale * (MOB ? .6 : 1); return { max: Math.round((z >= 8 ? 420 : z === 7 ? 480 : 520) * k), ped: Math.round((z >= 8 ? 300 : z === 7 ? 220 : 0) * k), lod: z >= 8 ? 2.1 : z === 7 ? 1.5 : .6 }; };
+const simOpt = () => { const z = C.z, k = scale * (MOB ? .6 : 1); return { max: Math.round((z >= 8 ? 720 : z === 7 ? 900 : 760) * k), ped: Math.round((z >= 8 ? 340 : z === 7 ? 240 : 0) * k), lod: z >= 7 ? 1.15 : .6, ring: z >= 9 ? 42 : z === 8 ? 55 : 90 }; };
 function simulate(dt) {
   if (C.z < 6) { if (S.veh.length || S.ped.length) { S.clear(); warmed = null; } simLag += dt; if (simLag > .1) { S.step(simLag, viewBox(0), { max: 0, ped: 0, lod: 0 }); simLag = 0; } return; }
   S.hour = G.hour; S.rain = G.env.rain; S.event = decor(); S.season = G.season; const B = viewBox(0), o = simOpt(), key = C.z < 7 ? 6 : 7;
@@ -72,7 +72,8 @@ function simulate(dt) {
 // ------------------------------------------------------------------ time, weather, seasons, events
 function pickWeather() { const r = Math.random(), wet = G.season === 'summer' ? .42 : G.season === 'fall' ? .36 : G.season === 'spring' ? .1 : .06; G.wxT = 70 + Math.random() * 110; return r < wet * .7 ? 'rain' : r < wet ? 'storm' : r < wet + .26 ? 'cloud' : r < wet + .36 ? 'wind' : r < wet + .4 && (G.hour < 8 || G.season === 'winter') ? 'fog' : 'clear'; }
 function weather(dt) {
-  const e = G.env; if (G.wxMode === 'auto') { G.wxT -= dt; if (G.wxT <= 0) { const k = pickWeather(); if (k !== G.wxKind && (k === 'rain' || k === 'storm')) say('sg.tk.rain'); G.wxKind = k; } } else G.wxKind = G.wxMode; const w = WX[G.wxKind], k = Math.min(1, dt * .45); e.cloud += (w[0] - e.cloud) * k; e.rain += (w[1] - e.rain) * k; if (e.rain < .01 && !w[1]) e.rain = 0; e.wind += (w[2] - e.wind) * k; e.fog += (w[3] - e.fog) * k; if (e.fog < .01 && !w[3]) e.fog = 0; e.wet = e.rain > .1 ? Math.min(1, e.wet + dt * .22 * e.rain) : Math.max(0, e.wet - dt / 45);
+  const e = G.env; if (G.wxMode === 'auto') { G.wxT -= dt; if (G.wxT <= 0) { const k = pickWeather(); if (k !== G.wxKind && (k === 'rain' || k === 'storm')) say('sg.tk.rain'); G.wxKind = k; } } else G.wxKind = G.wxMode; const w = WX[G.wxKind], k = Math.min(1, dt * .45); e.cloud += (w[0] - e.cloud) * k; e.rain += (w[1] - e.rain) * k; if (e.rain < .01 && !w[1]) e.rain = 0; e.wind += (w[2] - e.wind) * k; e.fog += (w[3] - e.fog) * k; if (e.fog < .01 && !w[3]) e.fog = 0; // rain first wets everything, then fills the hollows; afterwards the film dries within a minute (sooner in the sun) and only the puddles stay
+  if (e.rain > .1) { e.wet = Math.min(1, e.wet + dt * .13 * e.rain); e.pud = Math.min(1, e.pud + dt * .034 * e.rain * (e.wet > .5 ? 1 : .3)); } else { e.wet = Math.max(0, e.wet - dt / (30 + e.cloud * 30)); if (e.wet < .6) e.pud = Math.max(0, e.pud - dt / (100 + e.cloud * 60)); }
   e.flash = Math.max(0, e.flash - dt * 4); if (G.wxKind === 'storm' && e.rain > .6 && Math.random() < dt * .09) { e.flash = 1; if (SA) setTimeout(() => SA.thunder(), 500 + Math.random() * 1600); }
 }
 let said = '';
@@ -189,7 +190,7 @@ async function boot() {
   V = SGT.decodeOverview(await SG.fetchGz('geo/overview.gz')); S = SGS.make(V, +Q.get('seed') || 20261); S.hour = 8; SA = SGA.make(MW); $('loadB').style.width = '45%'; $('loadT').textContent = t('sg.load2');
   const num = (k, d) => Q.get(k) !== null && isFinite(+Q.get(k)) ? +Q.get(k) : d; [C.x, C.y] = SG.rot(num('x', pref('x', 620)), num('y', pref('y', -170))); C.z = Math.max(0, Math.min(ZTOP, Math.round(num('z', pref('z', innerWidth < 700 ? 8 : 9))))); clampCam();
   G.season = one(Q.get('season') || pref('season', 'spring'), SEASONS, 'spring'); G.autoSeason = !!pref('auto', false) && !Q.get('season'); G.timeMode = one(Q.get('time') || pref('time', 'auto'), ['auto', ...Object.keys(TIMES)], 'auto'); G.hour = num('hour', G.timeMode === 'auto' ? 8.2 : TIMES[G.timeMode]) % 24; G.wxMode = one(Q.get('wx') || pref('wx', 'auto'), ['auto', ...Object.keys(WX)], 'auto'); G.ev = one(Q.get('ev') || pref('ev', 'none'), ['none', 'tet', 'qk', 'hw', 'xm'], 'none'); G.labels = Q.get('labels') === '0' ? false : pref('labels', true);
-  if (G.wxMode !== 'auto') { const w = WX[G.wxMode], e = G.env; G.wxKind = G.wxMode; e.cloud = w[0]; e.rain = w[1]; e.wind = w[2]; e.fog = w[3]; e.wet = w[1] ? 1 : 0; }
+  if (G.wxMode !== 'auto') { const w = WX[G.wxMode], e = G.env; G.wxKind = G.wxMode; e.cloud = w[0]; e.rain = w[1]; e.wind = w[2]; e.fog = w[3]; e.wet = e.pud = w[1] ? 1 : 0; }
   resize(); input(); initUI(); request(); streamSim(); const t0 = performance.now(), all = () => { const T = SG.TILE, X = camX(), Y = camY(), z = AZ(); let n = 0, k = 0; for (let ty = Math.floor(Y / T); ty * T < Y + C.h; ty++) for (let tx = Math.floor(X / T); tx * T < X + C.w; tx++) { n++; if ([0, 1, 2].some(i => TL.map.has(z - i + '/' + (tx >> i) + '/' + (ty >> i)))) k++; } return k / n; };   // a coarse picture of everything is enough to begin with
   const wait = () => { const k = all(); $('loadB').style.width = 45 + 55 * k + '%'; if (k < .99 && performance.now() - t0 < 12000) { request(); setTimeout(wait, 80); return; } G.booted = performance.now(); $('load').classList.add('done'); G.last = performance.now(); if (MW.AU.playing) SA.start(); requestAnimationFrame(frame); }; wait();
 }

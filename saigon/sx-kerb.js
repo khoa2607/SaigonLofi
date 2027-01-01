@@ -1,0 +1,46 @@
+'use strict';
+// ===== Saigon city world, street art: the one way a street edge is built, everywhere (DOM-free) =====
+// Every pixel of ground knows its true distance F to the kerb line of the whole road network (below 0 on the carriageway). From that one number follow gutter, kerb, pavement and building strip,
+// so they turn corners together, never cross and never leave gaps:
+//     carriageway | gutter F -.38..0 | kerb stone 0..kw | verge with trees, lamps, poles | (yellow guiding line) | walkway | strip along the houses
+// Corners: where two carriageways meet, the kerb follows the circle that touches both (radius by the smaller street). Widths that change run into each other over some metres.
+const SXE = (() => {
+  const P = {}, abs = Math.abs, max = Math.max, min = Math.min, fl = Math.floor, sq = Math.sqrt;
+  // 0 boulevard, 1 town street, 2 quiet street, 3 small street without a formal pavement, 4 lane, 5 walking street, 6 motorway
+  P.type = e => e._ty === undefined ? e._ty = e.c === 0 ? 6 : e.c === 9 ? 5 : e.c === 6 || e.c === 8 ? 4 : e.c <= 2 || e.c === 3 && e.w > 10 ? 0 : e.c === 3 || e.c === 4 || e.c === 7 ? 1 : e.w >= 5 ? 2 : 3 : e._ty;
+  P.KW = [.34, .30, .24, .16, .16, .2, .3];                            // width of the kerb stone
+  P.RAD = [6, 4.5, 2.8, 1.8, 1, 1, 7];                                 // corner radius
+  P.GUT = .38; P.REACH = 7.2;
+  const cos = (a, b, c, d) => a * c + b * d, st = t => t * t * (3 - 2 * t);
+  // the kerb line between two carriageways at distances d and e, whose nearest points lie along the unit vectors (a, b) and (c, f): the circle touching both
+  const fillet = P.fillet = (d, a, b, e, c, f, r) => { const k = a * c + b * f; if (k > .985) return 99; if (k < -.15) r = r + (min(r, .55) - r) * min(1, (-.15 - k) / .6); const u = r - d, v = r - e; if (u <= 0 || v <= 0 || u - v * k <= 0 || v - u * k <= 0) return 99; return r - sq((u * u + v * v - 2 * u * v * k) / (1 - k * k)); };
+  // ---- how wide the carriageway is at either end: two pieces of one street meet at a common width; an end at a bridge is cut straight
+  const dirAt = (e, end) => { const p = e.p, n = p.length, i = end ? n - 4 : 0, x = p[i + 2] - p[i], y = p[i + 3] - p[i + 1], l = Math.hypot(x, y) || 1; return end ? [-x / l, -y / l] : [x / l, y / l]; };
+  P.ends = edges => { const N = new Map(); for (const e of edges) { if (P.type(e) > 3 && e.c !== 7 && e.c !== 0) continue; for (const end of [0, 1]) { const k = end ? e.b : e.a; let l = N.get(k); if (!l) N.set(k, l = []); l.push([e, end]); } } const o = new Map(); for (const e of edges) { const q = [e.w / 2, e.w / 2, 0, 0]; o.set(e, q); for (const end of [0, 1]) { const l = N.get(end ? e.b : e.a); if (!l) continue; if (l.some(r => r[0] !== e && (r[0].br || r[0].tn))) { q[2 + end] = 1; continue; } if (l.length !== 2 || l[0][0] === l[1][0] || !l.some(r => r[0] === e)) continue; const r = l[0][0] === e ? l[1] : l[0], a = dirAt(e, end), b = dirAt(r[0], r[1]); if (cos(a[0], a[1], b[0], b[1]) < -.8) q[end] = (e.w + r[0].w) / 4; } } return o; };
+  const halfAt = P.halfAt = (e, q, s) => { const h = e.w / 2; if (!q) return h; const T = min(13, e.L * .48); let r = h; if (q[0] !== h && s < T) r = q[0] + (h - q[0]) * st(max(0, s / T)); if (q[1] !== h && e.L - s < T) r = q[1] + (r - q[1]) * st(max(0, (e.L - s) / T)); return r; };
+  // ---- the same question for a single point: signed distance to the kerb line (trees, poles, lamps and carts keep off the carriageway with it)
+  P.at = (edges, x, y, reach) => { const R = reach || P.REACH, D = []; let F = 99; const u = x - y, v = (x + y) / 2; for (const e of edges) { if (e.tn || e.br || e.c === 9 || u < e.u0 - R * 1.5 || u > e.u1 + R * 1.5 || v < e.v0 - R || v > e.v1 + R) continue; const p = e.p; let b = 1e9, nx = 0, ny = 0, s = 0; for (let i = 0; i < p.length - 2; i += 2) { const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], l = dx * dx + dy * dy || 1e-9, k = max(0, min(1, ((x - p[i]) * dx + (y - p[i + 1]) * dy) / l)), a = x - p[i] - dx * k, c = y - p[i + 1] - dy * k, d = a * a + c * c; if (d < b) { b = d; nx = a; ny = c; s = e.s[i / 2] + sq(l) * k; } } const d = sq(b), h = d - e.w / 2; void s; if (h > R) continue; if (d > 1e-6) { nx /= d; ny /= d; } if (h < F) F = h; const r = P.RAD[P.type(e)]; for (const o of D) { const f = fillet(h, nx, ny, o[0], o[1], o[2], min(r, o[3])); if (f < F) F = f; } D.push([h, nx, ny, r]); } return F; };
+  // ---- a rectangle of ground at once. R: the plan (x0, y0, W, H, p). Fills F, which street is nearest and the place along it, corners, medians, crossings
+  P.field = function (R, E, wide) {
+    const { W, H, x0, y0, p } = R, n = W * H, F = new Float32Array(n).fill(99), C = new Float32Array(n).fill(99), ei = new Uint16Array(n), s = new Float32Array(n), t = new Float32Array(n), fl_ = new Uint8Array(n), ls = new Float32Array(n), lt = new Float32Array(n), le = new Uint16Array(n);      // C: lanes, apart from the streets
+    const D = [0, 1, 2].map(() => ({ d: new Float32Array(n).fill(99), x: new Float32Array(n), y: new Float32Array(n), e: new Uint16Array(n) })), td = new Float32Array(n).fill(99), tx = new Float32Array(n), ty = new Float32Array(n), ts = new Float32Array(n), tt = new Float32Array(n), ids = new Int32Array(n), pav = new Float32Array(n).fill(99), ends = P.ends(R.all || E);
+    const list = E.map((e, i) => [e, i + 1]);
+    for (const [e, id] of list) { const q = ends.get(e), ty_ = P.type(e), lane = ty_ === 4, A = e.p, rr = lane ? 1.3 : ty_ > 4 ? 6.2 : P.REACH, hm = max(q[0], q[1], e.w / 2), ro = hm + rr; let cnt = 0; const last = A.length - 4;
+      for (let i = 0; i <= last; i += 2) { const ax = A[i], ay = A[i + 1], L = Math.hypot(A[i + 2] - ax, A[i + 3] - ay); if (L < 1e-4) continue; const ux = (A[i + 2] - ax) / L, uy = (A[i + 3] - ay) / L, S = e.s[i / 2], c0 = !i && q[2], c1 = i === last && q[3];
+        const P4 = [[-ro, -ro], [L + ro, -ro], [L + ro, ro], [-ro, ro]].map(([a, l]) => { const x = ax + ux * a - uy * l, y = ay + uy * a + ux * l; return [(x - y) * p - x0, (x + y) * p / 2 - y0]; }); let a = 1e9, b = -1e9; for (const z of P4) { a = min(a, z[1]); b = max(b, z[1]); }
+        for (let y = max(0, Math.ceil(a - .5)); y < min(H, b); y++) { const yc = y + .5; let u = 1e9, v = -1e9; for (let k = 0, j = 3; k < 4; j = k++) { const g = P4[j][1], h = P4[k][1]; if (g <= yc !== h <= yc) { const x = P4[j][0] + (yc - g) / (h - g) * (P4[k][0] - P4[j][0]); if (x < u) u = x; if (x > v) v = x; } } const xa = max(0, Math.ceil(u - .5)), xb = min(W, Math.ceil(v - .5)), B = (yc + y0) * 2 / p;
+          for (let x = xa; x < xb; x++) { const Ax = (x + .5 + x0) / p, wx = (Ax + B) / 2 - ax, wy = (B - Ax) / 2 - ay, al = wx * ux + wy * uy, l = -wx * uy + wy * ux; let d, nx, ny; if (al < 0) { if (c0) continue; d = sq(wx * wx + wy * wy); nx = wx; ny = wy; } else if (al > L) { if (c1) continue; nx = wx - ux * L; ny = wy - uy * L; d = sq(nx * nx + ny * ny); } else { d = abs(l); nx = l < 0 ? uy : -uy; ny = l < 0 ? -ux : ux; if (l === 0) { nx = -uy; ny = ux; } }
+            const j = y * W + x; if (d > ro || d >= td[j] + 1e-7) continue; if (td[j] === 99) ids[cnt++] = j; td[j] = d; if (al < 0 || al > L) { const g = d || 1; nx /= g; ny /= g; } tx[j] = nx; ty[j] = ny; ts[j] = S + al; tt[j] = l < 0 ? -d : d; } } }
+      const r0 = P.RAD[ty_], sd = SG.SIDE[e.c] || 0, hw0 = e.w / 2, even = q[0] === hw0 && q[1] === hw0, sl = e.ow && e.c < 5 ? min(sd, 1.8) : sd;
+      for (let z = 0; z < cnt; z++) { const j = ids[z], d = td[j] - (even ? hw0 : halfAt(e, q, ts[j])); td[j] = 99; if (lane) { if (d < C[j]) { C[j] = d; ls[j] = ts[j]; lt[j] = tt[j]; le[j] = id; } continue; }
+        if (sd > .2) { const g = d - (tt[j] < 0 ? sl : sd); if (g < pav[j]) pav[j] = g; if (g < 0) for (const o of D) if (o.d[j] < 90 && abs(tx[j] * o.x[j] + ty[j] * o.y[j]) < .85 && o.d[j] < (SG.SIDE[E[o.e[j] - 1].c] || 0)) fl_[j] |= 1; } if (d > P.REACH) continue;
+        const a = tx[j], b = ty[j]; let f = d; for (const o of D) { if (o.d[j] > 98) break; const g = fillet(d, a, b, o.d[j], o.x[j], o.y[j], min(r0, P.RAD[P.type(E[o.e[j] - 1])])); if (g < f) f = g; if (wide && e.ow && d > 0 && o.d[j] > 0 && d + o.d[j] < 7 && a * o.x[j] + b * o.y[j] < -.8 && E[o.e[j] - 1].ow) fl_[j] |= 2; } 
+        if (d < D[0].d[j]) { s[j] = ts[j]; t[j] = tt[j]; ei[j] = id; } if (f < F[j]) F[j] = f;
+        let k = 0; while (k < 3 && D[k].d[j] <= d) k++; for (let m = 2; m > k; m--) { const A_ = D[m], B_ = D[m - 1]; A_.d[j] = B_.d[j]; A_.x[j] = B_.x[j]; A_.y[j] = B_.y[j]; A_.e[j] = B_.e[j]; } if (k < 3) { const o = D[k]; o.d[j] = d; o.x[j] = a; o.y[j] = b; o.e[j] = id; } } }
+    void fl; return { F, C, ei, s, t, fl: fl_, pav, ls, lt, le, near: D };
+  };
+  // ------------------------------------------------ what a street has along its edge, by name, so a street keeps its look from end to end
+  P.look = (e, city) => { if (e._lk) return e._lk; const ty = P.type(e), h = SG.hash(e.nm || 7, 9); return e._lk = { ty, kw: P.KW[ty], rad: P.RAD[ty], side: SG.SIDE[e.c] || 0, verge: ty === 0 ? 1.15 : 0, tac: ty === 0 ? 1.62 : 0, pav: ty === 0 ? (city ? 2 : [2, 0, 4][h % 3]) : ty === 1 ? [0, 3, 1, 0][h % 4] : ty === 2 ? [4, 0][h & 1] : 5, h }; };
+  return P;
+})();
+if (typeof module !== 'undefined') module.exports = SXE;
