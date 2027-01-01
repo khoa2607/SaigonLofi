@@ -76,6 +76,8 @@ SG.tileChunks = function (z, tx, ty, idx, m) {
   }
   return out;
 };
+// is a point on the carriageway of any road but its own (a flyover counts: what stands on a pavement must not stand under its deck either)
+SG.onRoad = function (edges, x, y, m, own) { const u = x - y; for (const e of edges) { if (e === own || e.tn || e.c > 6 || u < e.u0 || u > e.u1) continue; const P = e.p, r = e.w / 2 + m; for (let i = 0; i < P.length - 2; i += 2) { const dx = P[i + 2] - P[i], dy = P[i + 3] - P[i + 1], l = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((x - P[i]) * dx + (y - P[i + 1]) * dy) / l)), a = P[i] + dx * k - x, b = P[i + 1] + dy * k - y; if (a * a + b * b < r * r) return true; } } return false; };
 // gzip'd JSON over the network; a host that already unpacked it is fine too
 SG.fetchGz = async function (url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); if (b[0] !== 0x1f || b[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(b)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); };
 if (typeof module !== 'undefined') module.exports = SG;

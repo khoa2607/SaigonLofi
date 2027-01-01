@@ -23,6 +23,8 @@ ok(R[0].kinds.moto / R[0].n > .55 && R[0].kinds.moto / R[0].n < .9, `motorbikes 
 { let both = 0, g = [0, 0]; for (let t = 0; t < 92; t += .25) { const a = SGS.signal(40, t), b = SGS.signal(41, t); if (a && b) both++; if (a === 2) g[0]++; if (b === 2) g[1]++; } ok(!both && g[0] > 60 && g[0] === g[1], `signals: phases alternate, never both open (${g})`); }
 // buses stop at their stops
 { const { S, B, opt } = world(20, 40, 8, 2); S.warm(B, opt, 5); for (let i = 0; i < SECS * 10; i++) S.step(.1, B, opt); const n = S.stat.served || 0; ok(n > 0, `buses serve their stops (${n} calls)`); }
+// carts stand on pavements, never in another street
+{ const { S, B, opt } = world(1250, -3200, 9, 4); S.step(.1, B, opt); let n = 0, on = 0; for (const e of S.edges.values()) { if (Math.abs(e.u0 - 4450) > 700) continue; for (const s of S.spots(e) || []) { n++; if (SG.onRoad(S.edges.values(), s.x, s.y, 0, null)) on++; } } ok(n > 50 && on === 0, `food carts stand clear of every carriageway (${n} around Hang Xanh, ${on} in a road)`); }
 // scale: drawn sizes against a 3.1 m lane
 ok(SGSP.DIM.bus[0] * SGSP.VS > 4 * 1.9 * SGSP.VS * .9 && SGSP.DIM.sedan[1] * SGSP.VS < 3.1, 'vehicle scale: a sedan fits its lane, a bus is at least four motorbikes long');
 // boats stay on water, trains keep to their line

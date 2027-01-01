@@ -44,7 +44,7 @@ def width(t, c, oneway):
     l = num(t.get('lanes'))
     if c == 6: return (3.2 if t.get('service') == 'alley' else 4.2), 1
     if c == 5 and not l:
-        n = t.get('name') or ''
+        n = (t.get('name') or '').replace('Ð', 'Đ')
         return (4.2, 1) if 'Hẻm' in n or not n else (7.0, 2)
     if c == 9: return 5.0, 1
     l = int(l) if l else (DEFL[c] if oneway or c > 3 else 4 if c < 3 else 3)
@@ -117,7 +117,7 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
     t = o.tags; k = o.type_str()
     if k == 'n':
         h = t.get('highway'); p = None
-        if h == 'bus_stop': stops.append(P(o.location.lon, o.location.lat) + (t.get('name') or '',))
+        if h == 'bus_stop': stops.append(P(o.location.lon, o.location.lat) + ((t.get('name') or '').replace('Ð', 'Đ'),))
         elif h and 'traffic_signals' in h: signals.add(o.id)
         if h and 'crossing' in h: cross.add(o.id)
         if t.get('natural') == 'tree': trees.append(P(o.location.lon, o.location.lat))
@@ -132,13 +132,13 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         if h in CLS and t.get('area') != 'yes' and t.get('access') != 'no' and not (h == 'service' and t.get('service') in ('parking_aisle', 'drive-through')):
             c = CLS[h]; ow = 1 if t.get('oneway') in ('yes', '1', 'true') or t.get('junction') == 'roundabout' or h in ('motorway', 'motorway_link') else -1 if t.get('oneway') == '-1' else 0
             if t.get('tunnel') in ('yes', 'building_passage') and c > 4: continue
-            w, l = width(t, c, ow); nm = t.get('name') or ''
+            w, l = width(t, c, ow); nm = (t.get('name') or '').replace('Ð', 'Đ')
             ways.append(dict(id=o.id, ns=ns if ow >= 0 else ns[::-1], c=c, ow=1 if ow else 0, w=w, l=l, nm=nm, br=1 if t.get('bridge') not in (None, 'no') else 0, tn=1 if t.get('tunnel') == 'yes' else 0, ly=int(num(t.get('layer'), 0) or 0), rb=1 if t.get('junction') == 'roundabout' else 0, bus=sorted(busref.get(o.id, ())), trunk=t.get('motorcycle') == 'no'))
         elif h in ('footway', 'path', 'cycleway', 'steps', 'track') and t.get('area') != 'yes' and not t.get('tunnel'):
-            foot.append(([(a, b) for _, a, b in ns], 1 if t.get('bridge') else 0, 1 if h == 'track' else 0, t.get('name') or ''))
-        if t.get('waterway') in ('river', 'canal', 'stream', 'drain', 'ditch', 'tidal_channel') and t.get('tunnel') is None: wlines.append(([(a, b) for _, a, b in ns], t['waterway'], t.get('name') or '', num(t.get('width'))))
+            foot.append(([(a, b) for _, a, b in ns], 1 if t.get('bridge') else 0, 1 if h == 'track' else 0, (t.get('name') or '').replace('Ð', 'Đ')))
+        if t.get('waterway') in ('river', 'canal', 'stream', 'drain', 'ditch', 'tidal_channel') and t.get('tunnel') is None: wlines.append(([(a, b) for _, a, b in ns], t['waterway'], (t.get('name') or '').replace('Ð', 'Đ'), num(t.get('width'))))
         if t.get('railway') in ('subway', 'rail', 'light_rail'): rails.append(([(a, b) for _, a, b in ns], t['railway'], 1 if t.get('bridge') else 0, 1 if t.get('tunnel') else 0, t.get('service') or ''))
-        if t.get('route') == 'ferry': ferries.append(([(a, b) for _, a, b in ns], t.get('name') or ''))
+        if t.get('route') == 'ferry': ferries.append(([(a, b) for _, a, b in ns], (t.get('name') or '').replace('Ð', 'Đ')))
         if t.get('man_made') == 'pier' and not o.is_closed(): piers.append(LineString([(a, b) for _, a, b in ns]).buffer(num(t.get('width'), 3) / 2, cap_style='flat'))
     elif k == 'a':
         if t.get('boundary') in ('historic', 'administrative') and t.get('name') in (HIST if t.get('boundary') == 'historic' else WARD):
@@ -151,17 +151,17 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
             if g is None or g.area < 8: continue
             lv = num(t.get('building:levels')); ht = num(t.get('height'))
             if 'building:part' in t and not b: parts.append((g, lv, ht)); continue
-            blds.append((g, btype(t), lv, ht, o.orig_id() if o.from_way() else -o.orig_id(), t.get('name') or '')); continue
+            blds.append((g, btype(t), lv, ht, o.orig_id() if o.from_way() else -o.orig_id(), (t.get('name') or '').replace('Ð', 'Đ'))); continue
         if t.get('man_made') == 'pier':
             g = topoly(o)
             if g is not None: piers.append(g)
             continue
         if o.from_way() and o.orig_id() in LM:
-            g = topoly(o); blds.append((g, 7, None, None, o.orig_id(), t.get('name') or ''))
+            g = topoly(o); blds.append((g, 7, None, None, o.orig_id(), (t.get('name') or '').replace('Ð', 'Đ')))
         kd = ground(t)
         if kd:
             g = topoly(o)
-            if g is not None and g.area > 12: polys.append((GI[kd], g, t.get('name') or ''))
+            if g is not None and g.area > 12: polys.append((GI[kd], g, (t.get('name') or '').replace('Ð', 'Đ')))
 log('ways', len(ways), 'polys', len(polys), 'buildings', len(blds), 'parts', len(parts), 'foot', len(foot), 'signals', len(signals), 'trees', len(trees))
 # one historical "Quan 2 / Quan 9 / Thu Duc" outline each from the 2025 wards that replaced them (OSM keeps no polygon of the old ones)
 for k, v in wardpoly.items(): dist.append((k, unary_union(v)))
@@ -316,6 +316,8 @@ for e, m in zip(ows, mids):
 for x, y, r in ((0, 30, 62), (700, -330, 20)): dr.ellipse([x - RX - r, y - RY - r, x - RX + r, y - RY + r], fill=1)
 TT = [P(*q) for q in ((106.7075, 10.7668), (106.7075, 10.7795), (106.7125, 10.7845), (106.7185, 10.7850), (106.7265, 10.7815), (106.7290, 10.7745), (106.7265, 10.7655), (106.7170, 10.7590), (106.7120, 10.7610))]
 dr.polygon([(a - RX, b - RY) for a, b in TT], fill=1)
+# the block of the Independence Palace is a garden: only mapped buildings stand there
+dr.polygon([(a - RX, b - RY) for a, b in ((-363, -849), (-35, -542), (-236, -323), (-576, -617))], fill=1)
 # outside the covered box nothing is placed
 occ = np.array(im); del im, dr
 def blur(a, n):

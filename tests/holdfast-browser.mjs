@@ -29,7 +29,7 @@ try {
   // 2) gallery integration + Saigon smoke
   const pr = grab(run('tests/holdfast-probe.html', ['--dump-dom'], 1400, 900, 120000).stdout || '', 'out');
   rep.probe = pr; const g = pr && pr.gallery, sg = pr && pr.saigon;
-  check('gallery: Saigon + Holdfast live (8 cards incl. live Tay Du Ky and Civilization Loop)', g && g.live.includes('saigon') && g.live.includes('holdfast') && g.live.includes('tayduky') && g.live.includes('civloop') && g.cards === 8, g && { live: g.live, cards: g.cards });
+  check('gallery: Saigon + Holdfast live (9 cards incl. the Saigon city world, live Tay Du Ky and Civilization Loop)', g && g.live.includes('saigon') && g.live.includes('saigoncity') && g.live.includes('holdfast') && g.live.includes('tayduky') && g.live.includes('civloop') && g.cards === 9, g && { live: g.live, cards: g.cards });
   check('gallery: shared radio bridge', g && g.bridge);
   check('gallery: Holdfast opens in frame and boots', g && g.frameOpen && g.hfBooted && g.hfPainted > 50, g && [g.frameOpen, g.hfBooted, g.hfPainted]);
   check('gallery: Holdfast has no console errors', g && Array.isArray(g.hfErrors) && g.hfErrors.length === 0, g && g.hfErrors);

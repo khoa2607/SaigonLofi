@@ -1,0 +1,62 @@
+# Saigon: A Living City. Status
+
+A continuous pixel-art map of Ho Chi Minh City in `saigon/`, opened from the gallery next to the original *Saigon Through Time*, which is unchanged.
+Branch: `feature/saigon-world-redesign`. Not merged.
+
+## Audit of the original world, and what was decided
+
+| Area | Found | Decision |
+|---|---|---|
+| Map and renderer (`js/city.js`, `js/build.js`, `js/main.js`) | one hand-made street corner per era, drawn whole into one canvas | **kept as its own world**; a city of 700 km² needs chunks and zoom levels, so the new world has its own renderer |
+| Traffic (`js/sim.js`) | fixed routes on that corner | **replaced** in the new world by a simulation on the real road network |
+| Radio, playlists, YouTube (`js/audio.js`, `js/library.js`, `js/yt.js`, `js/dock.js`) | shared by every world | **kept untouched**, the new world drives the gallery's one radio |
+| Ambience (`js/ambient.js`) | shared engine | **kept**, the city feeds it from place, zoom, hour and weather |
+| Seasons, time, weather, events, VI/EN | same controls in every world | **kept as controls**; drawn anew for the city; clouds, storm and fog added |
+| Era switch (1960s to today) | belongs to the street corner | stays in the original world |
+
+## Implemented
+
+- **Geography.** 31.7 × 23.2 km from OpenStreetMap: 197,781 road links, 162,674 junctions, 81,631 mapped buildings, 1,657 bridge links, 756 signalled junctions, 7,950 crossings, 3,720 bus stops, rivers, canals, parks, metro line 1 and the Cát Lái ferry. Districts 1 to 11, Bình Thạnh, Phú Nhuận, Tân Bình, Tân Phú, Gò Vấp and Thủ Đức as labels.
+- **One map, eleven zoom levels.** No separate scenes. 768 chunks load and unload around the camera; tiles are painted in web workers.
+- **19 hand-modelled landmarks plus 3 bridges**: Bến Thành, Bitexco, Notre-Dame, Post Office, Independence Palace, Opera House, City Hall, Landmark 81, Bình Tây, Turtle Lake, Tân Định, Nhà Rồng, Majestic, Continental, Rex, Vietcombank Tower, Times Square, Saigon Centre, Thủ Ngữ; Ba Son, Phú Mỹ and Mống bridges.
+- **Traffic**: motorbikes (one to three riders, helmets, delivery boxes, ponchos), bicycles, cyclos, hatchbacks, sedans, SUVs, taxis, ride-hailing cars, vans, minibuses, buses, trucks, container lorries, ambulances. They keep right, respect one-way streets, queue at stop lines, obey signals, overtake and turn on curves. Cyclos ride only on ordinary central and Chợ Lớn streets; no lanes were invented for them.
+- **People and street life**: walkers on pavements and zebras, plazas, food carts with their own opening hours, parked motorbikes, umbrellas in rain. River boats, cruise ships, water bus, ferry, metro trains.
+- **Day and night, weather** (clear, cloud, rain, storm, wind, fog), wet reflections, four seasons, **Tết** (lanterns, flags, lion dance on Nguyễn Huệ, fireworks), **2/9** (flags, lights, fireworks), **Halloween**, **Christmas**.
+- Places list with fly-to, street names, landmark and district labels, phone layout, saved preferences.
+
+## Partly implemented
+
+- **Detail outside the centre.** Every district has its real streets, water, parks and mapped buildings, but most houses are generated: OpenStreetMap has few small houses, so about 1.29 million row houses were placed along real streets. They are plausible, not surveyed. District 1 is the art benchmark; elsewhere there are fewer special buildings (the Jade Emperor Pagoda uses a generic temple roof).
+- **Buses** run on streets of a real route number and call at real stops, but follow that route only inside the simulated area. No timetable.
+- **Heights** come from the map where it gives them, else from size and type; towers are drawn about 40 % shorter than true scale so streets stay visible.
+- **Signals**: real positions, invented timing (one 46-second cycle for all).
+- **Neighbourhood activity** differs by density, carts, cyclos and opening hours; there are no unique scripted scenes per district except Nguyễn Huệ at Tết.
+- **Roundabouts and underpasses** follow the mapped geometry; priority at roundabouts is simplified, and vehicles in tunnels are hidden.
+
+## Planned
+
+- Landmark models for the other districts (Jade Emperor Pagoda, Thiên Hậu Temple, Giác Lâm, Saigon Zoo, Tân Sơn Nhất, Suối Tiên).
+- Construction sites with cranes, flood tide, school rush, flower boats at Bến Bình Đông before Tết.
+- A street-by-street check of the generated houses in Districts 7 and 9.
+
+## Limits
+
+- **The reference video could not be watched**: the development network blocks YouTube. The art follows the written brief only; nothing was copied from the video.
+- The map is a snapshot from July 2026 and includes OpenStreetMap's mistakes and gaps. No Google imagery or data was used.
+- Only the area in view is simulated. Traffic starts afresh when the camera comes back.
+- The world needs http (workers and `fetch`), like the other framed worlds, and a browser with `DecompressionStream` (2023 or later).
+- Map data adds 20 MB to the repository; a visit downloads only the overview (0.45 MB) and the chunks it sees.
+
+## Measured (headless Chrome, software rendering, 1440 × 900)
+
+60 fps at street, block, district and city zoom, at night in rain; 1 to 3 ms of script per frame; median tile 24 ms, slowest 182 ms; slowest zoom step filled in 455 ms; page heap 100 to 120 MB. Real phones have not been tested, only a phone-sized window.
+
+## Tests
+
+| Command | What |
+|---|---|
+| `node tests/saigon-geo.mjs` | landmark positions against published coordinates (worst 42 m), districts, connected road network (98.1 %), rivers and canals, raised bridges, houses clear of roads and water, tile seams |
+| `node tests/saigon-sim.mjs [secs] [seed]` | no red-light running, right-hand traffic, lanes, overlaps, flow, pedestrians, cyclo streets, bus stops, carts, boats, determinism |
+| `node tests/saigon-city-browser.mjs [page\|gallery] [--shots dir]` | zoom 0 to 10, streaming, day/night, weather, events, seasons, languages, preferences, fps; one radio through the gallery, sleep and wake, the original Saigon |
+
+Screenshots: `docs/saigon/screenshots/`.

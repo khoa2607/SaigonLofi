@@ -15,6 +15,9 @@ Everything is drawn by code in one style taken from the reference sprite: chibi 
 ## Lofi Worlds menu
 The site now opens on the **Lofi Worlds** gallery (`js/menu.js`, styles at the end of `index.html`). Saigon only boots when you enter it, the lofi radio keeps playing between the menu and the world, and **Esc** or the *Lofi Worlds* button in the world returns to the gallery. Any URL with a query string (for example `?era=2&time=night`, as used by the tests) or `#saigon` skips the menu and opens Saigon directly.
 
+## Saigon — A Living City
+The whole of Ho Chi Minh City as one continuous pixel-art map built from OpenStreetMap (© OpenStreetMap contributors, ODbL): drag, zoom from region to street corner, pick a place from *Địa danh*. Code in `saigon/`, data builder in `tools/saigon-geo/`. Direct: `saigon/index.html` (e.g. `?x=20&y=40&z=8&hour=17.3`). What is done, partial and planned: `docs/saigon/STATUS.md`; design: `docs/saigon/ARCHITECTURE.md`; data and licence: `docs/saigon/GEODATA.md`. The original street corner across four eras is unchanged and has its own card.
+
 ## Holdfast — Edge of Survival (second world)
 A walled settlement in a river bend living through the zombie years: ~120 autonomous settlers, roaming and attacking infected, snipers, breaches and repairs, scavenger expeditions, rescues, arrivals, day/night, weather and seasons. Three timelines share the same valley, switched in the page: **Current** (infected), **Past** (dinosaurs) and **Future** (machines).
 - Gallery: the **Holdfast** card opens it in a frame over the gallery (the radio keeps playing). Direct: `holdfast/index.html` (e.g. `http://localhost:8765/holdfast/?cam=gate`).
