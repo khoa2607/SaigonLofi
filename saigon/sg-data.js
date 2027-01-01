@@ -21,9 +21,11 @@ SG.undelta = function (d, ox, oy, k) { const n = d.length, o = new Float64Array(
 SG.ubox = function (p, m, o) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { const u = p[i] - p[i + 1], v = (p[i] + p[i + 1]) / 2; if (u < a) a = u; if (u > b) b = u; if (v < c) c = v; if (v > d) d = v; } o.u0 = a - m; o.u1 = b + m; o.v0 = c - m; o.v1 = d + m; return o; };
 SG.len = function (p) { const n = p.length >> 1, s = new Float64Array(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]); return s; };
 
+// drawn heights of the families that have a model of their own (roofs and towers included)
+SG.FMH = { church: () => 42, pagoda: b => b.A > 420 ? 30 : 15, hall: () => 13, hindu: () => 19, mosque: () => 21, caodai: () => 28, market: () => 16, metro: () => 20, mall: b => Math.max(13, Math.min(32, SG.hc(b.h))) + 4, sport: () => 28 };
 SG.decode = function (raw, cx, cy, lite) {                          // lite: no buildings (the page only needs roads, ground and stops for the simulation)
-  if (lite) { raw.b = null; raw.h = null; raw.t = null; raw.r = null; raw.f = null; }
-  const ox = cx * SG.CH, oy = cy * SG.CH, C = { cx, cy, ox, oy, edges: [], ground: [], blds: [], houses: [], trees: [], stops: [], foot: [], rails: [], piers: [], pois: [] };
+  if (lite) { raw.b = null; raw.h = null; raw.t = null; raw.r = null; raw.f = null; raw.y = null; raw.q = null; }
+  const ox = cx * SG.CH, oy = cy * SG.CH, C = { cx, cy, ox, oy, edges: [], ground: [], blds: [], houses: [], trees: [], stops: [], foot: [], rails: [], piers: [], pois: [], yards: [], stilts: [] };
   for (const r of raw.e || []) {
     const p = SG.undelta(r[12], ox, oy, .1), fl = r[4], s = SG.len(p);
     const e = { id: r[0], a: r[1], b: r[2], c: r[3], ow: fl & 1, br: fl >> 1 & 1, tn: fl >> 2 & 1, rb: fl >> 3 & 1, bus: fl >> 4 & 1, main: fl >> 5 & 1, l: r[5], w: r[6] / 10, nm: r[7], ta: r[8] / 10, tb: r[9] / 10, sa: r[10], sb: r[11], p, s, L: s[s.length - 1], z: null, cr: r[14] || null, refs: r[15] || null };
@@ -32,29 +34,31 @@ SG.decode = function (raw, cx, cy, lite) {                          // lite: no 
   }
   for (const r of raw.g || []) { const g = { k: r[0], rings: r.slice(1).map(q => SG.undelta(q, ox, oy, .1)) }; C.ground.push(SG.ubox(g.rings[0], 1, g)); }
   for (const r of raw.b || []) {
-    const p = SG.undelta(r[2], ox, oy, .1), b = { t: r[0], h: r[1] / 10, p, holes: r[3] ? r[3].map(q => SG.undelta(q, ox, oy, .1)) : null, lm: r[4] || null };
+    const p = SG.undelta(r[2], ox, oy, .1), b = { t: r[0], h: r[1] / 10, p, holes: r[3] ? r[3].map(q => SG.undelta(q, ox, oy, .1)) : null, lm: r[4] || null, fm: r[5] || null, nm: r[6] || 0 };
     let A = 0, mx = 0, my = 0; const n = p.length; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; A += p[i] * p[j + 1] - p[j] * p[i + 1]; mx += p[i]; my += p[i + 1]; }
-    b.A = Math.abs(A / 2); b.cw = A > 0; b.x = mx / n * 2; b.y = my / n * 2; b.seed = SG.hash(Math.round(b.x * 10), Math.round(b.y * 10)); if (!b.h) b.h = SG.guessH(b); b.hv = b.lm ? SG.LMH[b.lm] || 30 : SG.hc(b.h); SG.ubox(p, 2, b); C.blds.push(b);
+    b.A = Math.abs(A / 2); b.cw = A > 0; b.x = mx / n * 2; b.y = my / n * 2; b.seed = SG.hash(Math.round(b.x * 10), Math.round(b.y * 10)); if (!b.h) b.h = SG.guessH(b); b.hv = b.lm ? SG.LMH[b.lm] || 30 : b.fm && SG.FMH[b.fm] && b.A > 90 ? SG.FMH[b.fm](b) : SG.hc(b.h); SG.ubox(p, 2, b); C.blds.push(b);
   }
   for (const r of raw.h || []) {
-    let x = ox + r[0] / 10, y = oy + r[1] / 10; const a = r[2] / 1000, ux = Math.cos(a), uy = Math.sin(a), side = r[4], nx = -uy * side, ny = ux * side, s = r[5], ind = r[3] & 16, c = r[3] & 15;
+    let x = ox + r[0] / 10, y = oy + r[1] / 10; const vil = r[3] & 32, a = r[2] / 1000, ux = Math.cos(a), uy = Math.sin(a), side = r[4], nx = -uy * side, ny = ux * side, s = r[5], ind = r[3] & 16, c = r[3] & 15;
     for (let i = 0; i < s.length; i += 3) {
-      const wi = SG.A62.indexOf(s[i]), di = SG.A62.indexOf(s[i + 1]), fl = SG.A62.indexOf(s[i + 2]), w = ind ? 3 + wi * .5 : 3 + wi * .1, d = ind ? 5 + di * .75 : 5 + di * .25;
-      const h = { x, y, ux, uy, nx, ny, w, d, fl, c, ind, seed: SG.hash(Math.round(x * 10), Math.round(y * 10)) };   // (x, y) front-left corner; u along the street, n away from it
-      const X = [x, x + ux * w, x + ux * w + nx * d, x + nx * d], Y = [y, y + uy * w, y + uy * w + ny * d, y + ny * d]; h.p = [X[0], Y[0], X[1], Y[1], X[2], Y[2], X[3], Y[3]]; h.hv = (ind ? 8.5 : fl * 3.3 + .6) + 3; SG.ubox(h.p, 2, h);
+      const wi = SG.A62.indexOf(s[i]), di = SG.A62.indexOf(s[i + 1]), fl = SG.A62.indexOf(s[i + 2]), w = ind ? 3 + wi * .5 : vil ? 6 + wi * .15 : 3 + wi * .1, d = ind ? 5 + di * .75 : 5 + di * .25;
+      const h = { x, y, ux, uy, nx, ny, w, d, fl, c, ind, vil, seed: SG.hash(Math.round(x * 10), Math.round(y * 10)) };   // (x, y) front-left corner; u along the street, n away from it
+      const X = [x, x + ux * w, x + ux * w + nx * d, x + nx * d], Y = [y, y + uy * w, y + uy * w + ny * d, y + ny * d]; h.p = [X[0], Y[0], X[1], Y[1], X[2], Y[2], X[3], Y[3]]; h.hv = (ind ? 8.5 : vil ? fl * 3.5 + 1 : fl * 3.3 + .6) + 3; SG.ubox(h.p, 2, h);
       C.houses.push(h); x += ux * w; y += uy * w;
     }
   }
   for (let i = 0; i < (raw.t || []).length; i += 2) C.trees.push([ox + raw.t[i] / 10, oy + raw.t[i + 1] / 10]);
   for (const r of raw.s || []) C.stops.push([ox + r[0] / 10, oy + r[1] / 10, r[2]]);
   for (let i = 0; i < (raw.o || []).length; i += 3) C.pois.push([ox + raw.o[i] / 10, oy + raw.o[i + 1] / 10, raw.o[i + 2]]);
+  for (let i = 0, n = 0; i < (raw.y || []).length; i++) { n += raw.y[i]; const k = n >> 4, x = ox + k % SG.CH + .5, y = oy + (k / SG.CH | 0) + .5; C.yards.push({ x, y, c: n & 15, s: SG.hash(x | 0, y | 0) & 0xfffff }); }   // open spots inside the blocks, with the room around them
   for (const r of raw.f || []) { const f = { br: r[0] & 1, tk: r[0] >> 1, p: SG.undelta(r[1], ox, oy, .1) }; C.foot.push(SG.ubox(f.p, 2, f)); }
   for (const r of raw.r || []) { const f = { metro: r[0], br: r[1], yard: r[2], p: SG.undelta(r[3], ox, oy, .1) }; C.rails.push(SG.ubox(f.p, 6, f)); }
   for (const r of raw.p || []) { const f = { p: SG.undelta(r, ox, oy, .1) }; C.piers.push(SG.ubox(f.p, 2, f)); }
+  for (let i = 0, q = raw.q || []; i < q.length; i += 5) { const x = ox + q[i] / 10, y = oy + q[i + 1] / 10, a = q[i + 2] / 1000, f = SG.rot(Math.cos(a), Math.sin(a)), g = SG.rot(x, y); C.stilts.push({ x: g[0], y: g[1], a: Math.atan2(f[1], f[0]), w: q[i + 3] / 10, d: q[i + 4] / 10, s: SG.hash(q[i], q[i + 1]) & 0xffff }); }   // houses on posts: middle of the land side, heading of the front
   // everything above is in map metres (sizes, seeds and heights depend on that); now turn it into the world
   const P = SG.rotP, V = (o, a, b) => { const q = SG.rot(o[a], o[b]); o[a] = q[0]; o[b] = q[1]; };
   for (const e of C.edges) SG.ubox(P(e.p), e.w / 2 + 5, e); for (const g of C.ground) { g.rings.forEach(P); SG.ubox(g.rings[0], 1, g); } for (const b of C.blds) { P(b.p); if (b.holes) b.holes.forEach(P); V(b, 'x', 'y'); SG.ubox(b.p, 2, b); }
-  for (const h of C.houses) { V(h, 'x', 'y'); V(h, 'ux', 'uy'); V(h, 'nx', 'ny'); SG.ubox(P(h.p), 2, h); } for (const l of [C.trees, C.stops]) for (const t of l) V(t, 0, 1); for (const t of C.pois) V(t, 0, 1); for (const f of C.foot) SG.ubox(P(f.p), 2, f); for (const f of C.rails) SG.ubox(P(f.p), 6, f); for (const f of C.piers) SG.ubox(P(f.p), 2, f);
+  for (const h of C.houses) { V(h, 'x', 'y'); V(h, 'ux', 'uy'); V(h, 'nx', 'ny'); SG.ubox(P(h.p), 2, h); } for (const l of [C.trees, C.stops]) for (const t of l) V(t, 0, 1); for (const t of C.pois) V(t, 0, 1); for (const t of C.yards) V(t, 'x', 'y'); for (const f of C.foot) SG.ubox(P(f.p), 2, f); for (const f of C.rails) SG.ubox(P(f.p), 6, f); for (const f of C.piers) SG.ubox(P(f.p), 2, f);
   return C;
 };
 SG.chunkBox = (cx, cy) => { const k = cx + ',' + cy, m = SG._cb || (SG._cb = new Map()); let b = m.get(k); if (!b) { const C = SG.CH; m.set(k, b = SG.ubox(SG.rotP([cx * C, cy * C, cx * C + C, cy * C, cx * C + C, cy * C + C, cx * C, cy * C + C]), 0, {})); } return b; };

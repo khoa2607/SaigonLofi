@@ -11,7 +11,9 @@ Plain scripts, no build step. Everything except the page is DOM-free and runs in
 | `sx-ground.js` (SXG) | ground, roads, markings, pavements, river banks as one raster per tile |
 | `sx-kit.js` (SXK) | houses and mapped buildings in the street's art, varied by district; facades, curtain walls, shops, roofs |
 | `sx-land.js` (SXL) | hand-modelled landmarks and bridges, on their real footprints and headings |
-| `sx-scene.js` (SXT) | one tile from its chunks (zoom 4 to 11), or the overview (0 to 3) |
+| `sx-city.js` (SXC) | buildings with an architecture of their own: churches, pagodas, assembly halls, temples, mosques, Cao Đài, markets, metro stations, malls, sport; villas and gardens, canal houses, yards |
+| `sx-scene.js` (SXT) | one tile from its chunks (zoom 4 to 11), or from a ready picture (0 to 3) |
+| `geo/o/<z>_<x>_<y>.webp` | the ready pictures of zoom 0 to 3: colours above; sun, windows, lamplight and water below, so they still follow the hour. `SGT.overview` draws the tile if one is missing |
 | `sx-fleet.js` (SXF) | pictures of everything that moves, by kind, look, heading, pose and size |
 | `sx-worker.js` | paints tiles and pictures off the main thread |
 | `sx-view.js` (SXV) | light by hour and weather; tiles, shadows, mirrors, vehicles, people, rain, leaves, fireworks into one frame |
@@ -28,7 +30,7 @@ Screen: `sx = (x - y) p`, `sy = (x + y) p / 2 - 1.2247 z p`, `p = 2^(zoom - 6)` 
 
 **First picture.** Coarse tiles two levels up are asked for first and fill the screen, then the fine ones from the middle outwards, then one ring around the view, one at a time. Vehicles and people get their pictures from the same workers.
 
-**Levels of detail.** 0 to 3: overview. 4 to 5: real blocks as small boxes. 6 to 7: facades, trees, traffic as small pictures. 8 to 10: whole houses, shops, people, carts, furniture. 11: the street benchmark's 32 pixels a metre. 12: the same art twice as large.
+**Levels of detail.** 0 to 3: the painted city, shrunk beforehand. 4 to 5: real blocks as small boxes. 6 to 7: facades, trees, traffic as small pictures. 8 to 10: whole houses, shops, people, carts, furniture. 11: the street benchmark's 32 pixels a metre. 12: the same art twice as large.
 
 **Budget.** Up to 420 vehicles and 300 people; if a frame takes too long the crowd thins out. Vehicles keep their lit pictures between frames.
 

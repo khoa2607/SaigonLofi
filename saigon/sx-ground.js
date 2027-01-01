@@ -83,7 +83,7 @@ const SXG = (() => {
     (x, y, q, p, o) => G.slab(x, y, q, p), (x, y, q, p, o) => G.yard(x, y, q, p, 0, 0),
     (x, y, q, p, o) => G.yard(x, y, q, p, .52, o.ss),
     (x, y, q, p, o) => { const c = [0x7f9f48, 0x93a854, 0x6f9040, 0xa3a25a][(fl(x / 42) * 7 + fl(y / 30) * 3 & 1023) % 4]; if (fr(x / 42) < .03 || fr(y / 30) < .04) return 0x8a7a50; return mul(c, (p >= 2 && fr(y / 1.1) < .4 ? .84 : 1) * (.9 + vn(x * 2, y * 2) * .2)); },
-    (x, y, q, p) => { q.m = hollow(x, y, .03); return mul(mix(0xa88658, 0x8a6c48, fbm(x * .4, y * .4)), .88 + vn(x * 6, y * 6) * .2); },
+    (x, y, q, p, o) => { const w = fbm(x * .045 + 11, y * .045 + 4) + fbm(x * .4, y * .4) * .22; if (w > .56) { q.m = 0; const c = G.lawn(x, y, p, o.ss), t = vn(x * 1.1 + 5, y * 1.1); return mix(t > .66 ? mul(c, .8) : c, w < .6 ? 0x9a8450 : 0x8a9a50, w < .6 ? .5 : .25); } q.m = hollow(x, y, .03); return mul(mix(0xa88658, 0x8a6c48, fbm(x * .4, y * .4)), .88 + vn(x * 6, y * 6) * .2); },
     (x, y, q, p) => { const c = G.asphalt(x, y, x, y, 9, p >= 4 && fr(x / 2.6) < .05 && fr(y / 11) < .42 ? 1 : 0, q, p, null); return mul(c, 1.08); },
     (x, y, q, p, o) => mix(G.lawn(x, y, p, o.ss), 0x5f7350, .4),
     (x, y, q, p) => { q.m = hollow(x, y, -.03); const a = x / .5, b = y / .5, c = mul(0xb0674c, .84 + h2(fl(a), fl(b)) * .2); return p >= 8 ? grout(c, fr(a), fr(b), .05) : c; },

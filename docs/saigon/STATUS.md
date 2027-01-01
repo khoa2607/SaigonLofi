@@ -8,10 +8,10 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 | Phase | State |
 |---|---|
 | A. Foundation: renderer, coordinates, chunks, pictures, first view | done |
-| B. District 1 | landmarks done; neighbourhoods being refined |
-| C. Districts 3, 4, 5, 10 | painted in the new art from the map; their own character still to come |
-| D. Districts 6, 7, 8 | as C |
-| E. District 2 / Thu Thiem, District 9 | as C |
+| B. District 1 | landmarks and streets done; Nguyễn Huệ's promenade, hotel roofs still to refine |
+| C. Districts 3, 4, 5, 10 | own character in place: villas and trees in 3, Chợ Lớn shophouses, assembly halls, Thiên Hậu and Cha Tam in 5, markets, pagodas; more Chinese signage in 5 open |
+| D. Districts 6, 7, 8 | markets in 6, malls, villas and wide green roads in 7, canal houses on posts in 8 (and 4); Phú Mỹ Hưng landscaping open |
+| E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; greener outskirts of 9 open |
 | F. Integration and polish | open |
 
 ## Audit of the original world, and what was decided
@@ -37,7 +37,7 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 
 ## Partly implemented
 
-- **Detail outside the centre.** Every district has its real streets, water, parks and mapped buildings, but most houses are generated: OpenStreetMap has few small houses, so about 1.29 million row houses were placed along real streets. They are plausible, not surveyed. District 1 is the art benchmark; elsewhere there are fewer special buildings.
+- **Detail outside the centre.** Every district has its real streets, water, parks and mapped buildings, but most houses are generated: OpenStreetMap has few small houses, so about 1.8 million row houses were placed along real streets. They are plausible, not surveyed. District 1 is the art benchmark; elsewhere there are fewer special buildings.
 - **Buses** run on streets of a real route number and call at real stops, but follow that route only inside the simulated area. No timetable.
 - **Heights** come from the map where it gives them, else from size and type; towers are drawn about 40 % shorter than true scale so streets stay visible.
 - **Signals**: real positions, invented timing (one 46-second cycle for all).
@@ -56,11 +56,13 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 - The map is a snapshot from July 2026 and includes OpenStreetMap's mistakes and gaps. No Google imagery or data was used.
 - Only the area in view is simulated. Traffic starts afresh when the camera comes back.
 - The world needs http (workers and `fetch`), like the other framed worlds, and a browser with `DecompressionStream` (2023 or later).
-- Map data adds 20 MB to the repository; a visit downloads only the overview (0.45 MB) and the chunks it sees.
+- Fronts of buildings of a family (churches, temples, markets) are turned towards the viewer's side, which is not always the real one. Footprints too ragged for a model stay ordinary buildings.
+- The far view is a picture made with spring trees and no festival; seasons and festivals show from zoom 4.
+- Map data adds 33 MB to the repository; a visit downloads only the overview (1.5 MB) and the chunks it sees.
 
 ## Measured (headless Chrome, software rendering, 1440 × 900)
 
-Night, heavy traffic, rain: 48 fps at zoom 11, 60 fps at 9 and below (14 to 2 ms of script a frame). First picture after 1.2 to 2 s, full detail after 7 to 10 s on 4 cores (the street prototype took 6 to 8 s to its first picture). Median tile about 200 ms in a worker, slowest 0.9 s. Page heap about 275 MB. Phone-sized window at 3x: first picture 2.4 s. Real phones have not been tested.
+Rush hour: 46 to 51 fps at zoom 11, 60 fps at 9 and below (15 to 2 ms of script a frame). First picture after 0.9 to 1.5 s, full detail after 8 to 13 s on 4 cores, the far view complete after 0.6 to 1.4 s (the street prototype took 6 to 8 s to its first picture). Median tile about 180 ms in a worker, slowest 1 s. Page heap 330 to 350 MB. Phone-sized window at 3x: first picture 2.4 s. Real phones have not been tested.
 
 ## Tests
 
@@ -68,6 +70,7 @@ Night, heavy traffic, rain: 48 fps at zoom 11, 60 fps at 9 and below (14 to 2 ms
 |---|---|
 | `node tests/saigon-geo.mjs` | landmark positions against published coordinates (worst 42 m), districts, connected road network (98.1 %), rivers and canals, raised bridges, houses clear of roads and water, tile seams |
 | `node tests/saigon-city-art.mjs` | ten districts painted and lit, every landmark modelled and on its footprint, light and shadow across tile edges, pictures of everything that moves, festivals, determinism |
+| `node tests/saigon-city-kinds.mjs` | every building of a family is a full model on its footprint and within its height; villas and canal houses only where they belong, houses on posts over water with land at the door; yards on open ground; landmarks unique; far view complete |
 | `node tests/saigon-sim.mjs [secs] [seed]` | no red-light running, right-hand traffic, lanes, overlaps, flow, pedestrians, cyclo streets, bus stops, carts, boats, determinism |
 | `node tests/saigon-city-browser.mjs [page\|gallery] [--shots dir]` | zoom 0 to 12, streaming, day/night, weather, events, seasons, languages, preferences, fps; one radio through the gallery, sleep and wake, the original Saigon |
 

@@ -94,6 +94,29 @@ def btype(t):
 LM = {-2552505: 'binhtay', 1272651080: 'ngochoang', 39514795: 'benthanh', 804073951: 'bitexco', 801950766: 'ducba', 39514793: 'buudien', 39598493: 'dinhdoclap', 801710792: 'nhahat', 341504305: 'ubnd', 60118189: 'tandinh', 622296615: 'landmark81',
       402859385: 'vcb', 165491082: 'timessquare', 802125677: 'saigoncentre', 808022726: 'nharong', 465070593: 'conrua', 193142038: 'majestic', 1218834879: 'thungu', 186249226: 'chungtich', 39598474: 'rex', 263502874: 'continental'}
 
+# what a building is beyond its type: decides which hand-modelled family draws it
+SUB = {}                                                              # oid -> (family, name)
+def family(t):
+    import re
+    n = (t.get('name') or '').replace('Ð', 'Đ'); l = n.lower(); r = t.get('religion') or ''; b = t.get('building') or ''; a = t.get('amenity') or ''
+    holy = a == 'place_of_worship' or b in ('church', 'cathedral', 'chapel', 'temple', 'pagoda', 'mosque', 'shrine', 'monastery') or t.get('landuse') == 'religious' or re.match(r'(nhà thờ|chùa|giáo xứ|đình |miếu|hội quán|thánh thất|tịnh xá|đền )', l)
+    if holy:
+        if r == 'muslim' or b == 'mosque' or 'masjid' in l or 'thánh đường hồi' in l: return 'mosque'
+        if r == 'hindu' or 'sri ' in l or 'subramaniam' in l: return 'hindu'
+        if r == 'caodaism' or 'thánh thất' in l or 'thánh tịnh' in l: return 'caodai'
+        if r == 'christian' or b in ('church', 'cathedral', 'chapel') or re.search(r'nhà thờ|giáo xứ|giáo họ', l): return 'church'
+        if r in ('chinese_folk', 'taoist', 'confucian') or re.search(r'hội quán|miếu|đình |đền ', l): return 'hall'
+        return 'pagoda'
+    if a == 'marketplace' or l.startswith('chợ '): return 'market'
+    if re.match(r'ga (bến thành|ba son|công viên văn thánh|tân cảng|thảo điền|an phú|rạch chiếc|phước long|bình thái|thủ đức|khu công nghệ cao|đại học quốc gia|suối tiên|bến xe suối tiên)', l) and t.get('name:en') != 'x' and b: return 'metro'
+    if t.get('shop') in ('mall', 'department_store') or re.search(r'\bmall\b|trung tâm thương mại|vivocity|vincom', l): return 'mall'
+    if a in ('school', 'university', 'college'): return 'school'
+    if t.get('leisure') in ('sports_centre', 'sports_hall', 'stadium') or 'nhà thi đấu' in l: return 'sport'
+    return ''
+# well-known places OpenStreetMap has no outline for: placed at their published address, size estimated (GEODATA.md lists them). lon, lat, family, model, name, width, depth, heading of the front in map degrees
+EXTRA = [(106.66122, 10.75322, 'hall', 'thienhau', 'Miếu Thiên Hậu (Hội quán Tuệ Thành)', 24, 38, 79), (106.65385, 10.75200, 'church', 'chatam', 'Nhà thờ Cha Tam', 18, 42, 95)]
+sites = []; holynodes = []                                             # grounds of worship without a mapped building; single points
+
 # ------------------------------------------------------------ pass 0: relations (bus routes)
 busref = C.defaultdict(set)
 for o in osmium.FileProcessor(SRC, osmium.osm.RELATION):
@@ -122,6 +145,7 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         if h and 'crossing' in h: cross.add(o.id)
         if t.get('natural') == 'tree': trees.append(P(o.location.lon, o.location.lat))
         a = t.get('amenity')
+        if a == 'place_of_worship': holynodes.append(P(o.location.lon, o.location.lat) + (family(t), (t.get('name') or '').replace('Ð', 'Đ')))
         if a in ('cafe', 'restaurant', 'fast_food', 'bar') or t.get('shop'): pois.append(P(o.location.lon, o.location.lat) + (1 if a in ('cafe', 'bar') else 2 if a else 3,))
     elif k == 'w':
         h = t.get('highway'); ns = None
@@ -149,7 +173,8 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         if (b and b != 'no') or 'building:part' in t:
             g = topoly(o)
             if g is None or g.area < 8: continue
-            lv = num(t.get('building:levels')); ht = num(t.get('height'))
+            lv = num(t.get('building:levels')); ht = num(t.get('height')); fm = family(t); bid = o.orig_id() if o.from_way() else -o.orig_id()
+            if fm: SUB[bid] = (fm, (t.get('name') or '').replace('Ð', 'Đ'))
             if 'building:part' in t and not b: parts.append((g, lv, ht)); continue
             blds.append((g, btype(t), lv, ht, o.orig_id() if o.from_way() else -o.orig_id(), (t.get('name') or '').replace('Ð', 'Đ'))); continue
         if t.get('man_made') == 'pier':
@@ -161,8 +186,34 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         kd = ground(t)
         if kd:
             g = topoly(o)
+            if kd == 'temple' and g is not None and 220 < g.area < 60000: sites.append((g, family(t) or 'pagoda', (t.get('name') or '').replace('Ð', 'Đ'), o.orig_id() if o.from_way() else -o.orig_id()))
             if g is not None and g.area > 12: polys.append((GI[kd], g, (t.get('name') or '').replace('Ð', 'Đ')))
 log('ways', len(ways), 'polys', len(polys), 'buildings', len(blds), 'parts', len(parts), 'foot', len(foot), 'signals', len(signals), 'trees', len(trees))
+# a hall on every ground of worship that has none mapped: a third of the ground at most, along its longer side, clear of other buildings
+def oriented(g):
+    r = g.minimum_rotated_rectangle; c = list(r.exterior.coords); a = max(range(4), key=lambda i: math.dist(c[i], c[i + 1])); l = math.dist(c[a], c[a + 1]); w = r.area / max(l, .1); return math.atan2(c[a + 1][1] - c[a][1], c[a + 1][0] - c[a][0]), l, w
+def rectat(x, y, an, l, w): u, v = math.cos(an), math.sin(an); return Polygon([(x + u * a * l / 2 - v * b * w / 2, y + v * a * l / 2 + u * b * w / 2) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+bt = STRtree([b[0] for b in blds]); added = 0
+for x, y, fm, nm in holynodes:                                         # the named point of a temple standing in a mapped but unnamed building
+    for i in bt.query(Point(x, y), predicate='within'):
+        b = blds[i]
+        if 120 < b[0].area < 4000 and b[4] not in SUB and b[4] not in LM: SUB[b[4]] = (fm, nm); blds[i] = (b[0], 6, *b[2:])
+for g, fm, nm, oid in sites:
+    hit = [i for i in bt.query(g) if blds[i][0].intersection(g).area > 60]
+    if any(blds[i][4] in SUB or blds[i][1] == 6 for i in hit):
+        continue
+    big = [i for i in hit if blds[i][0].area > 200 and blds[i][0].intersection(g).area > .6 * blds[i][0].area]
+    if big:                                                            # the largest building on the ground is its hall
+        i = max(big, key=lambda i: blds[i][0].area); b = blds[i]
+        if b[4] not in LM: SUB[b[4]] = (fm, nm); blds[i] = (b[0], 6, *b[2:])
+        continue
+    an, l, w = oriented(g); k = min(1, math.sqrt(900 / max(1, l * w * .42))); p = shapely.maximum_inscribed_circle(g).coords[0]
+    for f in (.72, .58, .45, .34):
+        r = rectat(p[0], p[1], an, max(9, l * f * k), max(7, w * f * k * .9))
+        if r.within(g.buffer(1)) and not any(blds[i][0].intersects(r) for i in bt.query(r)): nid0 = 10 ** 12 + abs(oid); SUB[nid0] = (fm, nm); blds.append((r, 6, None, None, nid0, nm)); added += 1; break
+for lo, la, fm, md, nm, w, d, hd in EXTRA:
+    x, y = P(lo, la); nid0 = 2 * 10 ** 12 + len(LM); g = rectat(x, y, math.radians(hd), d, w); blds = [b for b in blds if not b[0].intersects(g)]; blds.append((g, 6, None, None, nid0, nm)); LM[nid0] = md; polys.append((GI['temple'], rectat(x, y, math.radians(hd), d + 9, w + 5), nm))
+log('families', C.Counter(v[0] for v in SUB.values()), 'halls added', added)
 # one historical "Quan 2 / Quan 9 / Thu Duc" outline each from the 2025 wards that replaced them (OSM keeps no polygon of the old ones)
 for k, v in wardpoly.items(): dist.append((k, unary_union(v)))
 
@@ -330,10 +381,10 @@ prob = np.clip((dens - 6) / 11, 0, 1) * np.clip(1.15 - cover * 2.2, .25, 1)
 CITY = unary_union([g.simplify(20) for k, g in dist if k not in ('BC', 'HM', 'NB')]); shapely.prepare(CITY)      # thinner outside the urban districts (Dong Nai bank, rural edges)
 ii, jj = np.mgrid[0:prob.shape[0], 0:prob.shape[1]]; prob *= np.where(shapely.contains_xy(CITY, jj.ravel() * 64. + RX + 32, ii.ravel() * 64. + RY + 32).reshape(prob.shape), 1, .3)
 OLD = unary_union([g for k, g in dist if k in ('Q1', 'Q3', 'Q4', 'Q5', 'Q6', 'Q8', 'Q10', 'Q11', 'PN', 'BT')]); shapely.prepare(OLD)      # the dense old districts: blocks are built up to their middle
-probi = prob.copy(); C0 = shapely.contains_xy(OLD, jj.ravel() * 64. + RX + 32, ii.ravel() * 64. + RY + 32).reshape(prob.shape); prob = np.where(C0 & (dens + rmaj > 2), np.maximum(prob, .82), prob); probi = np.where(C0 & (dens + rmaj > 2), np.maximum(probi, .74), probi)
+probi = prob.copy(); C0 = shapely.contains_xy(OLD, jj.ravel() * 64. + RX + 32, ii.ravel() * 64. + RY + 32).reshape(prob.shape); prob = np.where(C0 & (dens + rmaj > 2), np.maximum(prob, .82), prob); probi = np.where(C0 & (dens + rmaj > 2), np.maximum(probi, .9), np.minimum(probi * 1.35, .9))
 log('occupancy', occ.shape, 'mean infill probability', float(prob.mean()))
 @njit(cache=True)
-def place(occ, px, py, ux, uy, L, side, off, c, ind, prob, RX, RY, seed, storey, out, n0):
+def place(occ, px, py, ux, uy, L, side, off, c, ind, vil, prob, RX, RY, seed, storey, out, n0):
     """walk one side of a segment and put row houses where the raster is free; out rows: x, y (front-left corner), width, depth, floors"""
     nx, ny = -uy * side, ux * side; s = 0.4; n = n0; H, W = occ.shape; r = seed
     while s < L - 3:
@@ -343,8 +394,10 @@ def place(occ, px, py, ux, uy, L, side, off, c, ind, prob, RX, RY, seed, storey,
         if n >= out.shape[0]: return n
         cx = px + ux * (s + w / 2) + nx * (off + 3); cy = py + uy * (s + w / 2) + ny * (off + 3); i = int(cy - RY); j = int(cx - RX)
         if i < 30 or j < 30 or i >= H - 30 or j >= W - 30: s += w; continue
-        v = occ[i, j]
+        v = occ[i, j]; r = (r * 1103515245 + 12345) & 0x7fffffff; vq = ((r >> 8) & 1023) / 1023 < vil and v == 0
         if v == 2: w = 16 + a * 14; d = 24 + b * 22
+        if vq: w = 9 + a * 4.5; d = 14 + b * 4; k *= .8
+        if vq and s + w > L - .4: vq = False; w = 3.5 + a * a * 3.0; d = 9 + b * 7
         if s + w > L - .4: w = L - .4 - s
         if w < 3.2: break
         if k > prob[i // 64, j // 64]: s += w; continue
@@ -357,8 +410,10 @@ def place(occ, px, py, ux, uy, L, side, off, c, ind, prob, RX, RY, seed, storey,
             if not good: break
             ok = dd; dd += .8
         if ok < 5.5: s += 2.0; continue
-        d = ok
+        if vq and ok < 11.5: w = 4 + a * 2; vq = False; d = 12
+        d = min(ok, d)
         fl = int(1 + storey * (.35 + k2 * 1.1)) if v != 2 else 1
+        if vq: fl = 2 if k2 < .62 else 3 if k2 < .85 else 1; v = 4
         out[n, 0] = px + ux * s + nx * off; out[n, 1] = py + uy * s + ny * off; out[n, 2] = w; out[n, 3] = d; out[n, 4] = fl; out[n, 5] = v; n += 1
         t = .2
         while t < w:
@@ -370,10 +425,14 @@ def place(occ, px, py, ux, uy, L, side, off, c, ind, prob, RX, RY, seed, storey,
     return n
 # storeys: taller on main streets and in the old centre
 ctr = P(106.690, 10.768)
+VIL = {'Q2': .5, 'Q7': .36, 'Q3': .24, 'Q9': .2, 'TD': .12, 'PN': .16, 'BT': .06, 'Q1': .05, 'TB': .05, 'NB': .12}; dt = STRtree([g for _, g in dist])
+def distof(x, y):
+    for i in dt.query(Point(x, y), predicate='within'): return dist[i][0]
+    return ''
 rows = []                                                              # (x, y, angle, side, class, [(w, d, fl, ind)])
 buf = np.zeros((4000, 6), np.float64); total = 0
 for e in sorted((e for e in edges if not e['br'] and not e['tn'] and e['c'] in (1, 2, 3, 4, 5, 6, 8)), key=lambda e: e['c'] if e['c'] != 8 else 5):
-    c = e['c']; off = e['w'] / 2 + SIDE[c] + (.4 if c < 6 else .25)
+    c = e['c']; off = e['w'] / 2 + SIDE[c] + (.4 if c < 6 else .25); m = e['pt'][len(e['pt']) // 2]; vil = VIL.get(distof(m[1], m[2]), 0) if c in (5, 8) else VIL.get(distof(m[1], m[2]), 0) * .5 if c == 6 else 0
     for side in (1, -1):
         if e['ow'] and c < 5 and e['l'] > 1 and False: continue
         s0 = e['ta'] if c > 4 else max(e['ta'], 2)
@@ -383,16 +442,50 @@ for e in sorted((e for e in edges if not e['br'] and not e['tn'] and e['c'] in (
             ux, uy = (b[1] - a[1]) / L, (b[2] - a[2]) / L; lo = s0 if j == 0 else 0; hi = L - (e['tb'] if j == len(e['pt']) - 2 else 0)
             if hi - lo < 4: continue
             dc = math.dist(a[1:], ctr) / 1000; st = (4.2 if c < 5 else 3.1 if c == 5 else 2.5) * (1.1 if dc < 3.5 else .95 if dc < 7 else .75 if dc < 11 else .55)
-            for back in ((0,) if c > 4 and not (c == 5 and dc < 9) else (0, 19.5, 37.5) if dc < 9 else (0, 19.5)):    # behind the street front: the houses of the block's inner lanes
-                n = place(occ, a[1] + ux * lo, a[2] + uy * lo, ux, uy, hi - lo, side, off + back, c if not back else 6, 0, prob if not back else probi, RX, RY, (e['i'] * 7919 + j * 104729 + (side + 1) * 31 + 7 + int(back)) & 0x7fffffff, st if not back else min(st, 3), buf, 0)
+            for back in ((0, 15.5) if c > 5 and dc < 9 else (0,) if c > 5 else (0, 19.5, 37.5, 55, 72) if dc < 9 else (0, 19.5, 37.5)):    # behind the street front: the houses of the block's inner lanes
+                n = place(occ, a[1] + ux * lo, a[2] + uy * lo, ux, uy, hi - lo, side, off + back, c if not back else 6, 0, vil if not back else 0, prob if not back else probi, RX, RY, (e['i'] * 7919 + j * 104729 + (side + 1) * 31 + 7 + int(back)) & 0x7fffffff, st if not back else min(st, 3), buf, 0)
                 if n: rows.append((math.atan2(uy, ux), side, c if not back else 6, buf[:n].copy())); total += n
 from scipy.spatial import cKDTree                                       # a lone house on a traffic island or a park edge is a raster leftover, not a street front
 _c = np.array([(h[0], h[1]) for r in rows for h in r[3]]); _n = np.array([len(q) for q in cKDTree(_c).query_ball_point(_c, 13, workers=2)]); _k = 0; _r = []
 for an, side, c, a in rows:
-    keep = (_n[_k:_k + len(a)] >= 3) | (a[:, 5] == 2); _k += len(a)
+    keep = (_n[_k:_k + len(a)] >= 3) | (a[:, 5] == 2) | (a[:, 5] == 4); _k += len(a)
     if keep.any(): _r.append((an, side, c, a[keep]))
 rows = _r; total = sum(len(r[3]) for r in rows)
 log('infill houses', total, 'rows', len(rows))
+
+# houses on posts along the canal banks of Districts 4, 7 and 8, where no road or building takes the bank: estimated, in short rows with gaps
+stilts = []; bt2 = STRtree([LineString([p[1:] for p in e['pt']]).buffer(e['w'] / 2 + 5) for e in edges if not e['tn']]); BAD = {GI[k] for k in ('park', 'grass', 'plaza', 'golf', 'campus', 'temple', 'military')}; gt = STRtree([g for k, g, _ in polys if k in BAD])
+for g in waterp:
+    c = g.representative_point()
+    for z in getattr(g, 'geoms', [g]):
+        if z.geom_type != 'Polygon' or z.area < 3000: continue
+        r = list(z.exterior.coords); sg = 1 if z.exterior.is_ccw else -1; run = 0
+        for i in range(len(r) - 1):
+            (ax, ay), (bx, by) = r[i], r[i + 1]; l = math.dist(r[i], r[i + 1])
+            if l < 5 or not (X0 < ax < X1 and Y0 < ay < Y1) or distof((ax + bx) / 2, (ay + by) / 2) not in ('Q4', 'Q8', 'Q7'): continue
+            ux, uy = (bx - ax) / l, (by - ay) / l; nx, ny = -uy * sg, ux * sg; s = .5      # n points into the water
+            while s + 3.4 < l:
+                h = (int((ax + ux * s) * 7.3) * 73856093 ^ int((ay + uy * s) * 7.3) * 19349663) & 0xffff; w = 3.4 + (h & 7) * .22; d = 5.5 + (h >> 3 & 7) * .45; x, y = ax + ux * (s + w / 2), ay + uy * (s + w / 2); s += w + .15
+                if s > l: break
+                if math.sin(x * .021) + math.sin(y * .017 + 1) < .75 or prob[int(y - RY) // 64, int(x - RX) // 64] < .3: continue
+                lx, ly = x - nx * 2.2, y - ny * 2.2; q = Point(x + nx * d * .5, y + ny * d * .5)
+                if occ[int(ly - RY), int(lx - RX)] != 0 or not z.contains(Point(x + nx * (d + 7), y + ny * (d + 7))): continue
+                if len(bt2.query(q, predicate='within')) or len(gt.query(Point(lx, ly), predicate='within')): continue
+                stilts.append((x, y, math.atan2(-ny, -nx), w, d))
+log('stilt houses', len(stilts))
+
+# what is still open inside the built-up blocks: the roomiest metre of every 16 m cell, with its clearance (yards, trees, sheds)
+from scipy.ndimage import distance_transform_cdt
+yards = []; BU = np.where(prob > .16, 1, 0)
+for ty in range(0, occ.shape[0] - 16, 1024):
+    for tx in range(0, occ.shape[1] - 16, 1024):
+        m = BU[ty // 64:(ty + 1024) // 64, tx // 64:(tx + 1024) // 64]
+        if not m.any(): continue
+        y0, x0 = max(0, ty - 16), max(0, tx - 16); a = occ[y0:ty + 1040, x0:tx + 1040] == 0; q = np.minimum(distance_transform_cdt(a, 'chessboard'), 15)[ty - y0:ty - y0 + 1024, tx - x0:tx - x0 + 1024]
+        h, w = q.shape[0] // 16, q.shape[1] // 16; q = q[:h * 16, :w * 16].reshape(h, 16, w, 16).transpose(0, 2, 1, 3).reshape(h, w, 256); k = q.argmax(2); v = q.max(2)
+        for i, j in zip(*np.nonzero(v >= 3)):
+            if BU[(ty + i * 16) // 64, (tx + j * 16) // 64]: yards.append((tx + j * 16 + int(k[i, j]) % 16 + RX + .5, ty + i * 16 + int(k[i, j]) // 16 + RY + .5, int(v[i, j])))
+log('yard points', len(yards))
 
 # ------------------------------------------------------------ chunks
 def key(x, y): return (math.floor(x / CH), math.floor(y / CH))
@@ -452,23 +545,34 @@ for g, ty, lv, ht, oid, nm in blds:
         if not ok(k): continue
         z = z.simplify(.35); h = ht or (lv * (3.4 if ty != 2 else 3.9) + .6 if lv else 0)
         r = [ty, round(h * 10), delta(list(z.exterior.coords)[:-1], k[0] * CH, k[1] * CH)]; inn = [delta(list(q.coords)[:-1], k[0] * CH, k[1] * CH) for q in z.interiors if Polygon(q).area > 20]
+        sb = SUB.get(oid)
         if oid in LM: r += [inn or 0, LM[oid]]
+        elif sb and z.area > 90: r += [inn or 0, 0, sb[0], nid(sb[1])]
         elif inn: r.append(inn)
         chunks[k]['b'].append(r); nb += 1
 A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_'
 for an, side, c, a in rows:                                             # houses: three characters each (width, depth, floors); a row breaks at gaps and chunk borders
     ux, uy = math.cos(an), math.sin(an); cur = None; ex = ey = 0
     for x, y, w, d, fl, v in a:
-        k = key(x, y)
-        if cur is None or abs(x - ex) > .35 or abs(y - ey) > .35 or cur[0] != k or cur[1][3] != (c | (16 if v == 2 else 0)):
-            cur = (k, [round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10), round(an * 1000) * (1), c | (16 if v == 2 else 0), side, '']); ex, ey = x, y
+        k = key(x, y); fg = c | (16 if v == 2 else 32 if v == 4 else 0)
+        if cur is None or abs(x - ex) > .35 or abs(y - ey) > .35 or cur[0] != k or cur[1][3] != fg:
+            cur = (k, [round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10), round(an * 1000) * (1), fg, side, '']); ex, ey = x, y
             if ok(k): chunks[k]['h'].append(cur[1])
         if v == 2: wi = min(63, round((w - 3) / .5)); di = min(63, round((d - 5) / .75)); ww = 3 + wi * .5
+        elif v == 4: wi = min(63, round((w - 6) / .15)); di = min(63, round((d - 5) / .25)); ww = 6 + wi * .15
         else: wi = min(63, round((w - 3) / .1)); di = min(63, round((d - 5) / .25)); ww = 3 + wi * .1
         cur[1][5] += A62[wi] + A62[di] + A62[int(fl)]; ex += ux * ww; ey += uy * ww
 for x, y in trees:
     k = key(x, y)
     if ok(k): chunks[k]['t'] += [round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10)]
+for x, y, v in yards:
+    k = key(x, y)
+    if ok(k): a = chunks[k].setdefault('y', []); n = (math.floor(y - k[1] * CH) * CH + math.floor(x - k[0] * CH)) * 16 + v; a.append(n)
+for x, y, a, w, d in stilts:
+    k = key(x, y)
+    if ok(k): chunks[k].setdefault('q', []).extend([round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10), round(a * 1000), round(w * 10), round(d * 10)])
+for c in chunks.values():
+    if 'y' in c: a = sorted(c['y']); c['y'] = [a[0]] + [a[i] - a[i - 1] for i in range(1, len(a))]
 for x, y, n in stops:
     k = key(x, y)
     if ok(k): chunks[k]['s'].append([round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10), nid(n)])
@@ -487,7 +591,7 @@ for pts, kd, br, tn, sv in rails:
         if ok(k): chunks[k]['r'].append([0 if kd == 'rail' else 1, br, 1 if sv else 0, delta(q.coords, k[0] * CH, k[1] * CH)])
 tall = C.defaultdict(lambda: 30.)                                      # tallest thing per chunk: tells the renderer how far below a tile it has to look
 for k, c in chunks.items():
-    for b in c['b']: tall[k] = max(tall[k], b[1] / 10 + 6, 470 if len(b) > 4 and b[4] == 'landmark81' else 275 if len(b) > 4 else 0)
+    for b in c['b']: tall[k] = max(tall[k], b[1] / 10 + 6, 470 if len(b) > 4 and b[4] == 'landmark81' else 275 if len(b) > 4 and b[4] else 0)
     for e in c['e']:
         if e[4] & 2: tall[k] = max(tall[k], 60, 150 if 'Phú Mỹ' in names[e[7]] or 'Ba Son' in names[e[7]] else 0)
 os.makedirs(OUT + '/c', exist_ok=True)
