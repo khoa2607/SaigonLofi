@@ -14,6 +14,8 @@ Plain scripts, no build step. Everything except the page is DOM-free and runs in
 | `sx-city.js` (SXC) | buildings with an architecture of their own: churches, pagodas, assembly halls, temples, mosques, Cao Đài, markets, metro stations, malls, sport; villas and gardens, canal houses, yards |
 | `sx-scene.js` (SXT) | one tile from its chunks (zoom 4 to 11), or from a ready picture (0 to 3) |
 | `geo/o/<z>_<x>_<y>.webp` | the ready pictures of zoom 0 to 3: colours above; sun, windows, lamplight and water below, so they still follow the hour. `SGT.overview` draws the tile if one is missing |
+| `sg-zoo.js` (SGZ) | Thảo Cầm Viên: plan of the garden, what stands where, path net, seeded animals and visitors. DOM-free, used by page, workers and tests |
+| `sx-zoo.js` (SXZ) | its art: gates, museum, temple, pens, plants, kiosks, and every animal in eight poses |
 | `sx-fleet.js` (SXF) | pictures of everything that moves, by kind, look, heading, pose and size |
 | `sx-worker.js` | paints tiles and pictures off the main thread |
 | `sx-view.js` (SXV) | light by hour and weather; tiles, shadows, mirrors, vehicles, people, rain, leaves, fireworks into one frame |

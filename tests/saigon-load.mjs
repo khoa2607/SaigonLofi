@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export function load(extra = []) {
-  const files = ['sg-data', 'sg-tile', 'sg-ground', 'sg-build', 'sg-sprites', 'sg-landmarks', 'sg-scene', ...extra], ctx = vm.createContext({ console, performance });
+  const files = ['sg-data', 'sg-zoo', 'sg-tile', 'sg-ground', 'sg-build', 'sg-sprites', 'sg-landmarks', 'sg-scene', ...extra], ctx = vm.createContext({ console, performance });
   vm.runInContext(files.map(f => fs.readFileSync(path.join(ROOT, 'saigon', f + '.js'), 'utf8')).join('\n;\n') + `\n;globalThis.X = { SG, SGR, SGG, SGB, SGSP, SGL, SGT${extra.includes('sg-sim') ? ', SGS' : ''}${extra.includes('sg-view') ? ', SGV' : ''} };`, ctx, { filename: 'saigon' });
   const gz = f => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'saigon/geo', f)))), X = ctx.X, V = X.SGT.decodeOverview(gz('overview.gz')), cache = new Map();
   const chunk = (cx, cy) => { const k = cx + '_' + cy; if (!cache.has(k)) cache.set(k, V.idx[cx + ',' + cy] === undefined ? null : X.SG.decode(gz('c/' + k + '.gz'), cx, cy)); return cache.get(k); };

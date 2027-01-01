@@ -51,7 +51,7 @@ def width(t, c, oneway):
     l = max(1, min(8, l)); return max(l * (3.5 if c < 5 else 3.2) + (.8 if c < 5 else 0), 4.5), l
 
 KINDS = {}                                                            # ground kinds (polygons)
-GK = ['water', 'park', 'grass', 'forest', 'cemetery', 'pitch', 'pool', 'sand', 'plaza', 'campus', 'industrial', 'military', 'farm', 'construction', 'parking', 'wetland', 'temple', 'market', 'golf', 'airfield']
+GK = ['water', 'park', 'grass', 'forest', 'cemetery', 'pitch', 'pool', 'sand', 'plaza', 'campus', 'industrial', 'military', 'farm', 'construction', 'parking', 'wetland', 'temple', 'market', 'golf', 'airfield', 'zoo', 'zsand', 'zsavanna', 'zmud', 'zpave', 'zgrass']
 GI = {k: i for i, k in enumerate(GK)}
 def ground(t):
     n, l, u, a = t.get('natural'), t.get('leisure'), t.get('landuse'), t.get('amenity')
@@ -136,6 +136,7 @@ def topoly(o):
     except Exception: return None
     g = shapely.transform(g, lambda a: np.column_stack(((a[:, 0] - LON0) * MX, (LAT0 - a[:, 1]) * MY)))
     return g if g.is_valid else g.buffer(0)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zoo.py')).read())                                   # Thao Cam Vien: what is taken from the map, what is estimated
 for o in osmium.FileProcessor(SRC).with_locations().with_areas():
     t = o.tags; k = o.type_str()
     if k == 'n':
@@ -159,7 +160,7 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
             w, l = width(t, c, ow); nm = (t.get('name') or '').replace('Ð', 'Đ')
             ways.append(dict(id=o.id, ns=ns if ow >= 0 else ns[::-1], c=c, ow=1 if ow else 0, w=w, l=l, nm=nm, br=1 if t.get('bridge') not in (None, 'no') else 0, tn=1 if t.get('tunnel') == 'yes' else 0, ly=int(num(t.get('layer'), 0) or 0), rb=1 if t.get('junction') == 'roundabout' else 0, bus=sorted(busref.get(o.id, ())), trunk=t.get('motorcycle') == 'no'))
         elif h in ('footway', 'path', 'cycleway', 'steps', 'track') and t.get('area') != 'yes' and not t.get('tunnel'):
-            foot.append(([(a, b) for _, a, b in ns], 1 if t.get('bridge') else 0, 1 if h == 'track' else 0, (t.get('name') or '').replace('Ð', 'Đ')))
+            foot.append(([(a, b) for _, a, b in ns], 1 if t.get('bridge') else 0, 1 if h == 'track' else 0, (t.get('name') or '').replace('Ð', 'Đ'), 0))
         if t.get('waterway') in ('river', 'canal', 'stream', 'drain', 'ditch', 'tidal_channel') and t.get('tunnel') is None: wlines.append(([(a, b) for _, a, b in ns], t['waterway'], (t.get('name') or '').replace('Ð', 'Đ'), num(t.get('width'))))
         if t.get('railway') in ('subway', 'rail', 'light_rail'): rails.append(([(a, b) for _, a, b in ns], t['railway'], 1 if t.get('bridge') else 0, 1 if t.get('tunnel') else 0, t.get('service') or ''))
         if t.get('route') == 'ferry': ferries.append(([(a, b) for _, a, b in ns], (t.get('name') or '').replace('Ð', 'Đ')))
@@ -183,12 +184,15 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
             continue
         if o.from_way() and o.orig_id() in LM:
             g = topoly(o); blds.append((g, 7, None, None, o.orig_id(), (t.get('name') or '').replace('Ð', 'Đ')))
+        if o.from_way() and o.orig_id() in ZOO_A: zarea[o.orig_id()] = topoly(o)
+        if o.from_way() and o.orig_id() == ZOO_ID: zarea[ZOO_ID] = topoly(o); continue
         kd = ground(t)
         if kd:
             g = topoly(o)
             if kd == 'temple' and g is not None and 220 < g.area < 60000: sites.append((g, family(t) or 'pagoda', (t.get('name') or '').replace('Ð', 'Đ'), o.orig_id() if o.from_way() else -o.orig_id()))
             if g is not None and g.area > 12: polys.append((GI[kd], g, (t.get('name') or '').replace('Ð', 'Đ')))
 log('ways', len(ways), 'polys', len(polys), 'buildings', len(blds), 'parts', len(parts), 'foot', len(foot), 'signals', len(signals), 'trees', len(trees))
+zoo_layout()
 # a hall on every ground of worship that has none mapped: a third of the ground at most, along its longer side, clear of other buildings
 def oriented(g):
     r = g.minimum_rotated_rectangle; c = list(r.exterior.coords); a = max(range(4), key=lambda i: math.dist(c[i], c[i + 1])); l = math.dist(c[a], c[a + 1]); w = r.area / max(l, .1); return math.atan2(c[a + 1][1] - c[a][1], c[a + 1][0] - c[a][0]), l, w
@@ -231,6 +235,8 @@ for w in ways:
                 e = dict(w, pt=pt, a=pt[0][0], b=pt[-1][0], L=L, i=len(edges)); edges.append(e); adj[e['a']].append((e['i'], 0)); adj[e['b']].append((e['i'], 1))
             st = i
 # largest connected component only (private stubs that touch nothing would strand traffic)
+for l in adj.values(): l[:] = [q for q in l if not edges[q[0]].get('zoo')]      # avenues of the zoo keep their number (so nothing else in the city moves) but are no streets
+adj = C.defaultdict(list, {n: l for n, l in adj.items() if l})
 par = list(range(len(edges)))
 def find(a):
     while par[a] != a: par[a] = par[par[a]]; a = par[a]
@@ -315,7 +321,7 @@ def inwater(x, y): p = Point(x, y); return any(waterp[i].contains(p) for i in wt
 for pts, kind, nm, w in wlines:
     w = w or {'river': 9, 'canal': 8, 'stream': 4, 'tidal_channel': 5, 'drain': 2.4, 'ditch': 1.6}[kind]; l = LineString(pts); m = l.interpolate(.5, normalized=True)
     if not inwater(m.x, m.y): polys.append((0, l.buffer(w / 2, quad_segs=2), ''))
-ORDER = {k: i for i, k in enumerate(['military', 'airfield', 'industrial', 'farm', 'construction', 'golf', 'campus', 'temple', 'market', 'wetland', 'forest', 'grass', 'park', 'cemetery', 'plaza', 'parking', 'sand', 'pitch', 'pool', 'water'])}
+ORDER = {k: i for i, k in enumerate(['military', 'airfield', 'industrial', 'farm', 'construction', 'golf', 'campus', 'temple', 'market', 'wetland', 'forest', 'grass', 'park', 'zoo', 'cemetery', 'plaza', 'zpave', 'zgrass', 'zsavanna', 'zmud', 'zsand', 'parking', 'sand', 'pitch', 'pool', 'water'])}
 polys.sort(key=lambda p: (ORDER[GK[p[0]]], -p[1].area))
 
 # ------------------------------------------------------------ occupancy raster (1 m) for infill
@@ -337,7 +343,7 @@ bm = Image.new('L', (RW // 64 + 2, RH // 64 + 2)); bsum = np.zeros((RH // 64 + 2
 for g, ty, lv, ht, oid, nm in blds:
     fillp(g.buffer(.8, quad_segs=1, join_style='mitre'), 1); c = g.centroid; i, j = int(c.y - RY) // 64, int(c.x - RX) // 64
     if 0 <= i < bsum.shape[0] and 0 <= j < bsum.shape[1]: bsum[i, j] += g.area; hsum[i, j] += g.area * (ht or (lv or 2.5) * 3.4)
-for pts, br, tk, nm in foot: dr.line([(a - RX, b - RY) for a, b in pts], fill=1, width=3)
+for pts, br, tk, nm, fw in foot: dr.line([(a - RX, b - RY) for a, b in pts], fill=1, width=3)
 for pts, kd, br, tn, sv in rails:
     if not tn: dr.line([(a - RX, b - RY) for a, b in pts], fill=1, width=10)
 for e in edges:
@@ -515,6 +521,7 @@ for e in edges:
         if r and r not in rix: rix[r] = len(refs); refs.append(r)
         if r: br.append(rix[r])
     fl = e['ow'] | e['br'] << 1 | e['tn'] << 2 | e['rb'] << 3 | (1 if e['bus'] else 0) << 4 | (1 if e['main'] else 0) << 5
+    if e.get('zoo'): [(nodei(e['a']), nodei(e['b']), nid(e['nm'])) for k in cs if ok(k)]; continue
     for k in cs:
         if not ok(k): continue
         r = [e['i'], nodei(e['a']), nodei(e['b']), e['c'], fl, e['l'], round(e['w'] * 10), nid(e['nm']), round(e['ta'] * 10), round(e['tb'] * 10), -1 if e['sa'] is None else e['sa'], -1 if e['sb'] is None else e['sb'], delta(p, k[0] * CH, k[1] * CH)]
@@ -546,6 +553,7 @@ for g, ty, lv, ht, oid, nm in blds:
         z = z.simplify(.35); h = ht or (lv * (3.4 if ty != 2 else 3.9) + .6 if lv else 0)
         r = [ty, round(h * 10), delta(list(z.exterior.coords)[:-1], k[0] * CH, k[1] * CH)]; inn = [delta(list(q.coords)[:-1], k[0] * CH, k[1] * CH) for q in z.interiors if Polygon(q).area > 20]
         sb = SUB.get(oid)
+        if oid in ZOO_BLD and sb and z.area > 90: nid(sb[1])
         if oid in LM: r += [inn or 0, LM[oid]]
         elif sb and z.area > 90: r += [inn or 0, 0, sb[0], nid(sb[1])]
         elif inn: r.append(inn)
@@ -580,9 +588,9 @@ for x, y, kd in pois:
     k = key(x, y)
     if ok(k): chunks[k].setdefault('o', []).extend([round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10), kd])
 for lst, tag in ((foot, 'f'),):
-    for pts, br, tk, nm in lst:
+    for pts, br, tk, nm, fw in lst:
         k = key(*pts[len(pts) // 2])
-        if ok(k): chunks[k]['f'].append([br | tk << 1, delta(pts, k[0] * CH, k[1] * CH)])
+        if ok(k): chunks[k]['f'].append([br | tk << 1, delta(pts, k[0] * CH, k[1] * CH)] + ([round(fw * 10)] if fw else []))
 for pts, kd, br, tn, sv in rails:
     if tn: continue
     l = LineString(pts); n = max(1, math.ceil(l.length / 400)); cs = [l.interpolate(i / n, normalized=True) for i in range(n + 1)]
@@ -614,7 +622,7 @@ def mrings(g, mn): return [[mdelta(list(r.coords)[:-1]) for r in [z.exterior, *[
 BX = box(X0, Y0, X1, Y1)
 ov['w'] = mrings(wu.intersection(BX), 2500)
 for kd in ('farm', 'wetland', 'forest', 'military', 'airfield', 'industrial', 'golf', 'grass', 'cemetery', 'park'):
-    g = unary_union([g for k, g, _ in polys if GK[k] == kd and g.area > 6000]).intersection(BX).simplify(6)
+    g = unary_union([g for k, g, _ in polys if (GK[k] == kd or GK[k] == 'zoo' and kd == 'park') and g.area > 6000]).intersection(BX).simplify(6)
     for z in mrings(g, 6000): ov['g'].append([GI[kd], *z])
 from shapely.ops import linemerge
 for c in (0, 1, 2, 3, 4):
@@ -660,7 +668,7 @@ ov['metrotunnel'] = [mdelta(p) for p, k, b, t, s in rails if k == 'subway' and t
 m = linemerge([LineString(p) for p, k, b, t, s in rails if k == 'rail' and not s]); ov['rail'] = [mdelta(l.simplify(1).coords) for l in getattr(m, 'geoms', [m]) if l.length > 500]
 for g, ty, lv, ht, oid, nm in blds:
     if oid in LM: c = g.centroid; lmk.append([LM[oid], nm, round(c.x), round(c.y)])
-ov['lm'] = lmk; ov['names'] = names; ov['refs'] = refs; ov['chunks'] = idx; ov['signals'] = len(clus); ov['origin'] = [LAT0, LON0, MX, MY]
+ov['zoo'] = zoo_out(delta); ov['lm'] = lmk; ov['names'] = names; ov['refs'] = refs; ov['chunks'] = idx; ov['signals'] = len(clus); ov['origin'] = [LAT0, LON0, MX, MY]
 ov['bounds'] = [round(X0), round(Y0), round(X1), round(Y1)]
 ov['stats'] = dict(edges=len(edges), nodes=len(adj), mapped=nb, infill=total, signals=len(clus), crossings=len(cross), busRefs=len(refs), stops=len(stops), trees=len(trees), bridges=len(bedges), mainComponent=main[1])
 s = json.dumps(ov, separators=(',', ':'), ensure_ascii=False); open(OUT + '/overview.gz', 'wb').write(gzip.compress(s.encode(), 9, mtime=0)); log('overview', len(s), ov['stats'])

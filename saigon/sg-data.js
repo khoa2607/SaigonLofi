@@ -6,13 +6,13 @@
 const SG = { CH: 1024, ZMIN: 0, ZMAX: 11, TILE: 384, ZS: 1.2247449, ppm: z => Math.pow(2, z - 6) };
 const SQ3 = Math.sqrt(3) / 2; SG.rot = (x, y) => [x * .5 + y * SQ3, y * .5 - x * SQ3]; SG.geo = (x, y) => [x * .5 - y * SQ3, x * SQ3 + y * .5];
 SG.rotP = p => { for (let i = 0; i < p.length; i += 2) { const x = p[i], y = p[i + 1]; p[i] = x * .5 + y * SQ3; p[i + 1] = y * .5 - x * SQ3; } return p; };
-SG.GK = ['water', 'park', 'grass', 'forest', 'cemetery', 'pitch', 'pool', 'sand', 'plaza', 'campus', 'industrial', 'military', 'farm', 'construction', 'parking', 'wetland', 'temple', 'market', 'golf', 'airfield'];
+SG.GK = ['water', 'park', 'grass', 'forest', 'cemetery', 'pitch', 'pool', 'sand', 'plaza', 'campus', 'industrial', 'military', 'farm', 'construction', 'parking', 'wetland', 'temple', 'market', 'golf', 'airfield', 'zoo', 'zsand', 'zsavanna', 'zmud', 'zpave', 'zgrass'];
 SG.SIDE = [0, 2.2, 3.6, 3.4, 3.0, 1.8, 0, .6, 1.2, 0];              // pavement width per road class (same table as tools/saigon-geo/build.py)
 SG.A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 SG.hc = h => h < 24 ? h : 24 + (h - 24) * .62;                        // towers keep their order but not their full height, so a street view still shows sky
 SG.hash = (a, b) => { let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1); h = Math.imul(h ^ h >>> 15, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ h >>> 16) >>> 0; };
 SG.rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-SG.LMH = { bitexco: 198, landmark81: 312, vcb: 146, timessquare: 120, saigoncentre: 134, ducba: 56, thungu: 34, tandinh: 48, ubnd: 42, dinhdoclap: 40 };   // drawn heights of the hand-made landmarks
+SG.LMH = { bitexco: 198, landmark81: 312, vcb: 146, timessquare: 120, saigoncentre: 134, ducba: 56, thungu: 34, tandinh: 48, ubnd: 42, dinhdoclap: 40, zmuseum: 30, ztemple: 15, zorchid: 8, zhall: 10, zquan: 7, zcafe: 7, zgiraffe: 9 };   // drawn heights of the hand-made landmarks
 SG.lonlat = (lon, lat, o) => SG.rot((lon - o[1]) * o[2], (o[0] - lat) * o[3]);
 SG.toLonLat = (x, y, o) => { const g = SG.geo(x, y); return [o[1] + g[0] / o[2], o[0] - g[1] / o[3]]; };
 
@@ -51,14 +51,15 @@ SG.decode = function (raw, cx, cy, lite) {                          // lite: no 
   for (const r of raw.s || []) C.stops.push([ox + r[0] / 10, oy + r[1] / 10, r[2]]);
   for (let i = 0; i < (raw.o || []).length; i += 3) C.pois.push([ox + raw.o[i] / 10, oy + raw.o[i + 1] / 10, raw.o[i + 2]]);
   for (let i = 0, n = 0; i < (raw.y || []).length; i++) { n += raw.y[i]; const k = n >> 4, x = ox + k % SG.CH + .5, y = oy + (k / SG.CH | 0) + .5; C.yards.push({ x, y, c: n & 15, s: SG.hash(x | 0, y | 0) & 0xfffff }); }   // open spots inside the blocks, with the room around them
-  for (const r of raw.f || []) { const f = { br: r[0] & 1, tk: r[0] >> 1, p: SG.undelta(r[1], ox, oy, .1) }; C.foot.push(SG.ubox(f.p, 2, f)); }
+  for (const r of raw.f || []) { const f = { br: r[0] & 1, tk: r[0] >> 1, w: r[2] ? r[2] / 10 : 0, p: SG.undelta(r[1], ox, oy, .1) }; C.foot.push(SG.ubox(f.p, 2, f)); }
   for (const r of raw.r || []) { const f = { metro: r[0], br: r[1], yard: r[2], p: SG.undelta(r[3], ox, oy, .1) }; C.rails.push(SG.ubox(f.p, 6, f)); }
   for (const r of raw.p || []) { const f = { p: SG.undelta(r, ox, oy, .1) }; C.piers.push(SG.ubox(f.p, 2, f)); }
   for (let i = 0, q = raw.q || []; i < q.length; i += 5) { const x = ox + q[i] / 10, y = oy + q[i + 1] / 10, a = q[i + 2] / 1000, f = SG.rot(Math.cos(a), Math.sin(a)), g = SG.rot(x, y); C.stilts.push({ x: g[0], y: g[1], a: Math.atan2(f[1], f[0]), w: q[i + 3] / 10, d: q[i + 4] / 10, s: SG.hash(q[i], q[i + 1]) & 0xffff }); }   // houses on posts: middle of the land side, heading of the front
   // everything above is in map metres (sizes, seeds and heights depend on that); now turn it into the world
   const P = SG.rotP, V = (o, a, b) => { const q = SG.rot(o[a], o[b]); o[a] = q[0]; o[b] = q[1]; };
-  for (const e of C.edges) SG.ubox(P(e.p), e.w / 2 + 5, e); for (const g of C.ground) { g.rings.forEach(P); SG.ubox(g.rings[0], 1, g); } for (const b of C.blds) { P(b.p); if (b.holes) b.holes.forEach(P); V(b, 'x', 'y'); SG.ubox(b.p, 2, b); }
+  for (const e of C.edges) SG.ubox(P(e.p), e.w / 2 + 5, e); for (const g of C.ground) { g.rings.forEach(P); SG.ubox(g.rings[0], 1, g); } for (const b of C.blds) { P(b.p); if (b.holes) b.holes.forEach(P); V(b, 'x', 'y'); if (typeof SGZ !== 'undefined') SGZ.sight(b); SG.ubox(b.p, 2, b); }
   for (const h of C.houses) { V(h, 'x', 'y'); V(h, 'ux', 'uy'); V(h, 'nx', 'ny'); SG.ubox(P(h.p), 2, h); } for (const l of [C.trees, C.stops]) for (const t of l) V(t, 0, 1); for (const t of C.pois) V(t, 0, 1); for (const t of C.yards) V(t, 'x', 'y'); for (const f of C.foot) SG.ubox(P(f.p), 2, f); for (const f of C.rails) SG.ubox(P(f.p), 6, f); for (const f of C.piers) SG.ubox(P(f.p), 2, f);
+  if (typeof SGZ !== 'undefined' && SGZ.on) C.houses = C.houses.filter(h => { const d = SGZ.before(h.x, h.y, 22); return !(d > 0 && d < 46) && !SGZ.inside(h.x, h.y); });        // filled-in houses leave the view of the zoo's main gate open
   return C;
 };
 SG.chunkBox = (cx, cy) => { const k = cx + ',' + cy, m = SG._cb || (SG._cb = new Map()); let b = m.get(k); if (!b) { const C = SG.CH; m.set(k, b = SG.ubox(SG.rotP([cx * C, cy * C, cx * C + C, cy * C, cx * C + C, cy * C + C, cx * C, cy * C + C]), 0, {})); } return b; };
