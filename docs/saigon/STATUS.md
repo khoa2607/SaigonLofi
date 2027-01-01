@@ -3,6 +3,9 @@
 A continuous pixel-art map of Ho Chi Minh City in `saigon/`, opened from the gallery next to the original *Saigon Through Time*, which is unchanged.
 Branch: `feature/saigon-world-redesign`. Not merged.
 
+**Art direction under revision.** The city below still uses the first art, which was judged too flat. A new standard is being set on one street first:
+see [STREET-BENCHMARK.md](STREET-BENCHMARK.md). It is not applied to the city until the look is approved.
+
 ## Audit of the original world, and what was decided
 
 | Area | Found | Decision |
