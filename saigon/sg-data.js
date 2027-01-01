@@ -1,8 +1,11 @@
 'use strict';
 // ===== Saigon city world — geography: chunk decoding, projection, derived geometry (DOM-free, runs in workers and in Node) =====
-// World units are metres: x = east, y = south, origin = the square in front of Chợ Bến Thành. Data: OpenStreetMap contributors (ODbL), see docs/saigon/GEODATA.md.
-// Screen at zoom z: p = 2^(z-6) art pixels per metre;  sx = (x - y) p,  sy = (x + y) p / 2 - h p   (2:1 isometric, north is up-right).
-const SG = { CH: 1024, ZMIN: 0, ZMAX: 10, TILE: 256, ppm: z => Math.pow(2, z - 6) };
+// Map files: metres east and south of the square in front of Chợ Bến Thành ("geo"). World: the same metres turned by 60 degrees, so that north is up the screen and
+// the street grids of most districts run diagonally across it (houses show two faces). SG.rot: geo -> world, SG.geo: world -> geo. Data: OpenStreetMap contributors (ODbL), see docs/saigon/GEODATA.md.
+// Screen at zoom z: p = 2^(z-6) art pixels per metre;  sx = (x - y) p,  sy = (x + y) p / 2 - h ZS p   (2:1 isometric, true heights).
+const SG = { CH: 1024, ZMIN: 0, ZMAX: 11, TILE: 384, ZS: 1.2247449, ppm: z => Math.pow(2, z - 6) };
+const SQ3 = Math.sqrt(3) / 2; SG.rot = (x, y) => [x * .5 + y * SQ3, y * .5 - x * SQ3]; SG.geo = (x, y) => [x * .5 - y * SQ3, x * SQ3 + y * .5];
+SG.rotP = p => { for (let i = 0; i < p.length; i += 2) { const x = p[i], y = p[i + 1]; p[i] = x * .5 + y * SQ3; p[i + 1] = y * .5 - x * SQ3; } return p; };
 SG.GK = ['water', 'park', 'grass', 'forest', 'cemetery', 'pitch', 'pool', 'sand', 'plaza', 'campus', 'industrial', 'military', 'farm', 'construction', 'parking', 'wetland', 'temple', 'market', 'golf', 'airfield'];
 SG.SIDE = [0, 2.2, 3.6, 3.4, 3.0, 1.8, 0, .6, 1.2, 0];              // pavement width per road class (same table as tools/saigon-geo/build.py)
 SG.A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
@@ -10,8 +13,8 @@ SG.hc = h => h < 24 ? h : 24 + (h - 24) * .62;                        // towers 
 SG.hash = (a, b) => { let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1); h = Math.imul(h ^ h >>> 15, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ h >>> 16) >>> 0; };
 SG.rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 SG.LMH = { bitexco: 198, landmark81: 312, vcb: 146, timessquare: 120, saigoncentre: 134, ducba: 56, thungu: 34, tandinh: 48, ubnd: 42, dinhdoclap: 40 };   // drawn heights of the hand-made landmarks
-SG.lonlat = (lon, lat, o) => [(lon - o[1]) * o[2], (o[0] - lat) * o[3]];
-SG.toLonLat = (x, y, o) => [o[1] + x / o[2], o[0] - y / o[3]];
+SG.lonlat = (lon, lat, o) => SG.rot((lon - o[1]) * o[2], (o[0] - lat) * o[3]);
+SG.toLonLat = (x, y, o) => { const g = SG.geo(x, y); return [o[1] + g[0] / o[2], o[0] - g[1] / o[3]]; };
 
 SG.undelta = function (d, ox, oy, k) { const n = d.length, o = new Float64Array(n); let x = 0, y = 0; for (let i = 0; i < n; i += 2) { x += d[i]; y += d[i + 1]; o[i] = ox + x * k; o[i + 1] = oy + y * k; } return o; };
 // view box of a point list in (u = x - y, v = (x + y) / 2)
@@ -48,8 +51,13 @@ SG.decode = function (raw, cx, cy, lite) {                          // lite: no 
   for (const r of raw.f || []) { const f = { br: r[0] & 1, tk: r[0] >> 1, p: SG.undelta(r[1], ox, oy, .1) }; C.foot.push(SG.ubox(f.p, 2, f)); }
   for (const r of raw.r || []) { const f = { metro: r[0], br: r[1], yard: r[2], p: SG.undelta(r[3], ox, oy, .1) }; C.rails.push(SG.ubox(f.p, 6, f)); }
   for (const r of raw.p || []) { const f = { p: SG.undelta(r, ox, oy, .1) }; C.piers.push(SG.ubox(f.p, 2, f)); }
+  // everything above is in map metres (sizes, seeds and heights depend on that); now turn it into the world
+  const P = SG.rotP, V = (o, a, b) => { const q = SG.rot(o[a], o[b]); o[a] = q[0]; o[b] = q[1]; };
+  for (const e of C.edges) SG.ubox(P(e.p), e.w / 2 + 5, e); for (const g of C.ground) { g.rings.forEach(P); SG.ubox(g.rings[0], 1, g); } for (const b of C.blds) { P(b.p); if (b.holes) b.holes.forEach(P); V(b, 'x', 'y'); SG.ubox(b.p, 2, b); }
+  for (const h of C.houses) { V(h, 'x', 'y'); V(h, 'ux', 'uy'); V(h, 'nx', 'ny'); SG.ubox(P(h.p), 2, h); } for (const l of [C.trees, C.stops]) for (const t of l) V(t, 0, 1); for (const t of C.pois) V(t, 0, 1); for (const f of C.foot) SG.ubox(P(f.p), 2, f); for (const f of C.rails) SG.ubox(P(f.p), 6, f); for (const f of C.piers) SG.ubox(P(f.p), 2, f);
   return C;
 };
+SG.chunkBox = (cx, cy) => { const k = cx + ',' + cy, m = SG._cb || (SG._cb = new Map()); let b = m.get(k); if (!b) { const C = SG.CH; m.set(k, b = SG.ubox(SG.rotP([cx * C, cy * C, cx * C + C, cy * C, cx * C + C, cy * C + C, cx * C, cy * C + C]), 0, {})); } return b; };
 // a believable height for footprints OSM has no height for: use, size, and a stable per-building draw
 SG.guessH = function (b) {
   const r = (b.seed & 1023) / 1023, A = b.A, c = Math.hypot(b.x + 600, b.y - 300) / 1000, in1 = c < 2.2;
@@ -67,13 +75,12 @@ SG.at = function (e, s, o) {
 };
 SG.inRing = function (p, x, y) { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const yi = p[i + 1], yj = p[j + 1]; if ((yi > y) !== (yj > y) && x < (p[j] - p[i]) * (y - yi) / (yj - yi) + p[i]) c = !c; } return c; };
 SG.inGround = function (g, x, y) { if (!SG.inRing(g.rings[0], x, y)) return false; for (let i = 1; i < g.rings.length; i++) if (SG.inRing(g.rings[i], x, y)) return false; return true; };
-// which chunks a tile needs: everything whose ground or roofs can reach it (idx: 'cx,cy' -> tallest height)
-SG.tileChunks = function (z, tx, ty, idx, m) {
-  const p = SG.ppm(z), T = SG.TILE, u0 = tx * T / p - m, u1 = (tx + 1) * T / p + m, v0 = ty * T / p - m, v1 = (ty + 1) * T / p + m, H = 312, C = SG.CH, out = [];
-  const xs = [u0 / 2 + v0, u1 / 2 + v1 + H], ys = [v0 - u1 / 2, v1 + H - u0 / 2];
-  for (let cx = Math.floor(xs[0] / C); cx <= Math.floor(xs[1] / C); cx++) for (let cy = Math.floor(ys[0] / C); cy <= Math.floor(ys[1] / C); cy++) {
-    const h = idx[cx + ',' + cy]; if (h === undefined) continue; const a = (cx - cy - 1) * C, b = (cx - cy + 1) * C, c = (cx + cy) * C / 2, d = c + C; if (a > u1 || b < u0 || d < v0 || c > v1 + SG.hc(h) + 6) continue; out.push([cx, cy]);
-  }
+// which chunks a tile needs: everything whose ground, roofs or evening shadows can reach it (idx: 'cx,cy' -> tallest height)
+SG.tileChunks = function (z, tx, ty, idx, m) { const p = SG.ppm(z), T = SG.TILE; return SG.boxChunks({ u0: tx * T / p - m, u1: (tx + 1) * T / p + m, v0: ty * T / p - m, v1: (ty + 1) * T / p + m }, idx); };      // (shadows of evening come from the left: see sunward)
+SG.sunward = function (z, tx, ty, idx) { const p = SG.ppm(z), T = SG.TILE, m = z >= 7 ? 40 : 24; return SG.boxChunks({ u0: tx * T / p - (z >= 7 ? 136 : z >= 5 ? 60 : m), u1: (tx + 1) * T / p + m, v0: ty * T / p - m, v1: (ty + 1) * T / p + m }, idx); };
+SG.boxChunks = function (B, idx, flat) {
+  const C = SG.CH, H = flat ? 0 : 400, g = []; for (const u of [B.u0, B.u1]) for (const v of [B.v0, B.v1 + H]) g.push(SG.geo(v + u / 2, v - u / 2)); const X = g.map(q => q[0]), Y = g.map(q => q[1]), out = [];
+  for (let cx = Math.floor(Math.min(...X) / C); cx <= Math.floor(Math.max(...X) / C); cx++) for (let cy = Math.floor(Math.min(...Y) / C); cy <= Math.floor(Math.max(...Y) / C); cy++) { const h = idx[cx + ',' + cy]; if (h === undefined) continue; const b = SG.chunkBox(cx, cy); if (b.u0 > B.u1 || b.u1 < B.u0 || b.v1 < B.v0 || b.v0 > B.v1 + (flat ? 0 : SG.hc(h) * SG.ZS + 6)) continue; out.push([cx, cy]); }
   return out;
 };
 // is a point on the carriageway of any road but its own (a flyover counts: what stands on a pavement must not stand under its deck either)

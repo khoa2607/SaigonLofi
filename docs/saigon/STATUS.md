@@ -3,8 +3,16 @@
 A continuous pixel-art map of Ho Chi Minh City in `saigon/`, opened from the gallery next to the original *Saigon Through Time*, which is unchanged.
 Branch: `feature/saigon-world-redesign`. Not merged.
 
-**Art direction under revision.** The city below still uses the first art, which was judged too flat. A new standard is being set on one street first:
-see [STREET-BENCHMARK.md](STREET-BENCHMARK.md). It is not applied to the city until the look is approved.
+**In progress: the whole city in the street's art.** The refined street (`saigon/street/`) is the approved standard; its renderer and parts now paint the city itself. Done so far:
+
+| Phase | State |
+|---|---|
+| A. Foundation: renderer, coordinates, chunks, pictures, first view | done |
+| B. District 1 | landmarks done; neighbourhoods being refined |
+| C. Districts 3, 4, 5, 10 | painted in the new art from the map; their own character still to come |
+| D. Districts 6, 7, 8 | as C |
+| E. District 2 / Thu Thiem, District 9 | as C |
+| F. Integration and polish | open |
 
 ## Audit of the original world, and what was decided
 
@@ -20,8 +28,8 @@ see [STREET-BENCHMARK.md](STREET-BENCHMARK.md). It is not applied to the city un
 ## Implemented
 
 - **Geography.** 31.7 × 23.2 km from OpenStreetMap: 197,781 road links, 162,674 junctions, 81,631 mapped buildings, 1,657 bridge links, 756 signalled junctions, 7,950 crossings, 3,720 bus stops, rivers, canals, parks, metro line 1 and the Cát Lái ferry. Districts 1 to 11, Bình Thạnh, Phú Nhuận, Tân Bình, Tân Phú, Gò Vấp and Thủ Đức as labels.
-- **One map, eleven zoom levels.** No separate scenes. 768 chunks load and unload around the camera; tiles are painted in web workers.
-- **19 hand-modelled landmarks plus 3 bridges**: Bến Thành, Bitexco, Notre-Dame, Post Office, Independence Palace, Opera House, City Hall, Landmark 81, Bình Tây, Turtle Lake, Tân Định, Nhà Rồng, Majestic, Continental, Rex, Vietcombank Tower, Times Square, Saigon Centre, Thủ Ngữ; Ba Son, Phú Mỹ and Mống bridges.
+- **One map, thirteen zoom levels.** No separate scenes. 768 chunks load and unload around the camera; tiles are painted in web workers.
+- **21 hand-modelled landmarks plus 3 bridges**: Bến Thành, Bitexco, Notre-Dame, Post Office, Independence Palace, Opera House, City Hall, Landmark 81, Bình Tây, Turtle Lake, Tân Định, Nhà Rồng, Majestic, Continental, Rex, Vietcombank Tower, Times Square, Saigon Centre, Thủ Ngữ, War Remnants Museum, Jade Emperor Pagoda; Ba Son, Phú Mỹ and Mống bridges.
 - **Traffic**: motorbikes (one to three riders, helmets, delivery boxes, ponchos), bicycles, cyclos, hatchbacks, sedans, SUVs, taxis, ride-hailing cars, vans, minibuses, buses, trucks, container lorries, ambulances. They keep right, respect one-way streets, queue at stop lines, obey signals, overtake and turn on curves. Cyclos ride only on ordinary central and Chợ Lớn streets; no lanes were invented for them.
 - **People and street life**: walkers on pavements and zebras, plazas, food carts with their own opening hours, parked motorbikes, umbrellas in rain. River boats, cruise ships, water bus, ferry, metro trains.
 - **Day and night, weather** (clear, cloud, rain, storm, wind, fog), wet reflections, four seasons, **Tết** (lanterns, flags, lion dance on Nguyễn Huệ, fireworks), **2/9** (flags, lights, fireworks), **Halloween**, **Christmas**.
@@ -29,7 +37,7 @@ see [STREET-BENCHMARK.md](STREET-BENCHMARK.md). It is not applied to the city un
 
 ## Partly implemented
 
-- **Detail outside the centre.** Every district has its real streets, water, parks and mapped buildings, but most houses are generated: OpenStreetMap has few small houses, so about 1.29 million row houses were placed along real streets. They are plausible, not surveyed. District 1 is the art benchmark; elsewhere there are fewer special buildings (the Jade Emperor Pagoda uses a generic temple roof).
+- **Detail outside the centre.** Every district has its real streets, water, parks and mapped buildings, but most houses are generated: OpenStreetMap has few small houses, so about 1.29 million row houses were placed along real streets. They are plausible, not surveyed. District 1 is the art benchmark; elsewhere there are fewer special buildings.
 - **Buses** run on streets of a real route number and call at real stops, but follow that route only inside the simulated area. No timetable.
 - **Heights** come from the map where it gives them, else from size and type; towers are drawn about 40 % shorter than true scale so streets stay visible.
 - **Signals**: real positions, invented timing (one 46-second cycle for all).
@@ -38,7 +46,7 @@ see [STREET-BENCHMARK.md](STREET-BENCHMARK.md). It is not applied to the city un
 
 ## Planned
 
-- Landmark models for the other districts (Jade Emperor Pagoda, Thiên Hậu Temple, Giác Lâm, Saigon Zoo, Tân Sơn Nhất, Suối Tiên).
+- Landmark models for the other districts (Thiên Hậu Temple, Giác Lâm, Saigon Zoo, Tân Sơn Nhất, Suối Tiên).
 - Construction sites with cranes, flood tide, school rush, flower boats at Bến Bình Đông before Tết.
 - A street-by-street check of the generated houses in Districts 7 and 9.
 
@@ -52,14 +60,15 @@ see [STREET-BENCHMARK.md](STREET-BENCHMARK.md). It is not applied to the city un
 
 ## Measured (headless Chrome, software rendering, 1440 × 900)
 
-60 fps at street, block, district and city zoom, at night in rain; 1 to 3 ms of script per frame; median tile 24 ms, slowest 182 ms; slowest zoom step filled in 455 ms; page heap 100 to 120 MB. Real phones have not been tested, only a phone-sized window.
+Night, heavy traffic, rain: 48 fps at zoom 11, 60 fps at 9 and below (14 to 2 ms of script a frame). First picture after 1.2 to 2 s, full detail after 7 to 10 s on 4 cores (the street prototype took 6 to 8 s to its first picture). Median tile about 200 ms in a worker, slowest 0.9 s. Page heap about 275 MB. Phone-sized window at 3x: first picture 2.4 s. Real phones have not been tested.
 
 ## Tests
 
 | Command | What |
 |---|---|
 | `node tests/saigon-geo.mjs` | landmark positions against published coordinates (worst 42 m), districts, connected road network (98.1 %), rivers and canals, raised bridges, houses clear of roads and water, tile seams |
+| `node tests/saigon-city-art.mjs` | ten districts painted and lit, every landmark modelled and on its footprint, light and shadow across tile edges, pictures of everything that moves, festivals, determinism |
 | `node tests/saigon-sim.mjs [secs] [seed]` | no red-light running, right-hand traffic, lanes, overlaps, flow, pedestrians, cyclo streets, bus stops, carts, boats, determinism |
-| `node tests/saigon-city-browser.mjs [page\|gallery] [--shots dir]` | zoom 0 to 10, streaming, day/night, weather, events, seasons, languages, preferences, fps; one radio through the gallery, sleep and wake, the original Saigon |
+| `node tests/saigon-city-browser.mjs [page\|gallery] [--shots dir]` | zoom 0 to 12, streaming, day/night, weather, events, seasons, languages, preferences, fps; one radio through the gallery, sleep and wake, the original Saigon |
 
 Screenshots: `docs/saigon/screenshots/`.

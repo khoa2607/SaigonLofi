@@ -30,7 +30,7 @@ const SGB = (() => {
   }
   const clampf = v => v < 0 ? 0 : v > 1 ? 1 : v;
   function houseStyle(h, hx) {
-    const s = h.seed, R = k => ((s >>> k) & 255) / 255, dc = Math.hypot(h.x, h.y) / 1000, cho = h.x < -2800 && h.x > -6500 && h.y > 1200 && h.y < 3400;
+    const s = h.seed, R = k => ((s >>> k) & 255) / 255, dc = Math.hypot(h.x, h.y) / 1000, [gx, gy] = SG.geo(h.x, h.y), cho = gx < -2800 && gx > -6500 && gy > 1200 && gy < 3400;
     const shop = R(3) < (h.c < 4 ? .9 : h.c === 4 ? .8 : h.c === 5 ? .5 : .1), t = SHOPS[(s >>> 5) % SHOPS.length], T = cho && R(9) > .45 ? [HAN[(s >>> 7) % HAN.length], R(2) > .5 ? 0xb5352c : 0xc79a2e] : t, wall0 = WALLS[(s >>> 11) % WALLS.length], old = R(17);
     return { seed: s & 65535, wall: mix(wall0, 0x8d7763, old * .3), trim: TRIM[(s >>> 13) % TRIM.length], metal: METAL[(s >>> 15) % METAL.length], sign: T, T1: T[1], neon: [3, 4, 5, 6, 7, 8, 2][(s >>> 6) % 7], ink: R(4) > .5 ? 9 : 8, shop, kind: shop ? (R(7) < .16 ? 0 : R(7) < .45 ? 1 : 2) : 3, win: (s >>> 9) % 5, balc: R(12) < .62, rail: (s >>> 14) % 4, roof: R(21) < (h.c === 6 ? .68 : .34) ? 1 : 0, tole: TOLE[(s >>> 19) % TOLE.length], awn: shop && R(23) < .6, awnc: [0xc8503a, 0x3f7f9a, 0x4f9a68, 0xe0a840, 0xd8d0c0, 0x9a5a8a][(s >>> 8) % 6], set: R(16), old, colonial: dc < 2.2 && R(22) < .1 };
   }
