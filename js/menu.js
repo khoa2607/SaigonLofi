@@ -21,11 +21,12 @@ Object.assign(UI, {
   'w.holdfast': ['Holdfast — Bên bờ sinh tồn', 'Holdfast — Edge of Survival'], 'w.holdfast.d': ['Một khu định cư có tường bao, sống sót giữa đại dịch xác sống.', 'A walled settlement holding out through the zombie years.'],
   'w.tayduky': ['Tây Du Ký — Huyền Thoại Sống', 'Journey to the West — Living Legend'], 'w.tayduky.d': ['Bốn thầy trò, vạn dặm thỉnh kinh. Một thế giới thần thoại đang sống.', 'Four pilgrims, ten thousand miles. A mythic world, alive.'],
   'w.civloop': ['Vòng Lặp Văn Minh', 'Civilization Loop'], 'w.civloop.d': ['Ngắm các nền văn minh hình thành, phát triển và biến đổi. Khám phá thế giới Người và Chim.', 'Watch civilizations emerge, evolve, and transform. Explore Human and Avian worlds.'],
+  'w.saigoncity': ['Sài Gòn — Thành phố sống', 'Saigon — A Living City'], 'w.saigoncity.d': ['Cả thành phố trên bản đồ thật: từ Bến Thành, Chợ Lớn đến Phú Mỹ Hưng, xe cộ và sông nước chuyển động không ngừng.', 'The whole city on its real map: from Bến Thành and Chợ Lớn to Phú Mỹ Hưng, with traffic and river life that never stop.'],
   'w.skiresort': ['Ski Resort', 'Ski Resort'], 'w.skiresort.d': ['Một khu nghỉ dưỡng trên núi tuyết: cáp treo, dốc trượt và bốn mùa. Xoay quanh thung lũng, nhập vai từng du khách.', 'A living alpine resort in 3D: gondolas, ski runs and four seasons. Orbit the valley and step into any guest\'s skis.'],
   'w.fall': ['Sau Cơn Sụp Đổ', 'After The Fall'], 'w.fall.d': ['Một vùng an toàn, đống lửa và dây đèn.', 'A safe zone, a campfire and string lights.']
 });
 // active worlds first, then the coming-soon cards (Snow Mountain was replaced by the Ski Resort world)
-const WORLDS = [{ id: 'saigon', live: true }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }, { id: 'skiresort', live: true }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }];
+const WORLDS = [{ id: 'saigoncity', live: true }, { id: 'saigon', live: true }, { id: 'holdfast', live: true }, { id: 'tayduky', live: true }, { id: 'civloop', live: true }, { id: 'skiresort', live: true }, { id: 'wild' }, { id: 'clean' }, { id: 'ocean' }];
 
 // ---------------------------------------------------------------- pixel-art thumbnails: 96x96 postcards, shared palette, light from the left
 const MS = 96, MINK = '#2b1a16', BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -228,6 +229,15 @@ SCENES.skiresort = (g, t) => {
   // a skier on the slope and falling snow
   const u = (t * 0.1) % 1; P(g, 74 - u * 26, 70 + u * 14, '#d2483a'); P(g, 74 - u * 26, 69 + u * 14, '#f2d0a8'); for (let i = 0; i < 26; i++) P(g, (mh(i, 2) * MS + t * 3 + i) % MS, (mh(2, i) * MS + t * 9) % 90, '#ffffff');
 };
+// Saigon city: the river bend at dusk, the lotus tower, tube houses and a street of motorbikes
+SCENES.saigoncity = (g, t) => {
+  Sky(g, 0, 58, ['#3a3f6e', '#8a5f86', '#e08a6a', '#f7c98a']); El(g, 70, 44, 7, 7, '#ffe2a0');
+  for (let i = 0; i < 16; i++) { const h = 8 + mh(i, 4) * 15 | 0, x = i * 6; Rc(g, x, 56 - h, 6, h, i % 3 ? '#6a4f74' : '#7a5a78'); for (let y = 58 - h; y < 54; y += 3) if (mh(i, y) > .5) P(g, x + 1 + (y & 1) * 2, y, '#ffd27a'); }
+  for (let y = 0; y < 42; y++) { const w = y < 14 ? 1 + y * .26 : 5 - (y - 14) * .03; Rc(g, 30 - w, 14 + y, w * 2, 1, y % 3 ? '#8fb6c4' : '#5f8ba0'); } Rc(g, 31, 30, 7, 2, '#dfe8e2'); Rc(g, 30, 8, 1, 7, '#dfe8e2'); if (Math.sin(t * 3) > 0) P(g, 30, 7, '#ff6050');
+  Rc(g, 0, 56, MS, 12, '#5f8a86'); for (let i = 0; i < 20; i++) P(g, (mh(i, 1) * MS + t * 2) % MS, 57 + mh(1, i) * 10, i % 2 ? '#f0b48a' : '#8fb5a8'); const bx = (t * 3) % (MS + 20) - 10; Rc(g, bx, 61, 9, 2, '#7a4a32'); Rc(g, bx + 2, 59, 4, 2, '#e8d2a4');
+  const cs = ['#e9c987', '#7fb0a4', '#d98a7a', '#f0e0c0', '#a9b98a', '#e0a85a']; for (let i = 0; i < 9; i++) { const x = i * 11 - 2, h = 9 + mh(i, 9) * 8 | 0; Rc(g, x, 80 - h, 10, h, cs[i % 6]); Rc(g, x, 79 - h, 10, 2, i % 2 ? '#a8452c' : '#8a5a44'); for (let y = 83 - h; y < 76; y += 4) { Rc(g, x + 2, y, 2, 2, mh(i, y) > .3 ? '#ffd27a' : '#5a6a70'); Rc(g, x + 6, y, 2, 2, mh(y, i) > .4 ? '#ffd27a' : '#5a6a70'); } Rc(g, x + 1, 77, 8, 1, i % 2 ? '#c8503a' : '#3f7a5a'); }
+  Rc(g, 0, 80, MS, 16, '#5e585c'); for (let x = -8; x < MS; x += 9) Rc(g, x + 2, 88, 5, 1, '#e9dcc0'); for (let i = 0; i < 9; i++) { const d = i % 2 ? -1 : 1, v = 9 + mh(i, 2) * 7, x = ((mh(i, 3) * 110 + d * t * v) % 110 + 110) % 110 - 7, y = d > 0 ? 91 + i % 3 : 82 + i % 4; Rc(g, x, y, 5, 1, ['#c8402e', '#2f5f9a', '#e8e2d4'][i % 3]); P(g, x, y + 1, MINK); P(g, x + 4, y + 1, MINK); Rc(g, x + 1, y - 2, 2, 2, cs[(i * 5) % 6]); P(g, x + 1, y - 3, '#f4efe4'); P(g, x + (d > 0 ? 5 : -1), y, '#fff0b0'); }
+};
 // ---------------------------------------------------------------- DOM
 const $m = id => document.getElementById(id);
 function menuBuild() {
@@ -247,7 +257,7 @@ function menuBuild() {
   // controls
   $m('mplay').onclick = () => { if (typeof YTS !== 'undefined' && YTS.on) ytToggle(); else if (AU.playing) audioPause(); else audioPlay(); menuMusic(); if (MENU.entered && typeof updateUI === 'function') updateUI(); };
   document.querySelectorAll('#menu [data-mlang]').forEach(b => b.onclick = () => { setLang(b.dataset.mlang); menuText(); });
-  $m('mcont').onclick = () => menuEnter(document.querySelector('.mcard.live'));
+  $m('mcont').onclick = () => menuEnter(document.querySelector('.mcard[data-world="saigon"]'));
   menuText(); menuCont(); menuMusic();
 }
 function menuText() {
@@ -324,6 +334,7 @@ const FRAMED = {
   holdfast: { src: 'holdfast/index.html?embed=1', frame: 'hfFrame', cls: 'hfopen', title: 'w.holdfast' },
   tayduky: { src: 'tayduky/index.html?embed=1', frame: 'tdFrame', cls: 'tdopen', title: 'w.tayduky' },
   civloop: { src: 'civilization-loop/index.html?embed=1', frame: 'clFrame', cls: 'clopen', title: 'w.civloop' },
+  saigoncity: { src: 'saigon/index.html?embed=1', frame: 'sgFrame', cls: 'sgopen', title: 'w.saigoncity' },
   skiresort: { src: 'skiresort/index.html?embed=1', frame: 'skFrame', cls: 'skopen', title: 'w.skiresort' }
 };
 let WF_CUR = null;

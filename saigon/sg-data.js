@@ -18,7 +18,8 @@ SG.undelta = function (d, ox, oy, k) { const n = d.length, o = new Float64Array(
 SG.ubox = function (p, m, o) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { const u = p[i] - p[i + 1], v = (p[i] + p[i + 1]) / 2; if (u < a) a = u; if (u > b) b = u; if (v < c) c = v; if (v > d) d = v; } o.u0 = a - m; o.u1 = b + m; o.v0 = c - m; o.v1 = d + m; return o; };
 SG.len = function (p) { const n = p.length >> 1, s = new Float64Array(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]); return s; };
 
-SG.decode = function (raw, cx, cy) {
+SG.decode = function (raw, cx, cy, lite) {                          // lite: no buildings (the page only needs roads, ground and stops for the simulation)
+  if (lite) { raw.b = null; raw.h = null; raw.t = null; raw.r = null; raw.f = null; }
   const ox = cx * SG.CH, oy = cy * SG.CH, C = { cx, cy, ox, oy, edges: [], ground: [], blds: [], houses: [], trees: [], stops: [], foot: [], rails: [], piers: [], pois: [] };
   for (const r of raw.e || []) {
     const p = SG.undelta(r[12], ox, oy, .1), fl = r[4], s = SG.len(p);
@@ -75,4 +76,6 @@ SG.tileChunks = function (z, tx, ty, idx, m) {
   }
   return out;
 };
+// gzip'd JSON over the network; a host that already unpacked it is fine too
+SG.fetchGz = async function (url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); if (b[0] !== 0x1f || b[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(b)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); };
 if (typeof module !== 'undefined') module.exports = SG;

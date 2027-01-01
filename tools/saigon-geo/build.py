@@ -387,7 +387,7 @@ for e in sorted((e for e in edges if not e['br'] and not e['tn'] and e['c'] in (
 from scipy.spatial import cKDTree                                       # a lone house on a traffic island or a park edge is a raster leftover, not a street front
 _c = np.array([(h[0], h[1]) for r in rows for h in r[3]]); _n = np.array([len(q) for q in cKDTree(_c).query_ball_point(_c, 13, workers=2)]); _k = 0; _r = []
 for an, side, c, a in rows:
-    keep = (_n[_k:_k + len(a)] >= 4) | (a[:, 5] == 2); _k += len(a)
+    keep = (_n[_k:_k + len(a)] >= 3) | (a[:, 5] == 2); _k += len(a)
     if keep.any(): _r.append((an, side, c, a[keep]))
 rows = _r; total = sum(len(r[3]) for r in rows)
 log('infill houses', total, 'rows', len(rows))

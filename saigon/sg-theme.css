@@ -1,0 +1,21 @@
+/* Saigon city world theme: the shared Lofi Worlds UI (../css/lofi-ui.css) in Saigon's own palette (terracotta, cream, colonial ochre, river green). */
+:root { --ink: #2b1a16; --cream: #fbf1dc; --paper: #f0e0c0; --peach: #f9b574; --clay: #b5502f; --brown: #5a3a2a; --wood: #7a5236; --jade: #3f7a5a; --soft: #86695a; --tile: #b5502f; --leaf: #3f7a5a; --sun: #f2b443; --white: #fff8e8; --plate: #2f5d62; --plate-2: #3d7378; --shadow: rgba(43,26,22,.55);
+  --font: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #cdb798; color: var(--ink); font-family: var(--font); font-size: 14px; font-weight: 500; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#stage { position: absolute; inset: 0; overflow: hidden; }
+#c, #snap, #lab { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
+#c { cursor: grab; touch-action: none; outline: none; } #c.drag { cursor: grabbing; } #snap, #lab { pointer-events: none; } #lab { image-rendering: auto; width: 100%; height: 100%; }
+#snap { transform-origin: 0 0; opacity: 0; will-change: transform, opacity; }
+#places { position: absolute; right: 14px; top: 62px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; z-index: 6; }
+#places > button, #placeList button { min-height: 40px; padding: 0 12px; font-weight: 700; border-radius: 6px; background: var(--cream); color: var(--ink); box-shadow: 3px 4px 0 var(--shadow); }
+#placeList { background: var(--cream); border-radius: 8px; box-shadow: 4px 5px 0 var(--shadow); padding: 8px; width: 232px; max-height: min(56vh, 460px); overflow: auto; overscroll-behavior: contain; } #placeList[hidden] { display: none; }
+#placeList h3 { margin: 6px 4px 4px; font-size: 12px; font-weight: 800; color: var(--soft); } #placeList h3:first-child { margin-top: 0; }
+#placeList button { display: block; width: 100%; text-align: left; box-shadow: none; background: transparent; min-height: 36px; } #placeList button:hover, #placeList button:focus-visible { background: var(--paper); }
+#attr { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: var(--ink); background: rgba(251,241,220,.82); padding: 2px 7px; border-radius: 4px; z-index: 3; } #attr a { color: inherit; }
+#load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #cdb798; z-index: 50; transition: opacity .6s; } #load.done { opacity: 0; pointer-events: none; }
+#load b { font-family: 'Pixelify Sans', monospace; font-size: 38px; letter-spacing: 3px; color: var(--clay); } #load span { font-size: 15px; font-weight: 700; } #load .p { width: min(240px, 60%); height: 12px; border: 2px solid var(--ink); border-radius: 3px; background: var(--cream); overflow: hidden; } #load .p i { display: block; height: 100%; width: 0; background: var(--clay); transition: width .2s; }
+body.clean #hud, body.clean #dock, body.clean #places, body.clean #lang, body.clean #ytbox { display: none; }
+@media (max-width: 900px) { #attr { bottom: auto; top: 46px; right: 10px; font-size: 10px; } #places { top: 74px; right: 10px; } }
+@media (max-width: 640px) { #eras .cap { letter-spacing: 1px; } }
+@media (prefers-reduced-motion: reduce) { #load { transition: none; } }
