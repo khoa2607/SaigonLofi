@@ -34,18 +34,21 @@ The garden is its own piece of the map (`tools/saigon-geo/zoo.py`, stored as `zo
 |---|---|
 | Perimeter (17.8 ha), position between Nguyễn Bỉnh Khiêm, Nguyễn Thị Minh Khai, Nguyễn Hữu Cảnh and the Thị Nghè creek | mapped (OpenStreetMap way 32735038) |
 | The three gates, all paths and avenues, the two footbridges, lakes and creek ponds, the round place, big wheel, carousel, bronze elephant, bust of J. B. L. Pierre, water park pool | mapped. Widths of the paths are estimated |
-| History Museum, Hùng Kings Temple, orchid house, animal-world hall, two cafés, giraffe shelter | outlines mapped; drawn from their published description (museum of 1929: octagonal two-tier tower; temple: two tiers of roofs, red columns) |
+| History Museum, Hùng Kings Temple, orchid house, animal-world hall, two cafés, giraffe shelter | outlines mapped; museum drawn from its published description (1929, octagonal two-tier tower); temple drawn after photographs (terrace, stair with two dragons, two tiers of roofs, round red emblems) |
 | Monkeys, flamingos, butterflies, giraffes | **mapped**: outline and animal |
-| Tigers, bears, leopards, lions | outline mapped, **which animal lives in which is estimated** |
+| Lions, tigers, bears, leopards, hippos, rhinos, deer, zebras, parrots and hornbills | animal and place read from **the zoo's own painted visitor map** (photographed in 2014), fitted to thirteen points that are also on OpenStreetMap. Checked by leaving each point out in turn, it is typically 2 to 55 m off (flamingos 125 m: that drawing is out of place on the board); a pen that did not fit was moved to free ground up to 36 m away. **Outlines are estimated**, and the animals may have moved since 2014 |
 | Elephants, crocodiles, reptiles | place mapped as a point, **outline estimated** |
-| Zebras, rhinos, hippos, deer, capybaras, birds, antelopes, peafowl, otters | **estimated**: the zoo is documented to keep them, but no public source gives their enclosure's place. They stand on free ground clear of mapped paths |
-| Main gate | place mapped; the sources say that an old iron gate stands there nearly unchanged. **Pillars, roofs, colours, arch, sign board and ticket booths are estimated** |
-| Trees (1,748 of 12 kinds), planting, benches, lamps, kiosks, signs, pools inside pens | invented within what is documented (about 2,000 trees of some 260 species, orchids, old shade trees) |
+| Antelopes | outline mapped, **which animal lives in it is estimated** |
+| Capybaras, peafowl, otters | **estimated**: on free ground clear of mapped paths |
+| Main gate | place mapped; drawn after photographs of 1990 and the 2000s: openwork iron piers with lanterns, crest with the initials TCV, letters on an arch, in the green of the later photograph. **Sizes, the side gates' details and the ticket booths are estimated** |
+| Trees (1,717 of 13 kinds), planting, benches, lamps, kiosks, signs, pools inside pens | invented within what is documented (about 2,000 trees of some 260 species, orchids, old shade trees) |
 | Numbers of animals, visitors, opening hours (about 7:00 to 17:30) | 31 flamingos are documented; the other numbers are plausible |
 
 To keep the main gate in view from the map's fixed direction, the office tower across the street is drawn at most 30 m tall and filled-in houses and street trees right in front of the gate are left out.
 
-Sources for what is not on the map, known only through search summaries because the sites could not be opened from the build machine: [VnExpress, 160 years in pictures](https://vnexpress.net/thao-cam-vien-sai-gon-160-nam-qua-anh-tu-lieu-4724059.html), [Wikipedia, Saigon Zoo and Botanical Gardens](https://en.wikipedia.org/wiki/Saigon_Zoo_and_Botanical_Gardens), and articles in Nhân Dân, Tiền Phong, Tuổi Trẻ and Thanh Niên. No photograph was used.
+Photographs looked at on Wikimedia Commons (nothing of them is copied into the repository; all art is drawn by code): [main gate, 1990](https://commons.wikimedia.org/wiki/File:Entrance_to_the_Saigon_Zoo.jpg) by Dainis Matisons (CC BY 2.0), [main gate from the street](https://commons.wikimedia.org/wiki/File:Vietnam-Ho-Chi-Minh-City-Thao-Cam-Vien-Saigon.JPG), [the zoo's visitor map, 2014](https://commons.wikimedia.org/wiki/File:Map_of_the_Zoo_-_panoramio.jpg) by Fox Travels (CC BY-SA 3.0), [temple, 2008](https://commons.wikimedia.org/wiki/File:Den_Tho_Vua_Hung.jpg) by Jorge Láscar (CC BY-SA 2.0).
+
+Other sources, known only through search summaries because the sites could not be opened from the build machine: [VnExpress, 160 years in pictures](https://vnexpress.net/thao-cam-vien-sai-gon-160-nam-qua-anh-tu-lieu-4724059.html), [Wikipedia, Saigon Zoo and Botanical Gardens](https://en.wikipedia.org/wiki/Saigon_Zoo_and_Botanical_Gardens), and articles in Nhân Dân, Tiền Phong, Tuổi Trẻ and Thanh Niên.
 
 **Rebuild** (Python with osmium, shapely, numpy, scipy, numba, pillow; about a minute): clip the extract to the area, then `python tools/saigon-geo/build.py hcm.pbf out` and copy `out` to `saigon/geo`.
 The far view (zoom 0 to 3) is the painted city itself, shrunk: run `tools/saigon-geo/overview.mjs` and then `overview.py` after a change of the map or the art (commands at the top of `overview.py`, about two minutes).

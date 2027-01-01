@@ -12,7 +12,7 @@ World coordinates: metres, x = east, y = SOUTH, origin = Quach Thi Trang square 
 the scale error over the covered area is under 0.05 %). Chunks are 1024 m squares; numbers inside a chunk are decimetres from its corner.
 """
 import sys, os, json, gzip, math, time, collections as C
-import osmium, numpy as np, shapely, shapely.wkb
+import osmium, numpy as np, shapely, shapely.wkb, shapely.affinity
 from shapely.geometry import Polygon, LineString, box, Point
 from shapely.ops import unary_union
 from shapely.strtree import STRtree

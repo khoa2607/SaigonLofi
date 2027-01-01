@@ -12,7 +12,7 @@ SG.A62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 SG.hc = h => h < 24 ? h : 24 + (h - 24) * .62;                        // towers keep their order but not their full height, so a street view still shows sky
 SG.hash = (a, b) => { let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1); h = Math.imul(h ^ h >>> 15, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ h >>> 16) >>> 0; };
 SG.rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-SG.LMH = { bitexco: 198, landmark81: 312, vcb: 146, timessquare: 120, saigoncentre: 134, ducba: 56, thungu: 34, tandinh: 48, ubnd: 42, dinhdoclap: 40, zmuseum: 30, ztemple: 15, zorchid: 8, zhall: 10, zquan: 7, zcafe: 7, zgiraffe: 9 };   // drawn heights of the hand-made landmarks
+SG.LMH = { bitexco: 198, landmark81: 312, vcb: 146, timessquare: 120, saigoncentre: 134, ducba: 56, thungu: 34, tandinh: 48, ubnd: 42, dinhdoclap: 40, zmuseum: 30, ztemple: 18, zorchid: 8, zhall: 10, zquan: 7, zcafe: 7, zgiraffe: 9 };   // drawn heights of the hand-made landmarks
 SG.lonlat = (lon, lat, o) => SG.rot((lon - o[1]) * o[2], (o[0] - lat) * o[3]);
 SG.toLonLat = (x, y, o) => { const g = SG.geo(x, y); return [o[1] + g[0] / o[2], o[0] - g[1] / o[3]]; };
 

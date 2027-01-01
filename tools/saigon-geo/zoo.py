@@ -5,13 +5,13 @@ ZOO_ID = 32735038; zarea = {}
 ZOO_BLD = {-17758150: 'zmuseum', 263505858: 'ztemple', 1265945863: 'zorchid', 1276531155: 'zhall', 77183579: 'zquan', 77183580: 'zcafe', 1265945861: 'zgiraffe'}
 LM.update(ZOO_BLD)
 # outline: way id, or (x, y, half length, half width, heading) cut back to the free ground between the paths. src: map = outline and animal mapped, out = outline mapped, pt = point mapped, est = estimated
-ZOO_E = [
+ZOO_E = [            # 'sign': the animal and its place come from the zoo's own painted visitor map, fitted to thirteen known points (about 30 m), its outline is estimated
     ('monkey', 77183584, 'map', 'zgrass', None), ('flamingo', 1275969816, 'map', 'zgrass', (.62, .5)), ('butterfly', 1265945865, 'map', 'zgrass', None), ('giraffe', 1265945875, 'map', 'zsavanna', None),
-    ('tiger', 1276332041, 'out', 'zgrass', None), ('bear', 1265945860, 'out', 'zmud', None), ('leopard', 1265945874, 'out', 'zgrass', None), ('lion', 1276531157, 'out', 'zsavanna', None),
     ('elephant', (985, -1849, 34, 22, .75), 'pt', 'zsand', (.34, .3)), ('crocodile', (1119, -1583, 15, 11, -1.15), 'pt', 'zsand', (.6, .55)), ('reptile', (835, -2016, 15, 12, 0), 'pt', 'zsand', None),
-    ('zebra', (1008, -1822, 19, 11, .65), 'est', 'zsavanna', None), ('rhino', (1031, -1722, 27, 17, .5), 'est', 'zmud', (.3, .3)), ('hippo', (1033, -1766, 27, 10, .66), 'est', 'zmud', (.62, .58)),
-    ('deer', (868, -1942, 30, 20, .8), 'est', 'zgrass', None), ('capybara', (1085, -1716, 17, 9, .1), 'est', 'zgrass', (.45, .4)), ('bird', (901, -1858, 17, 10, .75), 'est', 'zgrass', (.3, .25)),
-    ('antelope', (1087, -1622, 19, 14, 1.1), 'est', 'zsavanna', None), ('peafowl', (959, -1804, 15, 10, .75), 'est', 'zgrass', None), ('otter', (893, -1900, 13, 9, .75), 'est', 'zgrass', (.5, .45))]
+    ('lion', (1058, -1640, 20, 14, .9), 'sign', 'zsavanna', None), ('tiger', (1072, -1529, 19, 13, 1.1), 'sign', 'zgrass', (.3, .3)), ('bear', (1018, -1628, 15, 10, .9), 'sign', 'zmud', None), ('leopard', (874, -1944, 15, 10, .8), 'sign', 'zgrass', None),
+    ('hippo', (1020, -1770, 30, 11, .66), 'sign', 'zmud', (.62, .58)), ('rhino', (1000, -1488, 26, 15, .62), 'sign', 'zmud', (.3, .3)), ('deer', (975, -1985, 32, 17, .85), 'sign', 'zgrass', None), ('zebra', (770, -1888, 24, 14, .7), 'sign', 'zsavanna', None), ('bird', (894, -1545, 18, 11, .7), 'sign', 'zgrass', (.3, .25)),
+    ('antelope', 1276531157, 'out', 'zsavanna', None),
+    ('capybara', (1085, -1716, 17, 9, .1), 'est', 'zgrass', (.45, .4)), ('peafowl', (959, -1804, 15, 10, .75), 'est', 'zgrass', None), ('otter', (893, -1900, 13, 9, .75), 'est', 'zgrass', (.5, .45))]
 ZOO_A = {e[1] for e in ZOO_E if isinstance(e[1], int)} | {1125163239, 1276342070, 469596256}
 ZOO_GATES = [('thongnhat', 743, -1707), ('nguyendu', 802, -1651), ('thinghe', 794, -2062)]
 zoo_enc = []; zoo_path = []
@@ -33,9 +33,16 @@ def zoo_layout():
         if isinstance(o, int): g = max(getattr(zarea[o], 'geoms', [zarea[o]]), key=lambda q: q.area)
         else:
             x, y, a, b, an = o; c, s = math.cos(an), math.sin(an); f = lambda t: (abs(math.cos(t)) ** .7 * math.copysign(a, math.cos(t)), abs(math.sin(t)) ** .7 * math.copysign(b, math.sin(t)))
-            g = Polygon([(x + u * c - v * s, y + u * s + v * c) for u, v in (f(i * math.tau / 28) for i in range(28))]).intersection(free)
-            for d in done: g = g.difference(d.buffer(3))
-            g = g.buffer(-2.5).buffer(2.5); g = max(getattr(g, 'geoms', [g]), key=lambda q: q.area).simplify(.25)
+            full = Polygon([(x + u * c - v * s, y + u * s + v * c) for u, v in (f(i * math.tau / 28) for i in range(28))]); room = free.difference(unary_union([d.buffer(3) for d in done]))
+            def cut(du, dv): q = shapely.affinity.translate(full, du, dv).intersection(room).buffer(-2.5).buffer(2.5); return max(getattr(q, 'geoms', [q]), key=lambda t: t.area)
+            g = cut(0, 0)
+            if src == 'sign' and g.area < .8 * full.area:                # the painted map is good to about 30 m: the nearest free ground within that
+                for du, dv in sorted(((i * 4, j * 4) for i in range(-9, 10) for j in range(-9, 10)), key=lambda t: t[0] ** 2 + t[1] ** 2):
+                    if du * du + dv * dv > 36 ** 2: break
+                    q = cut(du, dv)
+                    if q.area > g.area * 1.12: g = q
+                    if g.area > .8 * full.area: break
+            g = g.simplify(.25)
         g = Polygon(g.exterior); done.append(g); polys.append((GI[gk], g, ''))
         w = None
         if pool:

@@ -13,7 +13,7 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 | D. Districts 6, 7, 8 | markets in 6, malls, villas and wide green roads in 7, canal houses on posts in 8 (and 4); Phú Mỹ Hưng landscaping open |
 | E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; farmland on the open outskirts of 9; Thủ Thiêm's waterfront still plain |
 | F. Integration and polish | open |
-| Thảo Cầm Viên | done: mapped perimeter, no streets inside, main gate, museum, temple, 20 enclosures with 149 animals of 20 kinds, 1,748 trees, visitors, day to night and rain. 9 enclosures and the look of the gate are estimated (`GEODATA.md`); 60 fps at 1280 × 860 |
+| Thảo Cầm Viên | done: mapped perimeter, no streets inside, main gate, museum, temple, 20 enclosures with 149 animals of 20 kinds, 1,717 trees, visitors, day to night and rain. gate and temple are drawn after photographs and 9 animals stand where the zoo's own visitor map shows them; the outlines of those pens, 3 whole enclosures and which animal lives in a fourth are estimated (`GEODATA.md`); 60 fps at 1280 × 860 |
 
 ## Audit of the original world, and what was decided
 
@@ -47,7 +47,7 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 
 ## Planned
 
-- Landmark models for the other districts (Thiên Hậu Temple, Giác Lâm, Saigon Zoo, Tân Sơn Nhất, Suối Tiên).
+- Landmark models for the other districts (Thiên Hậu Temple, Giác Lâm, Tân Sơn Nhất, Suối Tiên).
 - Construction sites with cranes, flood tide, school rush, flower boats at Bến Bình Đông before Tết.
 - A street-by-street check of the generated houses in Districts 7 and 9.
 
