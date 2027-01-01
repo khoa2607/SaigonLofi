@@ -91,8 +91,8 @@ let dirty = 1, lastKey = '', acc = 0, snapT = 0, reqT = 0;
 function frame(now) {
   requestAnimationFrame(frame); if (G.asleep || !F) return; let dt = (now - G.last) / 1000; G.last = now; if (!(dt > 0)) return; if (dt > .1) dt = .1; G.frames++; G.t += dt; G.ms += (dt * 1000 - G.ms) * .05;
   const t0 = performance.now(); clock(dt); weather(dt); moveCam(dt); acc += dt; if (acc > .25) { acc = 0; streamSim(); status(); sound(); }
-  L = SXV.light(G.hour, G.env); simulate(dt); F.small(dt, G.env, G.season); const X = camX(), Y = camY(), key = [AZ(), X, Y, L.key, Math.round(L.fog * 12)].join(); reqT -= dt; if (dirty || key !== lastKey || reqT < 0) { reqT = .5; request(); }
-  if (dirty || key !== lastKey || F.stale) { dirty = 0; lastKey = key; F.budget = MOB ? 1 : 2; const jump = lastHour !== undefined && Math.abs(lastHour - G.hour) > .2; lastHour = G.hour; F.compose(AZ(), X, Y, getTile, L, jump || !G.booted); }
+  L = SXV.light(G.hour, G.env); simulate(dt); F.small(dt, G.env, G.season); const X = camX(), Y = camY(), key = [AZ(), X, Y, Math.round(L.fog * 12)].join(); reqT -= dt; if (dirty || key !== lastKey || reqT < 0) { reqT = .5; request(); }
+  const jump = lastHour !== undefined && Math.abs(lastHour - G.hour) > .2; lastHour = G.hour; F.budget = 1; const shift = !jump && F.step(L); if (dirty || shift || jump || key !== lastKey) { dirty = 0; lastKey = key; F.compose(AZ(), X, Y, getTile, L, jump || !G.booted); }
   F.begin(G.t, G.env); if (C.z < 6) F.flow(V.r, G.t, SGS.busy(G.hour)); F.life(S, simLag, G.t, { rain: G.env.rain, event: decor(), birds: G.env.rain < .3, extra: extras() }); F.fireworks(G.t, dt, fireworksOn(), () => { if (SA && Math.random() < .5) SA.boom(); }); F.weather(G.t, G.env, G.season); cx.putImageData(img, 0, 0); labels(now);
   G.cost += (performance.now() - t0 - G.cost) * .05; if (G.frames % 90 === 0) { if (G.cost > 15 && scale > .45) scale -= .1; else if (G.cost < 9 && scale < 1) scale += .05; }      // a slow machine gets a thinner crowd, not a slower one
 }

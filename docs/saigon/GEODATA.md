@@ -19,6 +19,8 @@
 | Villas among them | 1 to 40 per 1000 houses | Districts 2, 3, 7 and 9 mainly; none in 4, 5, 8 |
 | Canal houses on posts | 4,061 | short rows on real canal banks of Districts 4, 7 and 8 where no road or building takes the bank. Individual houses are invented |
 | Yards (sheds, motorbikes, washing, small trees) | about 1.03 million points | the roomiest spot of each 16 m cell of open ground |
+| Field plots on open land more than 6.5 km from the centre | drawn, not stored | only where the map has nothing and hardly any building; the plots are invented |
+| Lantern garlands in Chợ Lớn | 4 streets | real streets known for lanterns and herbs; the garlands themselves are decoration |
 | Halls on mapped grounds of worship without a building | 84 | on the real ground, size estimated |
 | Thiên Hậu Temple (106.66122, 10.75322), Cha Tam Church (106.65385, 10.75200) | 2 | the map has no outline; placed by their published addresses, size and heading estimated |
 

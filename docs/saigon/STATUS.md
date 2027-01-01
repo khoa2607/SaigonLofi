@@ -9,9 +9,9 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 |---|---|
 | A. Foundation: renderer, coordinates, chunks, pictures, first view | done |
 | B. District 1 | landmarks and streets done; Nguyễn Huệ's promenade, hotel roofs still to refine |
-| C. Districts 3, 4, 5, 10 | own character in place: villas and trees in 3, Chợ Lớn shophouses, assembly halls, Thiên Hậu and Cha Tam in 5, markets, pagodas; more Chinese signage in 5 open |
+| C. Districts 3, 4, 5, 10 | own character in place: villas and trees in 3, Chợ Lớn shophouses, assembly halls, Thiên Hậu and Cha Tam in 5, markets, pagodas; painted boards and lantern garlands over Lương Nhữ Học, Phùng Hưng, Triệu Quang Phục and Hải Thượng Lãn Ông |
 | D. Districts 6, 7, 8 | markets in 6, malls, villas and wide green roads in 7, canal houses on posts in 8 (and 4); Phú Mỹ Hưng landscaping open |
-| E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; greener outskirts of 9 open |
+| E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; farmland on the open outskirts of 9; Thủ Thiêm's waterfront still plain |
 | F. Integration and polish | open |
 
 ## Audit of the original world, and what was decided
@@ -58,11 +58,11 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 - The world needs http (workers and `fetch`), like the other framed worlds, and a browser with `DecompressionStream` (2023 or later).
 - Fronts of buildings of a family (churches, temples, markets) are turned towards the viewer's side, which is not always the real one. Footprints too ragged for a model stay ordinary buildings.
 - The far view is a picture made with spring trees and no festival; seasons and festivals show from zoom 4.
-- Map data adds 33 MB to the repository; a visit downloads only the overview (1.5 MB) and the chunks it sees.
+- Map data adds 34 MB to the repository; a visit downloads only the overview (1.5 MB) and the chunks it sees.
 
 ## Measured (headless Chrome, software rendering, 1440 × 900)
 
-Rush hour: 46 to 51 fps at zoom 11, 60 fps at 9 and below (15 to 2 ms of script a frame). First picture after 0.9 to 1.5 s, full detail after 8 to 13 s on 4 cores, the far view complete after 0.6 to 1.4 s (the street prototype took 6 to 8 s to its first picture). Median tile about 180 ms in a worker, slowest 1 s. Page heap 330 to 350 MB. Phone-sized window at 3x: first picture 2.4 s. Real phones have not been tested.
+Rush hour, night, rain: 56 to 60 fps at zoom 11 (44 to 51 before light changes were spread over frames), 60 fps at 9 and below (15 to 2 ms of script a frame). First picture after 0.9 to 1.5 s, full detail after 8 to 13 s on 4 cores, the far view complete after 0.6 to 1.4 s (the street prototype took 6 to 8 s to its first picture). Median tile about 180 ms in a worker, slowest 1 s. Page heap 330 to 350 MB. Phone-sized window at 3x: first picture 2.4 s. Real phones have not been tested.
 
 ## Tests
 

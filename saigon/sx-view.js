@@ -30,12 +30,14 @@ const SXV = (() => {
     const { B, out, H, M, F } = V; let vis = [], SH = null, shown = null, picB = 0; V.base = V.B;
     // ---- a tile's light: two pictures each, so that a change of light is painted out of sight and appears everywhere at once
     const spare = []; V.free = t => { if (t.b0) spare.push(t.b0); if (t.b1) spare.push(t.b1); t.b0 = t.b1 = null; while (spare.length > 24) spare.pop(); };
-    const paint = (t, L) => { const B = t.b1 || spare.pop() || new Uint32Array(N * N); P.paint(t, L.G, L.wet, B); t.b1 = t.b0; t.b0 = B; t.lk = L.key; if (t.b1) { spare.push(t.b1); t.b1 = null; } };
+    const paint = (t, L) => { const B = t.b1 || spare.pop() || new Uint32Array(N * N); P.paint(t, L.G, L.wet, B); t.b1 = t.b0; t.b0 = B; t.lk = L.key; t.nk = null; if (t.b1) { spare.push(t.b1); t.b1 = null; } };
+    // a new light is painted out of sight, a tile or two a frame, and shown when all of it is there; the light under way is finished before a newer one begins
+    let need = [], goal = null; V.step = function (L) { if (!shown) return 0; if (!goal) { if (shown.key === L.key) { V.stale = 0; return 0; } goal = L; } V.stale = 1; for (const t of need) { if (t.nk === goal.key && t.b1) continue; if (V.budget-- <= 0) return 0; const b = t.b1 || spare.pop() || new Uint32Array(N * N); P.paint(t, goal.G, goal.wet, b); t.b1 = b; t.nk = goal.key; } for (const t of need) { const b = t.b0; t.b0 = t.b1; t.b1 = null; t.nk = null; if (b) spare.push(b); t.lk = goal.key; } shown = goal; goal = null; V.stale = shown.key === L.key ? 0 : 1; return 1; };
     V.compose = function (z, X, Y, get, L, now) {
-      const same = V.z === z; V.z = z; V.p = SG.ppm(z); V.X = X; V.Y = Y; V.L = L; V.holes = 0; V.stale = 0; vis = []; const need = [];
+      const same = V.z === z; V.z = z; V.p = SG.ppm(z); V.X = X; V.Y = Y; V.L = L; V.holes = 0; vis = []; need = [];
       for (let ty = fl(Y / N); ty * N < Y + h; ty++) for (let tx = fl(X / N); tx * N < X + w; tx++) { let t = get(z, tx, ty), k = 0; while (!t && ++k <= 7 && z - k >= 0) t = get(z - k, tx >> k, ty >> k); if (k) V.holes++; vis.push({ t, k, tx, ty, x0: max(0, tx * N - X), x1: min(w, (tx + 1) * N - X), y0: max(0, ty * N - Y), y1: min(h, (ty + 1) * N - Y) }); if (t && !need.includes(t)) need.push(t); }
-      // light: whatever has none yet gets the light on show; a new light is prepared for all, then shown
-      if (!shown || now) shown = L; if (shown.key !== L.key) { let all = 1; for (const t of need) { if (t.nk === L.key) continue; if (V.budget-- <= 0) { all = 0; break; } const b = t.b1 || spare.pop() || new Uint32Array(N * N); P.paint(t, L.G, L.wet, b); t.b1 = b; t.nk = L.key; } if (all) { shown = L; for (const t of need) { const b = t.b0; t.b0 = t.b1; t.b1 = null; if (b) spare.push(b); t.lk = L.key; } } else V.stale++; }
+      // light: whatever has none yet gets the light on show
+      if (!shown || now) { shown = L; goal = null; } V.stale = goal || shown.key !== L.key ? 1 : 0;
       for (const t of need) if (t.lk !== shown.key || !t.b0) paint(t, shown); V.G = shown.G; V.wet = shown.wet; if (SH !== shown) { SH = shown; shades(shown.G); } void same;
       for (const q of vis) { const { t, k, x0, x1, y0, y1, tx, ty } = q; if (!t) { const bg = dim(abgr(0x8a8478), .5 + .5 * (1 - L.night)); for (let y = y0; y < y1; y++) for (const f in FR) FR[f].fill(0, y * w + x0, y * w + x1); for (let y = y0; y < y1; y++) B.fill(bg, y * w + x0, y * w + x1); continue; }
         if (!k) { const ox = x0 + X - tx * N, m = x1 - x0; for (let y = y0; y < y1; y++) { const s = (y + Y - ty * N) * N + ox, d = y * w + x0; B.set(t.b0.subarray(s, s + m), d); for (const f of FIELDS) FR[f].set(t[f].subarray(s, s + m), d); } continue; }
