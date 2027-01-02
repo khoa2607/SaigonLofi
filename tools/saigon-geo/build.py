@@ -137,6 +137,7 @@ def topoly(o):
     g = shapely.transform(g, lambda a: np.column_stack(((a[:, 0] - LON0) * MX, (LAT0 - a[:, 1]) * MY)))
     return g if g.is_valid else g.buffer(0)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zoo.py')).read())                                   # Thao Cam Vien: what is taken from the map, what is estimated
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'edu.py')).read())                                   # schools, universities, colleges
 for o in osmium.FileProcessor(SRC).with_locations().with_areas():
     t = o.tags; k = o.type_str()
     if k == 'n':
@@ -147,6 +148,8 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         if t.get('natural') == 'tree': trees.append(P(o.location.lon, o.location.lat))
         a = t.get('amenity')
         if a == 'place_of_worship': holynodes.append(P(o.location.lon, o.location.lat) + (family(t), (t.get('name') or '').replace('Ð', 'Đ')))
+        if a in EDU_T: edu_node(t, *P(o.location.lon, o.location.lat), o.id)
+        if t.get('barrier') in ('gate', 'lift_gate') or t.get('entrance') in ('main', 'yes'): edu_gates.append((Point(P(o.location.lon, o.location.lat)), 'gate' if t.get('barrier') else 'entrance'))
         if a in ('cafe', 'restaurant', 'fast_food', 'bar') or t.get('shop'): pois.append(P(o.location.lon, o.location.lat) + (1 if a in ('cafe', 'bar') else 2 if a else 3,))
     elif k == 'w':
         h = t.get('highway'); ns = None
@@ -174,7 +177,9 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         if (b and b != 'no') or 'building:part' in t:
             g = topoly(o)
             if g is None or g.area < 8: continue
+            if t.get('amenity') in EDU_T: edu_area(t, g, o.orig_id() if o.from_way() else -o.orig_id())
             lv = num(t.get('building:levels')); ht = num(t.get('height')); fm = family(t); bid = o.orig_id() if o.from_way() else -o.orig_id()
+            if bid in STOREYS and not lv and not ht: lv = STOREYS[bid]
             if fm: SUB[bid] = (fm, (t.get('name') or '').replace('Ð', 'Đ'))
             if 'building:part' in t and not b: parts.append((g, lv, ht)); continue
             blds.append((g, btype(t), lv, ht, o.orig_id() if o.from_way() else -o.orig_id(), (t.get('name') or '').replace('Ð', 'Đ'))); continue
@@ -189,10 +194,12 @@ for o in osmium.FileProcessor(SRC).with_locations().with_areas():
         kd = ground(t)
         if kd:
             g = topoly(o)
+            if t.get('amenity') in EDU_T: edu_area(t, g, o.orig_id() if o.from_way() else -o.orig_id())
             if kd == 'temple' and g is not None and 220 < g.area < 60000: sites.append((g, family(t) or 'pagoda', (t.get('name') or '').replace('Ð', 'Đ'), o.orig_id() if o.from_way() else -o.orig_id()))
             if g is not None and g.area > 12: polys.append((GI[kd], g, (t.get('name') or '').replace('Ð', 'Đ')))
 log('ways', len(ways), 'polys', len(polys), 'buildings', len(blds), 'parts', len(parts), 'foot', len(foot), 'signals', len(signals), 'trees', len(trees))
 zoo_layout()
+edu_layout()
 # a hall on every ground of worship that has none mapped: a third of the ground at most, along its longer side, clear of other buildings
 def oriented(g):
     r = g.minimum_rotated_rectangle; c = list(r.exterior.coords); a = max(range(4), key=lambda i: math.dist(c[i], c[i + 1])); l = math.dist(c[a], c[a + 1]); w = r.area / max(l, .1); return math.atan2(c[a + 1][1] - c[a][1], c[a + 1][0] - c[a][0]), l, w
@@ -376,6 +383,7 @@ dr.polygon([(a - RX, b - RY) for a, b in TT], fill=1)
 # the block of the Independence Palace is a garden: only mapped buildings stand there
 dr.polygon([(a - RX, b - RY) for a, b in ((-363, -849), (-35, -542), (-236, -323), (-576, -617))], fill=1)
 # outside the covered box nothing is placed
+edu_front(dr)
 occ = np.array(im); del im, dr
 def blur(a, n):
     for _ in range(n): a = (a + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 5
@@ -495,6 +503,7 @@ log('yard points', len(yards))
 
 # ------------------------------------------------------------ chunks
 def key(x, y): return (math.floor(x / CH), math.floor(y / CH))
+edu_ground()
 chunks = C.defaultdict(lambda: dict(e=[], g=[], b=[], h=[], t=[], s=[], f=[], r=[], p=[]))
 def ok(k): return CX0 <= k[0] <= CX1 and CY0 <= k[1] <= CY1
 def delta(pts, ox, oy):                                                # flat, delta coded decimetres
@@ -555,6 +564,7 @@ for g, ty, lv, ht, oid, nm in blds:
         sb = SUB.get(oid)
         if oid in ZOO_BLD and sb and z.area > 90: nid(sb[1])
         if oid in LM: r += [inn or 0, LM[oid]]
+        elif sb and sb[0] == 'edu': r += [inn or 0, 0, 'edu', nid(sb[1]), edu[edu_bldname[oid]]['st'], edu[edu_bldname[oid]]['k'] | (16 if edu[edu_bldname[oid]].get('main') == oid else 0)]
         elif sb and z.area > 90: r += [inn or 0, 0, sb[0], nid(sb[1])]
         elif inn: r.append(inn)
         chunks[k]['b'].append(r); nb += 1
@@ -570,6 +580,7 @@ for an, side, c, a in rows:                                             # houses
         elif v == 4: wi = min(63, round((w - 6) / .15)); di = min(63, round((d - 5) / .25)); ww = 6 + wi * .15
         else: wi = min(63, round((w - 3) / .1)); di = min(63, round((d - 5) / .25)); ww = 3 + wi * .1
         cur[1][5] += A62[wi] + A62[di] + A62[int(fl)]; ex += ux * ww; ey += uy * ww
+edu_chunks()
 for x, y in trees:
     k = key(x, y)
     if ok(k): chunks[k]['t'] += [round((x - k[0] * CH) * 10), round((y - k[1] * CH) * 10)]
@@ -668,7 +679,7 @@ ov['metrotunnel'] = [mdelta(p) for p, k, b, t, s in rails if k == 'subway' and t
 m = linemerge([LineString(p) for p, k, b, t, s in rails if k == 'rail' and not s]); ov['rail'] = [mdelta(l.simplify(1).coords) for l in getattr(m, 'geoms', [m]) if l.length > 500]
 for g, ty, lv, ht, oid, nm in blds:
     if oid in LM: c = g.centroid; lmk.append([LM[oid], nm, round(c.x), round(c.y)])
-ov['zoo'] = zoo_out(delta); ov['lm'] = lmk; ov['names'] = names; ov['refs'] = refs; ov['chunks'] = idx; ov['signals'] = len(clus); ov['origin'] = [LAT0, LON0, MX, MY]
+ov['zoo'] = zoo_out(delta); ov['edu'] = edu_out(); ov['lm'] = lmk; ov['names'] = names; ov['refs'] = refs; ov['chunks'] = idx; ov['signals'] = len(clus); ov['origin'] = [LAT0, LON0, MX, MY]
 ov['bounds'] = [round(X0), round(Y0), round(X1), round(Y1)]
 ov['stats'] = dict(edges=len(edges), nodes=len(adj), mapped=nb, infill=total, signals=len(clus), crossings=len(cross), busRefs=len(refs), stops=len(stops), trees=len(trees), bridges=len(bedges), mainComponent=main[1])
 s = json.dumps(ov, separators=(',', ':'), ensure_ascii=False); open(OUT + '/overview.gz', 'wb').write(gzip.compress(s.encode(), 9, mtime=0)); log('overview', len(s), ov['stats'])
