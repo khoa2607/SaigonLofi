@@ -1,6 +1,6 @@
 'use strict';
 // ===== Saigon city world — painter thread: map tiles in the street art, and the moving pictures =====
-importScripts('sg-data.js', 'sg-zoo.js', 'sg-tile.js', 'sg-ground.js', 'sg-build.js', 'sg-sprites.js', 'sg-landmarks.js', 'sg-scene.js', 'sg-view.js', 'street/st-kernel.js', 'street/st-kit.js', 'street/st-people.js', 'street/st-sprites.js', 'sx-kerb.js', 'sx-ground.js', 'sx-kit.js', 'sx-land.js', 'sx-city.js', 'sx-edu.js', 'sx-zoo.js', 'sx-scene.js', 'sx-fleet.js', 'sx-view.js');
+importScripts('sg-data.js', 'sg-water.js', 'sg-zoo.js', 'sg-tile.js', 'sg-ground.js', 'sg-build.js', 'sg-sprites.js', 'sg-landmarks.js', 'sg-scene.js', 'sg-view.js', 'street/st-kernel.js', 'street/st-kit.js', 'street/st-people.js', 'street/st-sprites.js', 'street/st-river.js', 'sx-water.js', 'sx-kerb.js', 'sx-ground.js', 'sx-kit.js', 'sx-land.js', 'sx-city.js', 'sx-edu.js', 'sx-zoo.js', 'sx-scene.js', 'sx-fleet.js', 'sx-view.js');
 let V = null; const chunks = new Map(), MAX = 30, KEYS = ['C', 'S', 'S2', 'L', 'E', 'F', 'M', 'H'];
 function chunk(cx, cy) {
   const k = cx + '_' + cy; let p = chunks.get(k); if (p) { chunks.delete(k); chunks.set(k, p); return p; }
@@ -14,6 +14,6 @@ onmessage = async e => {
     if (d.k === 'init') { SXT.LIMIT = d.limit; return; }
     if (d.k === 'pic') { const t0 = performance.now(), r = SXF.pack(SXF.pic(d.e, d.p)); r.p = d.p; postMessage({ k: 'pic', key: d.key, r, ms: performance.now() - t0 }, [r.C.buffer, r.T.buffer]); return; }
     await ready; let t, t0; if (d.z <= 3) { t0 = performance.now(); t = await farPic(d) || SXT.far(d.z, d.tx, d.ty, d); } else { const Cs = await Promise.all(SG.sunward(d.z, d.tx, d.ty, V.idx).map(c => chunk(c[0], c[1]))); t0 = performance.now(); t = SXT.tile(d.z, d.tx, d.ty, Cs, d); }
-    SXV.skyCodes(t); const b = KEYS.map(k => t[k].buffer); b.push(t.sp.buffer); for (const k of ['C', 'S', 'S2', 'L', 'E', 'K']) b.push(t.R[k].buffer); postMessage({ k: 'tile', id: d.id, t, ms: performance.now() - t0 }, b);
+    SXV.skyCodes(t); const b = KEYS.map(k => t[k].buffer); b.push(t.sp.buffer, t.sw.buffer); if (t.W) b.push(t.W.buffer); for (const k of ['C', 'S', 'S2', 'L', 'E', 'K']) b.push(t.R[k].buffer); postMessage({ k: 'tile', id: d.id, t, ms: performance.now() - t0 }, b);
   } catch (err) { postMessage({ id: d.id, k: d.k, key: d.key, err: String(err && err.stack || err).slice(0, 400) }); }
 };
