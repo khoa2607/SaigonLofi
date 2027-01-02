@@ -1,6 +1,6 @@
 // Loads the Saigon city's street-art painter into Node: the map, tiles in every light, pictures.
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { ROOT, png } from './saigon-load.mjs'; export { ROOT, png };
-export const FILES = ['sg-data', 'sg-zoo', 'sg-tile', 'sg-ground', 'sg-build', 'sg-sprites', 'sg-landmarks', 'sg-scene', 'street/st-kernel', 'street/st-kit', 'street/st-people', 'street/st-sprites', 'sx-kerb', 'sx-ground', 'sx-kit', 'sx-land', 'sx-city', 'sx-zoo', 'sx-scene', 'sx-fleet'];
+export const FILES = ['sg-data', 'sg-zoo', 'sg-edu', 'sg-tile', 'sg-ground', 'sg-build', 'sg-sprites', 'sg-landmarks', 'sg-scene', 'street/st-kernel', 'street/st-kit', 'street/st-people', 'street/st-sprites', 'sx-kerb', 'sx-ground', 'sx-kit', 'sx-land', 'sx-city', 'sx-edu', 'sx-zoo', 'sx-scene', 'sx-fleet'];
 export function loadX(extra = []) {
   const ctx = vm.createContext({ console, performance }), fs_ = [...FILES, ...extra].filter(f => fs.existsSync(path.join(ROOT, 'saigon', f + '.js')));
   for (const f of fs_) vm.runInContext(fs.readFileSync(path.join(ROOT, 'saigon', f + '.js'), 'utf8').replace(/^const (\w+) = /gm, 'var $1 = '), ctx, { filename: f + '.js' });

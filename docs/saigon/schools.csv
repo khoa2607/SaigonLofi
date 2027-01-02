@@ -1,0 +1,999 @@
+name,campus,English,kind,address,district,latitude,longitude,source,OSM object,gate,buildings
+Trường Tiểu học Bình Hòa,,Bình Hòa Primary School,Primary,4/2 Phan Châu Trinh,Bình Thạnh,10.81676,106.70197,OSM campus outline,way/1036206947,mapped,mapped
+Trường Tiểu học Bình Lợi Trung,,Bình Lợi Trung Primary School,Primary,near Hẻm 35 Bình Lợi,Bình Thạnh,10.82733,106.70489,OSM campus outline,way/1036018842,mapped,mapped
+Trường Tiểu học Bình Lợi Trung,Cơ sở 2,Bình Lợi Trung Primary School,Primary,433 Bình Lợi,Bình Thạnh,10.82571,106.70636,OSM campus outline,way/1314190879,mapped,estimated
+Trường Tiểu học Bình Quới Tây,,Bình Quới Tây Primary School,Primary,376 Bình Quới,Bình Thạnh,10.82304,106.73310,OSM campus outline,way/907749708,estimated,mapped
+Trường Tiểu học Chu Văn An,,Chu Văn An Primary School,Primary,2 số 3,Bình Thạnh,10.81255,106.70596,OSM campus outline,way/1036206961,none,mapped
+Trường Tiểu học Cửu Long,,Cửu Long Primary School,Primary,near Hẻm 29 Phú Mỹ,Bình Thạnh,10.79008,106.71459,OSM campus outline,way/1036206964,estimated,mapped
+Trường Tiểu học Đống Đa,,Đống Đa Primary School,Primary,near Hẻm 143 Ung Văn Khiêm,Bình Thạnh,10.80873,106.71625,OSM campus outline,way/358130446,estimated,mapped
+Trường Tiểu học Hồng Hà,,Hồng Hà Primary School,Primary,near Xô Viết Nghệ Tĩnh,Bình Thạnh,10.79846,106.71053,OSM campus outline,way/192512391,estimated,estimated
+Trường Tiểu học Nguyễn Bá Ngọc,,Nguyễn Bá Ngọc Primary School,Primary,near Hẻm 47 Nguyễn Văn Đậu,Bình Thạnh,10.80768,106.68577,OSM campus outline,way/155103524,estimated,estimated
+Trường Tiểu học Nguyễn Đình Chiểu,,Nguyễn Đình Chiểu Primary School,Primary,1 Lê Quang Định,Bình Thạnh,10.80317,106.69803,OSM campus outline,way/854573854,estimated,mapped
+Trường Tiểu học Phan Văn Trị,đường Phan Văn Trị,Phan Văn Trị Primary School,Primary,348 Phan Văn Trị,Bình Thạnh,10.82017,106.69450,OSM campus outline,way/1416919641,estimated,mapped
+Trường Tiểu học Phù Đổng,,Phù Đổng Primary School,Primary,near Xô Viết Nghệ Tĩnh,Bình Thạnh,10.79306,106.70814,"OSM point only (name on the map, no campus drawn)",node/2022545818,none,none
+Trường Tiểu học Tầm Vu,,Tầm Vu Primary School,Primary,near Tầm Vu,Bình Thạnh,10.81427,106.71621,OSM campus outline,way/1037121102,estimated,estimated
+Trường Tiểu học Thanh Đa,,Thanh Đa Primary School,Primary,15 Thanh Đa,Bình Thạnh,10.81677,106.71942,OSM campus outline,way/1037121096,estimated,mapped
+Trường Tiểu học Thạnh Mỹ Tây,,Thạnh Mỹ Tây Primary School,Primary,10 Phạm Viết Chánh,Bình Thạnh,10.78997,106.70930,OSM campus outline,way/750565570,mapped,mapped
+Trường cấp 1-2 Tân Sơn,,Trường cấp 1-2 Tân Sơn,Primary,near Hẻm 162 Nguyễn Duy Cung,Gò Vấp,10.83704,106.64253,OSM campus outline,way/253446982,estimated,mapped
+Trường Tiểu học An Hội,,An Hội Primary School,Primary,2 Phạm Văn Chiêu,Gò Vấp,10.84428,106.64135,OSM campus outline,way/1036030813,mapped,mapped
+Trường Tiểu học Bán Trú - Nội Trú Nhật Tân,,Bán Trú - Nội Trú Nhật Tân Primary School,Primary,3 số 9,Gò Vấp,10.84424,106.65643,"OSM point only (name on the map, no campus drawn)",node/6586893185,none,none
+Trường Tiểu học Chi Lăng,,Chi Lăng Primary School,Primary,near Hẻm 645 Quang Trung,Gò Vấp,10.83449,106.66010,OSM campus outline,way/1087651874,estimated,mapped
+Trường Tiểu học Hanh Thông,,Hanh Thông Primary School,Primary,5 Lê Lợi,Gò Vấp,10.82110,106.68816,OSM campus outline,way/326054356,mapped,mapped
+Trường Tiểu học Hướng Dương,,Hướng Dương Primary School,Primary,Phan Huy ích,Gò Vấp,10.84222,106.63840,"OSM point only (name on the map, no campus drawn)",node/2933722692,none,none
+Trường Tiểu học Lam Sơn,đường 59,Lam Sơn Primary School,Primary,1 59,Gò Vấp,10.85047,106.65227,OSM campus outline,way/1037121114,mapped,mapped
+Trường Tiểu học Lê Đức Thọ,,Lê Đức Thọ Primary School,Primary,688/57/44 Hẻm 688 Lê Đức Thọ,Gò Vấp,10.84964,106.67502,OSM campus outline,way/1036030782,mapped,mapped
+Trường Tiểu học Lê Hoàn,,Lê Hoàn Primary School,Primary,near Hẻm 796 Lê Đức Thọ,Gò Vấp,10.84867,106.66860,OSM campus outline,way/1308720691,mapped,mapped
+Trường Tiểu học Lê Hoàn,Cơ Sở 2,Lê Hoàn Primary School,Primary,near Hẻm 672/5 Thống Nhất,Gò Vấp,10.85195,106.66647,OSM building holding the school's point,node/4423148880,estimated,mapped
+Trường Tiểu học Lê Quý Đôn,,Lê Quý Đôn Primary School,Primary,,Gò Vấp,10.85503,106.64751,OSM campus outline,way/1036030810,mapped,mapped
+Trường Tiểu học Lê Văn Thọ,đường Lê Đức Thọ,Lê Văn Thọ Primary School,Primary,1115 Lê Đức Thọ,Gò Vấp,10.85249,106.65970,OSM campus outline,way/1036030809,mapped,mapped
+Trường Tiểu học Lương Thế Vinh,đường số 13,Lương Thế Vinh Primary School,Primary,2 số 13,Gò Vấp,10.84182,106.65023,OSM campus outline,way/1309073988,mapped,mapped
+Trường Tiểu học Nguyễn Thị Minh Khai,,Nguyễn Thị Minh Khai Primary School,Primary,Hẻm 637 Quang Trung,Gò Vấp,10.83470,106.66263,OSM campus outline,way/1036030817,estimated,mapped
+Trường Tiểu học Nguyễn Thượng Hiền,,Nguyễn Thượng Hiền Primary School,Primary,near Hẻm 108 Đường Nguyễn Thượng Hiền,Gò Vấp,10.81464,106.68573,OSM campus outline,way/326338831,estimated,mapped
+Trường Tiểu học Nguyễn Viết Xuân,đường Dương Quảng Hàm,Nguyễn Viết Xuân Primary School,Primary,116 Dương Quảng Hàm,Gò Vấp,10.82625,106.69339,OSM campus outline,way/493157647,estimated,estimated
+Trường Tiểu học Phan Chu Trinh,Cơ sở 1,Phan Chu Trinh Primary School,Primary,near Hẻm 152 Đường số 2,Gò Vấp,10.84958,106.66237,OSM campus outline,way/1036030807,estimated,estimated
+Trường Tiểu học Phan Chu Trinh,Cơ Sở 2,Phan Chu Trinh Primary School,Primary,near Hẻm 535/59/2 Thống Nhất,Gò Vấp,10.84793,106.66197,OSM campus outline,way/1210893292,estimated,estimated
+Trường Tiểu học Trần Quốc Toản,đường Phan Văn Trị,Trần Quốc Toản Primary School,Primary,639 Phan Văn Trị,Gò Vấp,10.82667,106.68855,OSM campus outline,way/1036030773,estimated,estimated
+Trường Tiểu học Trần Văn Ơn,đường Nguyễn Thái Sơn,Trần Văn Ơn Primary School,Primary,80 Nguyễn Thái Sơn,Gò Vấp,10.81677,106.68148,OSM campus outline,way/493174209,estimated,estimated
+Trường Tiểu học Võ Thị Sáu,đường số 9,Võ Thị Sáu Primary School,Primary,số 9,Gò Vấp,10.84515,106.66911,OSM campus outline,way/1036030783,estimated,mapped
+Trường Tiểu học Cao Bá Quát,,Cao Bá Quát Primary School,Primary,92 Phan Đăng Lưu,Phú Nhuận,10.80419,106.68495,OSM campus outline,way/854573871,estimated,mapped
+Trường Tiểu học Cầu Kiệu,,Cầu Kiệu Primary School,Primary,near Hẻm 224/1 Phan Đình Phùng,Phú Nhuận,10.79644,106.68200,OSM campus outline,way/1207645816,estimated,mapped
+Trường Tiểu học Chí Linh,,Chí Linh Primary School,Primary,near Hẻm 525 Huỳnh Văn Bánh,Phú Nhuận,10.79048,106.66831,OSM building,way/505777278,estimated,mapped
+Trường Tiểu học Cổ Loa,,Cổ Loa Primary School,Primary,Lê Tự Tài,Phú Nhuận,10.80530,106.68062,OSM campus outline,way/355864940,estimated,estimated
+Trường Tiểu học Đặng Văn Ngữ,,Đặng Văn Ngữ Primary School,Primary,72 Đặng Văn Ngữ,Phú Nhuận,10.79469,106.67024,OSM campus outline,way/1087513311,estimated,estimated
+Trường Tiểu học Đông Ba,,Đông Ba Primary School,Primary,99 Phan Đăng Lưu,Phú Nhuận,10.80345,106.68689,OSM campus outline,way/854573869,estimated,mapped
+Trường Tiểu học Hồ Văn Huê,,Hồ Văn Huê Primary School,Primary,9 Hoàng Minh Giám,Phú Nhuận,10.80855,106.67430,OSM campus outline,way/125591145,estimated,estimated
+Trường Tiểu học Nguyễn Đình Chính,,Nguyễn Đình Chính Primary School,Primary,near Hẻm 150 Huỳnh Văn Bánh,Phú Nhuận,10.79292,106.67910,OSM campus outline,way/358051929,estimated,estimated
+Trường Tiểu học Phạm Ngọc Thạch,,Phạm Ngọc Thạch Primary School,Primary,near Đặng Văn Ngữ,Phú Nhuận,10.79068,106.66701,OSM campus outline,way/500847686,mapped,estimated
+Trường Tiểu học Trung Nhất,,Trung Nhất Primary School,Primary,near Hẻm 243 Phan Đình Phùng,Phú Nhuận,10.79635,106.68060,OSM campus outline,way/372306540,estimated,estimated
+Trường Tiểu học Vạn Tường,,Vạn Tường Primary School,Primary,near Hẻm 48 Hồ Biểu Chánh,Phú Nhuận,10.79290,106.67607,"OSM point only (name on the map, no campus drawn)",node/9694141325,none,none
+Trường Tiểu học Chương Dương,,Chương Dương Primary School,Primary,494 Võ Văn Kiệt,District 1,10.75856,106.69116,OSM campus outline,way/1295735917,mapped,mapped
+Trường Tiểu học Đinh Tiên Hoàng,đường Đinh Tiên Hoàng,Đinh Tiên Hoàng Primary School,Primary,67 Đinh Tiên Hoàng,District 1,10.78940,106.69797,OSM campus outline,way/313697228,estimated,mapped
+Trường Tiểu học Đuốc Sống,,Đuốc Sống Primary School,Primary,2 Đinh Công Tráng,District 1,10.79039,106.69190,OSM building,way/1295638395,estimated,mapped
+Trường Tiểu học Hoà Bình,đường Công trường Công xã Paris,Hoà Bình Primary School,Primary,1 Công trường Công xã Paris,District 1,10.77892,106.69898,OSM campus outline,way/193824713,estimated,mapped
+Trường Tiểu học Hoà Bình,đường Tôn Thất Đạm,Hoà Bình Primary School,Primary,77 Tôn Thất Đạm,District 1,10.77156,106.70280,OSM campus outline,way/804047551,estimated,estimated
+Trường Tiểu học Kết Đoàn,,Kết Đoàn Primary School,Primary,2B Lương Hữu Khánh,District 1,10.76847,106.68850,OSM campus outline,way/263502871,estimated,mapped
+Trường Tiểu học Khai Minh,đường Phó Đức Chính,Khai Minh Primary School,Primary,44 Phó Đức Chính,District 1,10.76917,106.70039,OSM campus outline,way/187895182,estimated,mapped
+Trường Tiểu học Khai Minh,,Khai Minh Primary School,Primary,near Lê Công Kiều,District 1,10.77026,106.70005,OSM campus outline,way/802157416,estimated,mapped
+Trường Tiểu học Lê Ngọc Hân,,Lê Ngọc Hân Primary School,Primary,12 Sương Nguyệt Anh,District 1,10.77280,106.68949,OSM campus outline,way/1295735921,estimated,mapped
+Trường Tiểu học Lương Thế Vinh,đường Cô Giang,Lương Thế Vinh Primary School,Primary,116 Cô Giang,District 1,10.76282,106.69416,OSM campus outline,way/807577743,mapped,mapped
+Trường Tiểu học Nguyễn Bỉnh Khiêm,đường Nguyễn Bỉnh Khiêm,Nguyễn Bỉnh Khiêm Primary School,Primary,2 Bis Nguyễn Bỉnh Khiêm,District 1,10.78838,106.70412,OSM campus outline,way/186347703,estimated,mapped
+Trường Tiểu học Nguyễn Huệ,đường Lê Thị Riêng,Nguyễn Huệ Primary School,Primary,93-95A Lê Thị Riêng,District 1,10.77087,106.69098,OSM campus outline,way/1295735902,estimated,mapped
+Trường Tiểu học Nguyễn Thái Bình,đường Nguyễn Thái Bình,Nguyễn Thái Bình Primary School,Primary,105 Nguyễn Thái Bình,District 1,10.76857,106.69960,OSM campus outline,way/802157412,estimated,estimated
+Trường Tiểu học Nguyễn Thái Học,,Nguyễn Thái Học Primary School,Primary,71 Trần Hưng Đạo,District 1,10.76796,106.69597,OSM campus outline,way/186275013,estimated,mapped
+Trường Tiểu học Phan Văn Trị,đường Phạm Viết Chánh,Phan Văn Trị Primary School,Primary,43 Phạm Viết Chánh,District 1,10.76694,106.68440,OSM campus outline,way/1295735915,estimated,mapped
+Trường Tiểu học Trần Hưng Đạo,,Trần Hưng Đạo Primary School,Primary,near Trần Đình Xu,District 1,10.76156,106.68913,OSM campus outline,way/464038948,estimated,mapped
+Trường Tiểu học Trần Khánh Dư,,Trần Khánh Dư Primary School,Primary,181 Hoàng Sa,District 1,10.79483,106.69170,OSM campus outline,way/1295638394,estimated,mapped
+Trường Tiểu học Trần Quang Khải,Cơ sở 1,Trần Quang Khải Primary School,Primary,33 Trần Nguyên Đán,District 1,10.79324,106.69335,OSM campus outline,way/1295735911,estimated,mapped
+Trường Tiểu học Trần Quang Khải,Cơ sở 2,Trần Quang Khải Primary School,Primary,60 Võ Thị Sáu,District 1,10.78963,106.69341,OSM campus outline,way/1295735914,estimated,mapped
+Trường Tiểu học An Bình,,An Bình Primary School,Primary,near Hẻm 33,District 2,10.81049,106.75368,OSM campus outline,way/1228346570,mapped,mapped
+Trường Tiểu học An Khánh,,An Khánh Primary School,Primary,near Đường Số 1,District 2,10.78843,106.74343,OSM campus outline,way/277181834,estimated,mapped
+Trường Tiểu học An Khánh,,An Khánh Primary School,Primary,near Đặng Đình Tướng,District 2,10.78447,106.73734,OSM campus outline,way/505295912,mapped,mapped
+Trường Tiểu học An Phú,,An Phú Primary School,Primary,2 Số 3,District 2,10.78613,106.75245,OSM campus outline,way/1215596719,mapped,mapped
+Trường Tiểu học Bình Trưng Đông,,Bình Trưng Đông Primary School,Primary,Hồ Thị Nhung,District 2,10.79049,106.77231,OSM campus outline,way/1222975822,mapped,mapped
+Trường Tiểu học Giồng Ông Tố,,Giồng Ông Tố Primary School,Primary,159 số 6,District 2,10.78546,106.76086,OSM campus outline,way/692147361,estimated,mapped
+Trường Tiểu học Lương Thế Vinh,đường Trương Văn Bang,Lương Thế Vinh Primary School,Primary,213 Trương Văn Bang,District 2,10.77414,106.75811,OSM campus outline,way/789163974,estimated,mapped
+Trường Tiểu học Nguyễn Hiền,,Nguyễn Hiền Primary School,Primary,near Đường Số 11,District 2,10.79246,106.73645,OSM campus outline,way/732489098,estimated,mapped
+Trường Tiểu học Nguyễn Văn Trỗi,,Nguyễn Văn Trỗi Primary School,Primary,near Đường Số 56,District 2,10.79014,106.77731,OSM campus outline,way/568056546,estimated,mapped
+Trường Tiểu học Thạnh Mỹ Lợi,,Thạnh Mỹ Lợi Primary School,Primary,668 Nguyễn Thị Định,District 2,10.77576,106.76616,OSM campus outline,way/693649474,estimated,mapped
+Trường cấp 1 Phan Văn Hân,,Trường cấp 1 Phan Văn Hân,Primary,near Hẻm 198 Võ Văn Tần,District 3,10.77369,106.68689,OSM campus outline,way/465528806,estimated,mapped
+Trường Tiểu học Kỳ Đồng,,Kỳ Đồng Primary School,Primary,24 Kỳ Đồng,District 3,10.78233,106.68127,OSM campus outline,way/1099441230,estimated,mapped
+Trường Tiểu học Lương Định Của,,Lương Định Của Primary School,Primary,576 Nguyễn Đình Chiểu,District 3,10.77072,106.68229,OSM campus outline,way/235975233,estimated,estimated
+Trường Tiểu học Nguyễn Sơn Hà,,Nguyễn Sơn Hà Primary School,Primary,55A Cao Thắng,District 3,10.77020,106.68147,OSM campus outline,way/1042789340,estimated,mapped
+Trường Tiểu học Nguyễn Thái Sơn,,Nguyễn Thái Sơn Primary School,Primary,near Hẻm 371 Hai Bà Trưng,District 3,10.78901,106.68836,OSM campus outline,way/1424919844,estimated,mapped
+Trường Tiểu học Nguyễn Thanh Tuyền,đường Nam Kỳ Khởi Nghĩa,Nguyễn Thanh Tuyền Primary School,Primary,183 Nam Kỳ Khởi Nghĩa,District 3,10.78570,106.68788,OSM campus outline,way/1087240207,estimated,mapped
+Trường Tiểu học Phan Đình Phùng,,Phan Đình Phùng Primary School,Primary,491/7 Hẻm 491 Nguyễn Đình Chiểu,District 3,10.76895,106.68210,OSM campus outline,way/1042789338,estimated,mapped
+Trường Tiểu học Trần Quang Diệu,,Trần Quang Diệu Primary School,Primary,Lê Văn Sỹ,District 3,10.78842,106.67728,OSM building,way/955185845,estimated,mapped
+Trường Tiểu học Trần Quốc Thảo,,Trần Quốc Thảo Primary School,Primary,near Võ Văn Tần,District 3,10.78206,106.69491,OSM campus outline,way/186545016,estimated,mapped
+Trường Tiểu học Trần Văn Đang,,Trần Văn Đang Primary School,Primary,205/39/15 Hẻm 205/39 Trần Văn Đang,District 3,10.78617,106.67215,OSM campus outline,way/1225233359,mapped,mapped
+Trường Tiểu học Trương Quyền,,Trương Quyền Primary School,Primary,Trường Sa,District 3,10.78539,106.67764,OSM campus outline,way/289444668,estimated,estimated
+Trường Tiểu học 1 Tháng 6,,1 Tháng 6 Primary School,Primary,near Tôn Thất Thuyết,District 4,10.75341,106.70937,"OSM point only (name on the map, no campus drawn)",node/7558011370,none,none
+Trường Tiểu học Bạch Đằng,,Bạch Đằng Primary School,Primary,near Lê Quốc Hưng,District 4,10.76540,106.70337,OSM campus outline,way/263506624,estimated,mapped
+Trường Tiểu học Bán trú Đống Đa,,Bán trú Đống Đa Primary School,Primary,near Hẻm 177 Đường Tôn Thất Thuyết,District 4,10.75374,106.70585,OSM campus outline,way/682412593,estimated,mapped
+Trường Tiểu học Bến Cảng,,Bến Cảng Primary School,Primary,near Hẻm 469/100 Đoàn Văn Bơ,District 4,10.76096,106.70981,OSM campus outline,way/683910643,estimated,mapped
+Trường Tiểu học Đặng Trần Côn,,Đặng Trần Côn Primary School,Primary,202-203 Bến Vân Đồn,District 4,10.76070,106.69733,OSM campus outline,way/166264573,estimated,mapped
+Trường Tiểu học Đoàn Thị Điểm,đường Nguyễn Khoái,Đoàn Thị Điểm Primary School,Primary,140 Nguyễn Khoái,District 4,10.75660,106.69375,OSM campus outline,way/166499253,estimated,mapped
+Trường Tiểu học Lý Nhơn,,Lý Nhơn Primary School,Primary,28 Lô 1 Cư xá Vĩnh Hội Cư xá Vĩnh Hội,District 4,10.76156,106.69911,OSM campus outline,way/166264571,estimated,mapped
+Trường Tiểu học Nguyễn Huệ 1,,Nguyễn Huệ 1 Primary School,Primary,near Hẻm 360D Bến Vân Đồn,District 4,10.75559,106.69337,OSM campus outline,way/682250588,estimated,mapped
+Trường Tiểu học Nguyễn Huệ 3,,Nguyễn Huệ 3 Primary School,Primary,near Hẻm 209 Tôn Thất Thuyết,District 4,10.75515,106.69894,OSM campus outline,way/806359776,mapped,mapped
+Trường Tiểu học Nguyễn Thái Bình,đường Tôn Thất Thuyết,Nguyễn Thái Bình Primary School,Primary,3 Tôn Thất Thuyết,District 4,10.75431,106.71710,OSM campus outline,way/684156666,mapped,mapped
+Trường Tiểu học Nguyễn Văn Trỗi,đường Vĩnh Khánh,Nguyễn Văn Trỗi Primary School,Primary,2 Vĩnh Khánh,District 4,10.76329,106.70156,OSM campus outline,way/166264574,mapped,mapped
+Trường Tiểu học Tăng Bạt Hổ B,,Tăng Bạt Hổ B Primary School,Primary,near Hẻm 92B Tôn Thất Thuyết,District 4,10.75456,106.70997,OSM building,way/263506639,estimated,mapped
+Trường Tiểu học Vĩnh Hội,,Vĩnh Hội Primary School,Primary,near Hẻm 183C Tôn Thất Thuyết,District 4,10.75379,106.70399,OSM campus outline,way/188641285,estimated,mapped
+Trường Tiểu học Xóm Chiếu,,Xóm Chiếu Primary School,Primary,near Tôn Đản,District 4,10.76172,106.70812,OSM campus outline,way/683910656,estimated,mapped
+Trường Tiểu học Bàu Sen,,Bàu Sen Primary School,Primary,106 Nguyễn Trãi,District 5,10.75845,106.67894,OSM campus outline,way/1212006805,estimated,mapped
+Trường Tiểu học Chính Nghĩa,,Chính Nghĩa Primary School,Primary,676 Nguyễn Trãi,District 5,10.75395,106.66233,OSM campus outline,way/1499809237,mapped,mapped
+Trường Tiểu học Hàm Tử,,Hàm Tử Primary School,Primary,750-752 Võ Văn Kiệt,District 5,10.75286,106.68036,OSM campus outline,way/1215418781,mapped,mapped
+Trường Tiểu học Hùng Vương,đường Hồng Bàng,Hùng Vương Primary School,Primary,266 Hồng Bàng,District 5,10.75385,106.65272,OSM campus outline,way/503015572,estimated,mapped
+Trường Tiểu học Huỳnh Kiến Hoa,,Huỳnh Kiến Hoa Primary School,Primary,16 Nguyễn Văn Đừng,District 5,10.75118,106.67138,OSM campus outline,way/1215418798,mapped,mapped
+Trường Tiểu học Huỳnh Mẫn Đạt,,Huỳnh Mẫn Đạt Primary School,Primary,near Đường Huỳnh Mẫn Đạt,District 5,10.75253,106.67692,OSM campus outline,way/1523591690,estimated,estimated
+Trường Tiểu học Lê Đình Chinh,đường Vạn Tượng,Lê Đình Chinh Primary School,Primary,15 Vạn Tượng,District 5,10.74873,106.65693,OSM campus outline,way/419478171,estimated,estimated
+Trường Tiểu học Lý Cảnh Hớn,,Lý Cảnh Hớn Primary School,Primary,2 Xóm Chỉ,District 5,10.75127,106.66533,OSM campus outline,way/1486116554,mapped,mapped
+Trường Tiểu học Minh Đạo,,Minh Đạo Primary School,Primary,15 Ký Hòa,District 5,10.75421,106.66189,OSM campus outline,way/1499809194,estimated,mapped
+Trường Tiểu học Nguyễn Đức Cảnh,,Nguyễn Đức Cảnh Primary School,Primary,25 Học Lạc,District 5,10.75227,106.65418,OSM campus outline,way/1482251671,mapped,mapped
+Trường Tiểu học Nguyễn Viết Xuân,đường Nguyễn Trãi,Nguyễn Viết Xuân Primary School,Primary,768 Nguyễn Trãi,District 5,10.75337,106.65940,OSM campus outline,way/1492074385,estimated,mapped
+Trường Tiểu học Trần Bình Trọng,Khu B,Trần Bình Trọng Primary School,Primary,Trần Bình Trọng,District 5,10.75752,106.68128,OSM campus outline,way/432518913,mapped,mapped
+Trường Tiểu học Trần Bình Trọng,Khu A,Trần Bình Trọng Primary School,Primary,Trần Bình Trọng,District 5,10.75694,106.68127,OSM campus outline,way/432518914,mapped,mapped
+Trường Tiểu học Bình Tiên,,Bình Tiên Primary School,Primary,260 Phan Văn Khoẻ,District 6,10.74764,106.64211,OSM campus outline,way/420287598,estimated,estimated
+Trường Tiểu học Chi Lăng,đường Hẻm 199 Lê Quang Sung,Chi Lăng Primary School,Primary,199/31 Hẻm 199 Lê Quang Sung,District 6,10.75089,106.64537,OSM campus outline,way/420287599,estimated,mapped
+Trường Tiểu học Đặng Nguyên Cẩn,,Đặng Nguyên Cẩn Primary School,Primary,369 Đặng Nguyên Cẩn,District 6,10.75341,106.63209,OSM campus outline,way/856455190,estimated,mapped
+Trường Tiểu học Him Lam,,Him Lam Primary School,Primary,63 số 11,District 6,10.75268,106.62508,OSM campus outline,way/966519659,estimated,mapped
+Trường Tiểu học Hùng Vương,,Hùng Vương Primary School,Primary,near Đường Phạm Văn Chí,District 6,10.73929,106.63636,OSM campus outline,way/420287601,estimated,estimated
+Trường Tiểu học Kim Đồng,đường Võ Văn Kiệt,Kim Đồng Primary School,Primary,1526 Võ Văn Kiệt,District 6,10.74072,106.64412,OSM campus outline,way/961345443,estimated,estimated
+Trường Tiểu học Lam Sơn,đường Hẻm 820 Hậu Giang,Lam Sơn Primary School,Primary,820/25 Hẻm 820 Hậu Giang,District 6,10.74773,106.63004,OSM campus outline,way/856455201,estimated,mapped
+Trường Tiểu học Lê Văn Tám,đường Nguyễn Đình Chi,Lê Văn Tám Primary School,Primary,30/4 Nguyễn Đình Chi,District 6,10.75115,106.64186,OSM campus outline,way/420287604,estimated,mapped
+Trường Tiểu học Nguyễn Huệ,,Nguyễn Huệ Primary School,Primary,near Đường Gia Phú,District 6,10.74670,106.65178,OSM campus outline,way/255170293,estimated,mapped
+Trường Tiểu học Nguyễn Thiện Thuật,,Nguyễn Thiện Thuật Primary School,Primary,100 Phan Văn Khoẻ,District 6,10.74833,106.64814,OSM campus outline,way/961345425,estimated,mapped
+Trường Tiểu học Nguyễn Văn Luông,,Nguyễn Văn Luông Primary School,Primary,489B/6 Hậu Giang,District 6,10.74738,106.63720,OSM campus outline,way/504152882,estimated,mapped
+Trường Tiểu học Nhật Tảo,đường Văn Thân,Nhật Tảo Primary School,Primary,118B Văn Thân,District 6,10.74144,106.63888,OSM campus outline,way/1210468024,estimated,estimated
+Trường Tiểu học Nhật Tảo,đường Phạm Văn Chí,Nhật Tảo Primary School,Primary,206 Phạm Văn Chí,District 6,10.74517,106.64673,OSM campus outline,way/961345441,estimated,mapped
+Trường Tiểu học Phạm Văn Chí,,Phạm Văn Chí Primary School,Primary,near Đường Phạm Văn Chí,District 6,10.74096,106.63909,OSM campus outline,way/420287610,estimated,estimated
+Trường Tiểu học Phạm Văn Chí,Cơ sở 2,Phạm Văn Chí Primary School,Primary,1096A Lò Gốm,District 6,10.73693,106.63523,OSM campus outline,way/1210579542,estimated,mapped
+Trường Tiểu học Phú Định,,Phú Định Primary School,Primary,near Đường Lý Chiêu Hoàng,District 6,10.73585,106.63288,OSM campus outline,way/327262582,estimated,mapped
+Trường Tiểu học Phù Đổng,đường số 9,Phù Đổng Primary School,Primary,19 số 9,District 6,10.74382,106.62949,OSM campus outline,way/419464712,estimated,mapped
+Trường Tiểu học Phú Lâm,,Phú Lâm Primary School,Primary,6 Tân Hòa Đông,District 6,10.75515,106.63430,OSM campus outline,way/420287609,mapped,mapped
+Trường Tiểu học Vĩnh Xuyên,,Vĩnh Xuyên Primary School,Primary,63 Chu Văn An,District 6,10.74755,106.65289,OSM campus outline,way/961345419,estimated,mapped
+Trường Tiểu học Võ Văn Tần,,Võ Văn Tần Primary School,Primary,near Đường Phạm Đình Hổ,District 6,10.75179,106.64918,OSM campus outline,way/420287614,mapped,mapped
+Trường Tiểu học Đặng Thùy Trâm,,Đặng Thùy Trâm Primary School,Primary,near Đường 12B,District 7,10.75174,106.71788,OSM campus outline,way/838400064,estimated,estimated
+Trường Tiểu học Đinh Bộ Lĩnh,đường Số 9,Đinh Bộ Lĩnh Primary School,Primary,1 Số 9,District 7,10.73500,106.71945,OSM campus outline,way/1159204529,estimated,mapped
+Trường Tiểu học Đinh Bộ Lĩnh,đường Số 53,Đinh Bộ Lĩnh Primary School,Primary,11 Số 53,District 7,10.73762,106.70852,OSM campus outline,way/1308462619,mapped,mapped
+Trường Tiểu học Kim Đồng,,Kim Đồng Primary School,Primary,near Đường D2,District 7,10.74829,106.72544,OSM campus outline,way/1308559991,mapped,mapped
+Trường Tiểu học Lê Anh Xuân,,Lê Anh Xuân Primary School,Primary,23 Phú Thuận,District 7,10.73195,106.73671,OSM campus outline,way/1308395604,mapped,mapped
+Trường Tiểu học Lê Văn Tám,,Lê Văn Tám Primary School,Primary,near Đường Số 22,District 7,10.72017,106.73361,OSM campus outline,way/961031442,mapped,mapped
+Trường Tiểu học Lương Thế Vinh,đường số 10,Lương Thế Vinh Primary School,Primary,12 số 10,District 7,10.74622,106.71066,OSM campus outline,way/262495447,mapped,mapped
+Trường Tiểu học Nguyễn Thị Định,đường Lâm Văn Bền,Nguyễn Thị Định Primary School,Primary,Lâm Văn Bền,District 7,10.74300,106.71625,OSM building,way/262495449,estimated,mapped
+Trường Tiểu học Phạm Hữu Lầu,,Phạm Hữu Lầu Primary School,Primary,near Đường D7,District 7,10.70059,106.72945,OSM campus outline,way/1304201323,estimated,mapped
+Trường Tiểu học Phan Huy Thực,,Phan Huy Thực Primary School,Primary,53/12 Phan Huy Thực,District 7,10.74729,106.70492,"OSM point only (name on the map, no campus drawn)",node/4700458589,none,none
+Trường Tiểu học Phú Mỹ,,Phú Mỹ Primary School,Primary,Phạm Hữu Lầu,District 7,10.70526,106.73550,OSM campus outline,way/1411361904,mapped,mapped
+Trường Tiểu học Phú Thuận,,Phú Thuận Primary School,Primary,near Đường Phạm Thị Ba,District 7,10.73663,106.73282,OSM campus outline,way/1308105266,estimated,mapped
+Trường Tiểu học Tân Quy,,Tân Quy Primary School,Primary,số 28,District 7,10.74102,106.70433,OSM campus outline,way/262495444,estimated,mapped
+Trường Tiểu học Vỗ Thị Sáu,,Vỗ Thị Sáu Primary School,Primary,Lô R6 Đặng Đại Độ,District 7,10.73337,106.71091,OSM campus outline,way/224451545,mapped,mapped
+Trường Tiểu học An Phong,,An Phong Primary School,Primary,near Đường 3152 Phạm Thế Hiển,District 8,10.70317,106.62123,OSM campus outline,way/315562324,estimated,mapped
+Trường Tiểu học An Phong,,An Phong Primary School,Primary,near Đường Trịnh Quang Nghị,District 8,10.70889,106.62043,OSM campus outline,way/489086386,estimated,estimated
+Trường Tiểu học Âu Dương Lân,,Âu Dương Lân Primary School,Primary,79 Âu Dương Lân,District 8,10.74689,106.68303,OSM campus outline,way/435245822,mapped,mapped
+Trường Tiểu học Bông Sao,,Bông Sao Primary School,Primary,near Bùi Minh Trực,District 8,10.73910,106.65785,OSM campus outline,way/419720008,estimated,estimated
+Trường Tiểu học Bùi Minh Trực,,Bùi Minh Trực Primary School,Primary,2225 Phạm Thế Hiển,District 8,10.73222,106.64459,OSM campus outline,way/1225122778,mapped,mapped
+Trường Tiểu học Đinh Công Tráng,,Đinh Công Tráng Primary School,Primary,near Hẻm 915 Hưng Phú,District 8,10.74421,106.66319,OSM campus outline,way/420287615,estimated,mapped
+Trường Tiểu học Hoàng Minh Đạo,,Hoàng Minh Đạo Primary School,Primary,252 Bông Sao,District 8,10.73723,106.66250,OSM campus outline,way/420032395,mapped,mapped
+Trường Tiểu học Hồng Đức,,Hồng Đức Primary School,Primary,289A Bình Đông,District 8,10.73999,106.64720,"OSM point only (name on the map, no campus drawn)",node/11063457603,none,none
+Trường Tiểu học Hưng Phú A,,Hưng Phú A Primary School,Primary,692B Hưng Phú,District 8,10.74600,106.67152,OSM campus outline,way/420287602,estimated,estimated
+Trường Tiểu học Inspire - Khai Nguyên,Cơ sở Quận 8,Inspire - Khai Nguyên Primary School,Primary,1-7 320 Phạm Hùng,District 8,10.73873,106.66967,"OSM point only (name on the map, no campus drawn)",node/11064584493,none,none
+Trường Tiểu học Lưu Hữu Phước,,Lưu Hữu Phước Primary School,Primary,near Bến Mễ Cốc,District 8,10.71879,106.62845,OSM campus outline,way/489015032,estimated,estimated
+Trường Tiểu học Lý Thái Tổ,,Lý Thái Tổ Primary School,Primary,Bến Bình Đông,District 8,10.74853,106.66202,OSM campus outline,way/420287796,mapped,mapped
+Trường Tiểu học Nguyễn Công Trứ,đường Trương Đình Hội,Nguyễn Công Trứ Primary School,Primary,4 Trương Đình Hội,District 8,10.71816,106.62472,OSM campus outline,way/489019403,mapped,mapped
+Trường Tiểu học Nguyễn Nhược Thị,,Nguyễn Nhược Thị Primary School,Primary,near Bến Mễ Cốc,District 8,10.73029,106.63408,OSM campus outline,way/1216969521,mapped,mapped
+Trường Tiểu học Nguyễn Trung Ngạn,,Nguyễn Trung Ngạn Primary School,Primary,16 Lê Bôi,District 8,10.71075,106.62798,OSM campus outline,way/489086392,estimated,estimated
+Trường Tiểu học Nguyễn Trực,,Nguyễn Trực Primary School,Primary,38A Dương Bá Trạc,District 8,10.74471,106.69071,OSM campus outline,way/1308560016,mapped,mapped
+Trường Tiểu học Rạch Ông,,Rạch Ông Primary School,Primary,284 Dương Bá Trạc,District 8,10.74501,106.68894,OSM campus outline,way/435245608,mapped,mapped
+Trường Tiểu học Thái Hưng,,Thái Hưng Primary School,Primary,785 Tạ Quang Bửu,District 8,10.73773,106.67246,OSM campus outline,way/420032396,estimated,estimated
+Trường Tiểu học Thái Hưng,Cơ sở 2,Thái Hưng Primary School,Primary,615 Bến Ba Đình,District 8,10.74875,106.67037,OSM campus outline,way/1358149650,mapped,mapped
+Trường Tiểu học Trần Danh Lâm,,Trần Danh Lâm Primary School,Primary,68 Hưng Phú,District 8,10.75117,106.68143,OSM campus outline,way/432519424,mapped,mapped
+Trường Tiểu học Trần Nguyên Hãn,,Trần Nguyên Hãn Primary School,Primary,45 Trần Nguyên Hãn,District 8,10.74657,106.65842,OSM campus outline,way/420287612,mapped,mapped
+Trường Tiểu học Tuy Lý Vương,,Tuy Lý Vương Primary School,Primary,near Hẻm 65 Cao Xuân Dục,District 8,10.74496,106.65926,OSM campus outline,way/420287613,estimated,estimated
+Trường Tiểu học Vàm Cỏ Đông,,Vàm Cỏ Đông Primary School,Primary,771-795 Phạm Thế Hiển,District 8,10.74417,106.67428,OSM campus outline,way/1358678384,mapped,mapped
+Tiểu học Hiệp Phú,,Hiệp Phú Primary School,Primary,12 Trương Văn Thành,District 9,10.84608,106.78273,OSM campus outline,way/1023160151,mapped,mapped
+Trường Tiểu học Đinh Tiên Hoàng,đường Trần Hưng Đạo,Đinh Tiên Hoàng Primary School,Primary,Trần Hưng Đạo,District 9,10.84432,106.77366,OSM campus outline,way/306399768,estimated,estimated
+Trường Tiểu học Hiệp Phú,Cơ Sở 2,Hiệp Phú Primary School,Primary,near Đường số 265,District 9,10.84563,106.78455,OSM campus outline,way/1115310286,estimated,mapped
+Trường Tiểu học Inspire - Khai Nguyên,Cơ sở Tú Xương - Thành phố Thủ Đức,Inspire - Khai Nguyên Primary School,Primary,11 Tú Xương,District 9,10.84030,106.77211,"OSM point only (name on the map, no campus drawn)",node/11064615917,none,none
+Trường Tiểu học Lê Văn Việt,,Lê Văn Việt Primary School,Primary,near Hẻm 34,District 9,10.84664,106.78767,OSM campus outline,way/507538766,estimated,estimated
+Trường Tiểu học Long Bình,,Long Bình Primary School,Primary,near Hẻm 894 Nguyễn Xiển,District 9,10.85168,106.83619,OSM campus outline,way/605281189,estimated,mapped
+Trường Tiểu học Long Thạnh Mỹ,,Long Thạnh Mỹ Primary School,Primary,near Đặng Nghiêm,District 9,10.84324,106.82683,OSM campus outline,way/332397855,estimated,estimated
+Trường Tiểu học Nguyễn Minh Quang,,Nguyễn Minh Quang Primary School,Primary,near Hoàng Hữu Nam,District 9,10.86252,106.81467,OSM campus outline,way/291672214,mapped,estimated
+Trường Tiểu học Nguyễn Văn Bá,,Nguyễn Văn Bá Primary School,Primary,near Đường Số 359,District 9,10.82134,106.77554,OSM campus outline,way/497179467,estimated,estimated
+Trường Tiểu học Phong Phú,,Phong Phú Primary School,Primary,near Đường Số 7,District 9,10.83309,106.78305,OSM campus outline,way/1518107505,estimated,estimated
+Trường Tiểu học Phú Hữu,,Phú Hữu Primary School,Primary,near Hèm Số 3A Đường Nguyễn Duy Trinh,District 9,10.79018,106.79844,"OSM point only (name on the map, no campus drawn)",node/2703781948,none,none
+Trường Tiểu học Phước Bình,,Phước Bình Primary School,Primary,near Đường số 8,District 9,10.81547,106.77214,OSM campus outline,way/314222535,estimated,estimated
+Trường Tiểu học Phước Long A,,Phước Long A Primary School,Primary,near Đường Hồ Bá Phấn,District 9,10.82282,106.76444,OSM campus outline,way/402881852,estimated,estimated
+Trường Tiểu học Phước Thạnh,,Phước Thạnh Primary School,Primary,near Hẻm 1350 Nguyễn Duy Trinh,District 9,10.80514,106.81750,"OSM point only (name on the map, no campus drawn)",node/2703783582,none,none
+Trường Tiểu học Tạ Uyên,,Tạ Uyên Primary School,Primary,near Đường số 7,District 9,10.89217,106.83074,OSM campus outline,way/604998671,estimated,estimated
+Trường Tiểu học Tạ Uyên,,Tạ Uyên Primary School,Primary,near Hẻm 22 Đường Số 16,District 9,10.88331,106.82083,OSM campus outline,way/290729087,estimated,estimated
+Trường Tiểu học Tân Phú,,Tân Phú Primary School,Primary,near Đường số 144,District 9,10.86597,106.80816,OSM campus outline,way/291672208,estimated,mapped
+Trường Tiểu học Bắc Hải,,Bắc Hải Primary School,Primary,103-105 Bắc Hải,District 10,10.78385,106.66240,OSM campus outline,way/495697637,mapped,mapped
+Trường Tiểu học Dương Minh Châu,,Dương Minh Châu Primary School,Primary,near Hẻm 12 Nguyễn Lâm,District 10,10.76250,106.66382,OSM campus outline,way/1301703600,estimated,mapped
+Trường Tiểu học Điện Biên,,Điện Biên Primary School,Primary,3-5 Hẻm 378 Đường Điện Biên Phủ,District 10,10.77433,106.67979,OSM campus outline,way/1302023347,estimated,mapped
+Trường Tiểu học Hồ Thị Kỷ,,Hồ Thị Kỷ Primary School,Primary,105 Hồ Thị Kỷ,District 10,10.76628,106.67628,OSM campus outline,way/516932900,estimated,mapped
+Trường Tiểu học Lê Đình Chinh,,Lê Đình Chinh Primary School,Primary,near Hẻm 7 Thành Thái,District 10,10.76991,106.66541,OSM campus outline,way/1301707200,estimated,mapped
+Trường Tiểu học Lê Thị Riêng,,Lê Thị Riêng Primary School,Primary,493 Cách Mạng Tháng 8,District 10,10.78012,106.67194,OSM campus outline,way/1301707202,estimated,mapped
+Trường Tiểu học Nguyễn Chí Thanh,,Nguyễn Chí Thanh Primary School,Primary,302 Nguyễn Chí Thanh,District 10,10.75997,106.66755,OSM campus outline,way/1302023344,estimated,mapped
+Trường Tiểu học Nhật Tảo,đường Nhật Tảo,Nhật Tảo Primary School,Primary,1 Nhật Tảo,District 10,10.76497,106.67053,OSM campus outline,way/1302023346,estimated,mapped
+Trường Tiểu học Thiên Hộ Dương,,Thiên Hộ Dương Primary School,Primary,341 Tô Hiến Thành,District 10,10.77677,106.66468,OSM campus outline,way/518855290,estimated,mapped
+Trường Tiểu học Tô Hiến Thành,,Tô Hiến Thành Primary School,Primary,104 Tô Hiến Thành,District 10,10.78146,106.66991,OSM campus outline,way/1301707194,estimated,mapped
+Trường Tiểu học Trần Nhân Tôn,,Trần Nhân Tôn Primary School,Primary,247 Hòa Hảo,District 10,10.76263,106.67342,OSM campus outline,way/516932999,estimated,mapped
+Trường Tiểu học Trần Quang Cơ,,Trần Quang Cơ Primary School,Primary,near Hẻm 438 Ngô Gia Tự,District 10,10.76123,106.66924,OSM campus outline,way/1287312291,estimated,mapped
+Trường Tiểu học Trần Văn Kiểu,,Trần Văn Kiểu Primary School,Primary,479 Vĩnh Viễn,District 10,10.76193,106.66097,OSM campus outline,way/516774759,estimated,mapped
+Trường Tiểu học Triệu Thị Trinh,,Triệu Thị Trinh Primary School,Primary,8D Hẻm 91 Hòa Hưng,District 10,10.77822,106.67362,OSM campus outline,way/1302023349,estimated,mapped
+Trường Tiểu học Trương Định,đường Sư Vạn Hạnh,Trương Định Primary School,Primary,382 Sư Vạn Hạnh,District 10,10.76420,106.67263,OSM campus outline,way/516933000,estimated,mapped
+Trường Tiểu học Võ Trường Toản,,Võ Trường Toản Primary School,Primary,74 Hẻm 354 Đường Lý Thường Kiệt,District 10,10.77627,106.65935,OSM campus outline,way/495698504,estimated,mapped
+Trường Tiểu học Đại Thành,,Đại Thành Primary School,Primary,79/22 Âu Cơ,District 11,10.77028,106.64986,OSM campus outline,way/457800076,estimated,estimated
+Trường Tiểu học Đề Thám,,Đề Thám Primary School,Primary,10 Lê Đại Hành,District 11,10.75870,106.65952,OSM campus outline,way/464312769,estimated,mapped
+Trường Tiểu học Hàn Hải Nguyên,,Hàn Hải Nguyên Primary School,Primary,137-139 Thái Phiên,District 11,10.75919,106.64578,OSM campus outline,way/462901268,estimated,mapped
+Trường Tiểu học Hòa Bình,,Hòa Bình Primary School,Primary,66 Hòa Bình,District 11,10.76854,106.63964,OSM campus outline,way/1435596781,mapped,mapped
+Trường Tiểu học Hưng Việt,,Hưng Việt Primary School,Primary,Lạc Long Quân,District 11,10.75802,106.63740,OSM campus outline,way/420287603,estimated,mapped
+Trường Tiểu học Lạc Long Quân,đường Lò Siêu,Lạc Long Quân Primary School,Primary,225 Lò Siêu,District 11,10.76179,106.65094,OSM campus outline,way/456799193,mapped,mapped
+Trường Tiểu học Lê Đình Chinh,,Lê Đình Chinh Primary School,Primary,near Hẻm 30 Lò Siêu,District 11,10.75578,106.65018,OSM campus outline,way/420287605,estimated,mapped
+Trường Tiểu học Nguyễn Bá Ngọc,,Nguyễn Bá Ngọc Primary School,Primary,near Hẻm 385 Minh Phụng,District 11,10.75923,106.64349,OSM campus outline,way/420287611,estimated,estimated
+Trường Tiểu học Nguyễn Bá Ngọc,đường Hẻm 395 Minh Phụng,Nguyễn Bá Ngọc Primary School,Primary,395/9G Hẻm 395 Minh Phụng,District 11,10.75973,106.64337,OSM campus outline,way/420287607,estimated,mapped
+Trường Tiểu học Nguyễn Thi,,Nguyễn Thi Primary School,Primary,3 Tháng 2,District 11,10.75549,106.64389,OSM campus outline,way/511306322,estimated,estimated
+Trường Tiểu học Nguyễn Thị Nhỏ,,Nguyễn Thị Nhỏ Primary School,Primary,near Đường C,District 11,10.76972,106.65346,OSM campus outline,way/458865802,estimated,mapped
+Trường Tiểu học Phú Thọ,,Phú Thọ Primary School,Primary,322 Tôn Thất Hiệp,District 11,10.76052,106.65255,OSM campus outline,way/358296283,estimated,mapped
+Trường Tiểu học Phùng Hưng,,Phùng Hưng Primary School,Primary,250 Lạc Long Quân,District 11,10.76457,106.64259,OSM campus outline,way/458865817,mapped,mapped
+Trường Tiểu học Quyết Thắng,,Quyết Thắng Primary School,Primary,391 Lê Đại Hành,District 11,10.76627,106.65253,OSM campus outline,way/457432437,estimated,mapped
+Trường Tiểu học Trần Văn Ơn,đường Lạc Long Quân,Trần Văn Ơn Primary School,Primary,612 Lạc Long Quân,District 11,10.77320,106.64720,OSM campus outline,way/421970955,estimated,mapped
+Trường Tiểu học Trưng Trắc,,Trưng Trắc Primary School,Primary,160 Nguyễn Thị Nhỏ,District 11,10.77429,106.65334,OSM campus outline,way/457601647,estimated,estimated
+Trường Tiểu học Bành Văn Trân,,Bành Văn Trân Primary School,Primary,near Chử Đồng Tử,Tân Bình,10.78804,106.65734,OSM campus outline,way/495697586,estimated,estimated
+Trường Tiểu học Bình Giã,đường Hẻm 686 Cách mạng tháng 8,Bình Giã Primary School,Primary,Hẻm 686 Cách mạng tháng 8,Tân Bình,10.78916,106.66480,OSM campus outline,way/496059276,estimated,estimated
+Trường Tiểu học Bình Giã,,Bình Giã Primary School,Primary,near Hẻm 154 Phạm Văn Hai,Tân Bình,10.79316,106.66162,OSM campus outline,way/1225163273,estimated,mapped
+Trường Tiểu học Bình Giã,đường Phạm Văn Hai,Bình Giã Primary School,Primary,31/17 Phạm Văn Hai,Tân Bình,10.79258,106.66366,OSM building,way/554308032,estimated,mapped
+Trường Tiểu học Cách Mạng Tháng Tám CS1,,Cách Mạng Tháng Tám CS1 Primary School,Primary,near Trường Chinh,Tân Bình,10.79399,106.65079,OSM campus outline,way/1235472355,estimated,estimated
+Trường Tiểu học Chi Lăng,,Chi Lăng Primary School,Primary,near Khai Trí,Tân Bình,10.78463,106.65813,OSM campus outline,way/548422793,estimated,mapped
+Trường Tiểu học Đống Đa,đường Đất Thánh,Đống Đa Primary School,Primary,1 Đất Thánh,Tân Bình,10.78152,106.65604,OSM campus outline,way/368943977,estimated,estimated
+Trường Tiểu học Đức Trí,,Đức Trí Primary School,Primary,near Hẻm 10 Thiên Phước,Tân Bình,10.77801,106.65530,"OSM point only (name on the map, no campus drawn)",node/1606180394,none,none
+Trường Tiểu học Hoàng Văn Thụ,,Hoàng Văn Thụ Primary School,Primary,55 Hoàng Việt,Tân Bình,10.79341,106.65861,OSM campus outline,way/1225035801,mapped,mapped
+Trường Tiểu học Hùng Vương,đường Hưng Hóa,Hùng Vương Primary School,Primary,2 Hưng Hóa,Tân Bình,10.78665,106.66103,OSM campus outline,way/897864387,estimated,mapped
+Trường Tiểu học Lạc Long Quân,,Lạc Long Quân Primary School,Primary,near Hẻm 947 Lạc Long Quân,Tân Bình,10.78646,106.65079,OSM campus outline,way/1236781075,estimated,mapped
+Trường Tiểu học Lê Văn Sỹ,,Lê Văn Sỹ Primary School,Primary,322 Nguyễn Trọng Tuyển,Tân Bình,10.79863,106.66701,OSM campus outline,way/376483152,mapped,mapped
+Trường Tiểu học Ngọc Hồi,,Ngọc Hồi Primary School,Primary,321 Lý Thường Kiệt,Tân Bình,10.77847,106.65558,OSM campus outline,way/147394881,estimated,estimated
+Trường Tiểu học Nguyễn Khuyến,,Nguyễn Khuyến Primary School,Primary,near Trần Mai Ninh,Tân Bình,10.79322,106.64733,OSM campus outline,way/1235472345,estimated,estimated
+Trường Tiểu học Nguyễn Thanh Tuyền,,Nguyễn Thanh Tuyền Primary School,Primary,near Bùi Thị Xuân,Tân Bình,10.79963,106.66243,OSM campus outline,way/1113130584,estimated,mapped
+Trường Tiểu học Nguyễn Văn Kip,,Nguyễn Văn Kip Primary School,Primary,near Hẻm 45 Trần Thái Tông,Tân Bình,10.81933,106.63324,"OSM point only (name on the map, no campus drawn)",node/7796514386,none,none
+Trường Tiểu học Nguyễn Văn Trỗi,,Nguyễn Văn Trỗi Primary School,Primary,near Hẻm 717 Lý Thường Kiệt,Tân Bình,10.79096,106.65183,OSM campus outline,way/675758904,estimated,mapped
+Trường Tiểu học Phan Huy Ích,,Phan Huy Ích Primary School,Primary,139 Phan Huy Ích,Tân Bình,10.83062,106.63247,OSM campus outline,way/712570087,estimated,mapped
+Trường Tiểu học Sơn Cang,,Sơn Cang Primary School,Primary,near Hẻm 28 Văn Chung,Tân Bình,10.80852,106.64611,OSM campus outline,way/593694877,estimated,estimated
+Trường Tiểu học Tân Sơn Nhất,,Tân Sơn Nhất Primary School,Primary,43 Thăng Long,Tân Bình,10.80639,106.66178,OSM campus outline,way/197995294,estimated,mapped
+Trường Tiểu học Thân Nhân Trung,,Thân Nhân Trung Primary School,Primary,83 Nguyễn Đức Thuận,Tân Bình,10.80624,106.64035,OSM campus outline,way/1234106561,estimated,estimated
+Trường Tiểu học Trần Quốc Toản,đường Đồng Đen,Trần Quốc Toản Primary School,Primary,114 Đồng Đen,Tân Bình,10.79274,106.64391,OSM campus outline,way/373726331,mapped,mapped
+Trường Tiểu học Trần Quốc Tuấn,,Trần Quốc Tuấn Primary School,Primary,near Cộng Hòa,Tân Bình,10.80132,106.64911,OSM campus outline,way/197690878,estimated,mapped
+Trường Tiểu học Yên Thế,,Yên Thế Primary School,Primary,31 Núi Thành,Tân Bình,10.80131,106.64287,OSM campus outline,way/307245769,estimated,estimated
+Trươờng Tiểu học Lê Thị Hồng Gấm,,Trươờng Tiểu học Lê Thị Hồng Gấm,Primary,near Đường Bàu Cát 8,Tân Bình,10.78517,106.64425,OSM campus outline,way/377308566,mapped,mapped
+Tiểu học Hiệp Bình Phước,,Hiệp Bình Phước Primary School,Primary,630 Quốc lộ 13,Thủ Đức,10.85255,106.72136,OSM campus outline,way/331794262,estimated,estimated
+Trường Tiểu học Bình Quới,,Bình Quới Primary School,Primary,18/18 số 22,Thủ Đức,10.85434,106.74558,OSM campus outline,way/1022840987,none,mapped
+Trường Tiểu học Bình Triệu,,Bình Triệu Primary School,Primary,144/12 Quốc lộ 13,Thủ Đức,10.82915,106.71535,OSM campus outline,way/1022840978,mapped,mapped
+Trường Tiểu học Đào Sơn Tây,,Đào Sơn Tây Primary School,Primary,32A Hiệp Bình,Thủ Đức,10.84608,106.72157,OSM campus outline,way/1022915749,mapped,mapped
+Trường Tiểu học Đặng Thị Rành,,Đặng Thị Rành Primary School,Primary,137 Quốc lộ 13 cũ,Thủ Đức,10.86209,106.72110,OSM campus outline,way/504399220,mapped,mapped
+Trường Tiểu học Đặng Văn Bất,,Đặng Văn Bất Primary School,Primary,30/6 số 35,Thủ Đức,10.85598,106.74801,OSM campus outline,way/1022840988,estimated,mapped
+Trường Tiểu học Đỗ Tấn Phong,,Đỗ Tấn Phong Primary School,Primary,near Đường số 11,Thủ Đức,10.85743,106.77638,OSM campus outline,way/503216464,estimated,estimated
+Trường Tiểu học Hiệp Bình Chánh,,Hiệp Bình Chánh Primary School,Primary,29 số 1,Thủ Đức,10.83181,106.72992,OSM campus outline,way/1022915750,estimated,mapped
+Trường Tiểu học Hoàng Diệu,,Hoàng Diệu Primary School,Primary,33 Lê Văn Chí,Thủ Đức,10.85592,106.77328,OSM campus outline,way/503216458,mapped,mapped
+Trường Tiểu học Linh,,Linh Primary School,Primary,170 Tô Ngọc Vân,Thủ Đức,10.85530,106.75091,OSM campus outline,way/1022840989,estimated,estimated
+Trường Tiểu học Linh Chiểu,,Linh Chiểu Primary School,Primary,48/45 Chương Dương,Thủ Đức,10.85525,106.75897,OSM campus outline,way/1023704925,none,mapped
+Trường Tiểu học Linh Tây,,Linh Tây Primary School,Primary,16/5 số 4,Thủ Đức,10.85601,106.75465,OSM campus outline,way/1022840986,estimated,estimated
+Trường Tiểu học Lương Thế Vinh,,Lương Thế Vinh Primary School,Primary,near Đường Dân Chủ,Thủ Đức,10.84585,106.76315,OSM campus outline,way/499426683,estimated,mapped
+Trường Tiểu học Nguyễn Trung Trực,,Nguyễn Trung Trực Primary School,Primary,962 Kha Vạn Cân,Thủ Đức,10.85190,106.75516,OSM campus outline,way/306551281,estimated,mapped
+Trường Tiểu học Nguyễn Văn Banh,,Nguyễn Văn Banh Primary School,Primary,7/9A số 3,Thủ Đức,10.83546,106.75885,OSM campus outline,way/1022840990,mapped,estimated
+Trường Tiểu học Nguyễn Văn Lịch,,Nguyễn Văn Lịch Primary School,Primary,66 Dường So 6,Thủ Đức,10.87747,106.76972,OSM campus outline,way/1022915748,estimated,estimated
+Trường Tiểu học Nguyễn Văn Triết,,Nguyễn Văn Triết Primary School,Primary,57 Hoàng Diệu 2,Thủ Đức,10.85827,106.76388,OSM campus outline,way/292021995,estimated,estimated
+Trường Tiểu học Từ Đức,Cơ sở 1,Từ Đức Primary School,Primary,6 Đoàn Kết,Thủ Đức,10.84545,106.76800,OSM campus outline,way/1022840977,estimated,mapped
+Trường Tiểu học Từ Đức,Cơ sở 2,Từ Đức Primary School,Primary,43 Số 4,Thủ Đức,10.84704,106.76378,OSM campus outline,way/499426681,estimated,mapped
+Trường Tiểu học Xuân Hiệp,Cơ sở chính,Xuân Hiệp Primary School,Primary,near Hẻm 154,Thủ Đức,10.87892,106.76822,OSM campus outline,way/1022840981,estimated,mapped
+Trường Tiểu học Xuân Hiệp,Cơ sở 2,Xuân Hiệp Primary School,Primary,near Hẻm 171 Quốc lộ 1K,Thủ Đức,10.88311,106.76808,OSM campus outline,way/1022840983,estimated,estimated
+Trường Tiểu học Xuân Hiệp,Cơ sở 3,Xuân Hiệp Primary School,Primary,near Hẻm 109 Đường Số 8,Thủ Đức,10.87940,106.77623,OSM campus outline,way/1022840982,estimated,estimated
+Trường Tiểu học Âu Cơ,,Âu Cơ Primary School,Primary,23/13 Trần Văn Cẩn,Tân Phú,10.76165,106.63098,OSM campus outline,way/502532600,estimated,mapped
+Trường Tiểu học Duy Tân,,Duy Tân Primary School,Primary,near Lê Thận,Tân Phú,10.77440,106.62997,OSM campus outline,way/377308570,estimated,mapped
+Trường Tiểu học Đinh Bộ Lĩnh,đường Duong Bờ Bao Tân Thắng,Đinh Bộ Lĩnh Primary School,Primary,91B Duong Bờ Bao Tân Thắng,Tân Phú,10.80258,106.62189,OSM campus outline,way/961620951,estimated,mapped
+Trường Tiểu học Đoàn Thị Điểm,đường Trần Văn Ơn,Đoàn Thị Điểm Primary School,Primary,16 Trần Văn Ơn,Tân Phú,10.80233,106.63040,OSM campus outline,way/549509783,estimated,mapped
+Trường Tiểu học Hiệp Tân,,Hiệp Tân Primary School,Primary,252/16 Phan Anh,Tân Phú,10.76878,106.62480,OSM campus outline,way/456799178,estimated,mapped
+Trường Tiểu học Hồ Văn Cường,,Hồ Văn Cường Primary School,Primary,Trịnh Đình Trọng,Tân Phú,10.77443,106.64339,OSM campus outline,way/567687739,mapped,mapped
+Trường Tiểu học Huỳnh Văn Chính,,Huỳnh Văn Chính Primary School,Primary,Huỳnh Thiện Lộc,Tân Phú,10.78033,106.63889,OSM campus outline,way/421603564,estimated,mapped
+Trường Tiểu học Lê Lai,,Lê Lai Primary School,Primary,150 Tây Thạnh,Tân Phú,10.81269,106.62173,OSM campus outline,way/1037121117,mapped,mapped
+Trường Tiểu học Lê Văn Tám,đường Độc Lập,Lê Văn Tám Primary School,Primary,145 Độc Lập,Tân Phú,10.79224,106.63042,OSM campus outline,way/509172794,estimated,mapped
+Trường Tiểu học Phan Chu Trinh,,Phan Chu Trinh Primary School,Primary,78 Thạch Lam,Tân Phú,10.77800,106.62651,OSM campus outline,way/341220066,estimated,mapped
+Trường Tiểu học Tân Hóa,,Tân Hóa Primary School,Primary,near Hẻm 47 Kênh Tân Hóa,Tân Phú,10.76323,106.63469,OSM campus outline,way/509025842,estimated,mapped
+Trường Tiểu học Tân Hương,,Tân Hương Primary School,Primary,near Hẻm 211 Tân Quý,Tân Phú,10.79358,106.62165,OSM campus outline,way/1033748993,mapped,mapped
+Trường Tiểu học Tân Sơn Nhì,,Tân Sơn Nhì Primary School,Primary,905/4 Đặng Thế Phong,Tân Phú,10.79844,106.63680,OSM campus outline,way/1113129735,mapped,mapped
+Trường Tiểu học Tân Thới,,Tân Thới Primary School,Primary,61 Đỗ Thừa Luông,Tân Phú,10.79201,106.61692,OSM campus outline,way/1035102501,estimated,estimated
+Trường Tiểu học Tô Vĩnh Diện,,Tô Vĩnh Diện Primary School,Primary,13 Đô Đốc Lộc,Tân Phú,10.79133,106.61963,OSM campus outline,way/1033748986,mapped,mapped
+Trường Tiểu học Võ Thị Sáu,đường Nguyễn Sơn,Võ Thị Sáu Primary School,Primary,343 Nguyễn Sơn,Tân Phú,10.78431,106.62107,OSM campus outline,way/508344626,estimated,mapped
+THọc-Tiểu học Phú Đông -Võ Thị Sáu-Ấp Bến Ngự- Phú Đông-,,THọc-Tiểu học Phú Đông -Võ Thị Sáu-Ấp Bến Ngự- Phú Đông-,Primary,,outside the 17 districts,10.71911,106.80036,"OSM point only (name on the map, no campus drawn)",node/7805805086,none,none
+Trường Tiểu học An Bình,,An Bình Primary School,Primary,near Đỗ Mười,outside the 17 districts,10.87640,106.75732,OSM campus outline,way/291853374,estimated,estimated
+Trường Tiểu học An Bình B,,An Bình B Primary School,Primary,near Chu Văn An,outside the 17 districts,10.87428,106.75463,OSM campus outline,way/291853368,estimated,mapped
+Trường Tiểu học An Hòa,,An Hòa Primary School,Primary,near Hẻm 448 Quốc Lộ 51,outside the 17 districts,10.89472,106.86193,OSM campus outline,way/997832519,estimated,mapped
+Trường Tiểu học An Hòa CS2,,An Hòa CS2 Primary School,Primary,336 Ngô Quyền,outside the 17 districts,10.88558,106.85983,"OSM point only (name on the map, no campus drawn)",node/11244194812,none,none
+Trường Tiểu học An Lạc 1,,An Lạc 1 Primary School,Primary,401 Kinh Dương Vương,outside the 17 districts,10.72874,106.60994,OSM campus outline,way/508741166,estimated,mapped
+Trường Tiểu học An Lạc 2,,An Lạc 2 Primary School,Primary,127 Phùng Tá Chu,outside the 17 districts,10.75378,106.62079,OSM campus outline,way/508741170,estimated,mapped
+Trường Tiểu học An Lạc 3,,An Lạc 3 Primary School,Primary,504/58C Kinh Dương Vương,outside the 17 districts,10.73884,106.61305,OSM campus outline,way/508741159,estimated,mapped
+Trường Tiểu học An Phú Tây,,An Phú Tây Primary School,Primary,near Đường An Phú Tây - Hưng Long,outside the 17 districts,10.68557,106.60263,OSM campus outline,way/489591416,estimated,estimated
+Trường Tiểu học Ấp Đình,,Ấp Đình Primary School,Primary,near Đường Tô Ký 12,outside the 17 districts,10.88221,106.60401,OSM campus outline,way/1313432478,mapped,mapped
+Trường Tiểu học Bình An,,Bình An Primary School,Primary,near Quốc lộ 1K,outside the 17 districts,10.89105,106.78507,OSM campus outline,way/291493817,estimated,mapped
+Trường Tiểu học Bình Chiểu,,Bình Chiểu Primary School,Primary,902 Tỉnh lộ 43,outside the 17 districts,10.88094,106.72992,OSM campus outline,way/503373116,estimated,estimated
+Trường Tiểu học Bình Hưng,,Bình Hưng Primary School,Primary,26 số 8,outside the 17 districts,10.72664,106.65276,OSM campus outline,way/419720007,estimated,mapped
+Trường Tiểu học Bình Hưng Hòa,đường số 18,Bình Hưng Hòa Primary School,Primary,88/2 số 18,outside the 17 districts,10.82268,106.60523,OSM campus outline,way/1033748938,estimated,mapped
+Trường Tiểu học Bình Hưng Hòa,,Bình Hưng Hòa Primary School,Primary,near Hẻm 163 Phạm Đăng Giảng,outside the 17 districts,10.81522,106.60317,OSM campus outline,way/1237558766,estimated,mapped
+Trường Tiểu học Bình Tân,,Bình Tân Primary School,Primary,near Đường số 55,outside the 17 districts,10.75186,106.59785,OSM campus outline,way/493155212,estimated,mapped
+Trường Tiểu học Bình Thuận,,Bình Thuận Primary School,Primary,151 Ấp Chiến lược,outside the 17 districts,10.78987,106.60496,OSM campus outline,way/1035102499,estimated,estimated
+Trường Tiểu học Bình Trị 1,,Bình Trị 1 Primary School,Primary,620 Hương Lộ 2,outside the 17 districts,10.76906,106.61060,OSM campus outline,way/509025868,estimated,mapped
+Trường Tiểu học Bình Trị 2,,Bình Trị 2 Primary School,Primary,88A số 3,outside the 17 districts,10.74932,106.61693,OSM campus outline,way/509355556,estimated,mapped
+Trường Tiểu học Bình Trị Đông,,Bình Trị Đông Primary School,Primary,276/68 Tân Hoà Đông,outside the 17 districts,10.76446,106.62214,OSM campus outline,way/460352563,estimated,mapped
+Trường Tiểu học Bùi Hữu Nghĩa,,Bùi Hữu Nghĩa Primary School,Primary,389/34 Hẻm 389 Tỉnh lộ 10,outside the 17 districts,10.75444,106.62184,OSM campus outline,way/966519658,estimated,mapped
+Trường Tiểu học Bùi Văn Ba,,Bùi Văn Ba Primary School,Primary,near Đường số 4,outside the 17 districts,10.72097,106.69721,OSM campus outline,way/1157454391,mapped,estimated
+Trường Tiểu học Đại Phước,,Đại Phước Primary School,Primary,,outside the 17 districts,10.73517,106.81353,OSM campus outline,way/1098704342,mapped,mapped
+Trường Tiểu học Đinh Công Tráng,đường Hẻm 945/31 Quốc lộ 1,Đinh Công Tráng Primary School,Primary,945/31/77 Hẻm 945/31 Quốc lộ 1,outside the 17 districts,10.72040,106.60292,OSM campus outline,way/1309894127,mapped,mapped
+Trường Tiểu học Hà Huy Giáp,,Hà Huy Giáp Primary School,Primary,near Nguyễn Thị Sáu,outside the 17 districts,10.87807,106.68023,OSM campus outline,way/327442182,mapped,mapped
+Trường Tiểu học Huỳnh Thúc Kháng,,Huỳnh Thúc Kháng Primary School,Primary,47/13 Hẻm 47 đường số 9,outside the 17 districts,10.80171,106.60094,OSM campus outline,way/1309894152,estimated,mapped
+Trường Tiểu học Kim Đồng,,Kim Đồng Primary School,Primary,,outside the 17 districts,10.86511,106.65810,OSM campus outline,way/327591204,mapped,mapped
+Trường Tiểu học Lạc Hồng,,Lạc Hồng Primary School,Primary,1014/88/11 Hẻm 1014/88 Tân Kỳ Tân Quý,outside the 17 districts,10.79243,106.59989,OSM campus outline,way/961616545,estimated,mapped
+Trường Tiểu học Lâm Văn Bền,,Lâm Văn Bền Primary School,Primary,Huỳnh Tấn Phát,outside the 17 districts,10.69196,106.74177,OSM campus outline,way/532477272,mapped,mapped
+Trường Tiểu học Lê Công Phép,,Lê Công Phép Primary School,Primary,số 1,outside the 17 districts,10.73764,106.62121,OSM campus outline,way/856455229,mapped,mapped
+Trường Tiểu học Lê Quang Định,,Lê Quang Định Primary School,Primary,near Hoa Anh Đào,outside the 17 districts,10.70733,106.70774,OSM campus outline,way/1035102503,estimated,estimated
+Trường Tiểu học Lê Quý Đôn,đường số 5,Lê Quý Đôn Primary School,Primary,số 5,outside the 17 districts,10.70486,106.64633,OSM campus outline,way/1110478802,estimated,mapped
+Trường Tiểu học Lê Trọng Tấn,,Lê Trọng Tấn Primary School,Primary,24 Hẻm 79 đường số 4,outside the 17 districts,10.80677,106.60442,OSM campus outline,way/494796937,estimated,mapped
+Trường Tiểu học Lê Văn Thọ,đường Nguyễn Thị Kiểu,Lê Văn Thọ Primary School,Primary,225 Nguyễn Thị Kiểu,outside the 17 districts,10.86830,106.64328,OSM campus outline,way/516774790,mapped,mapped
+Trường Tiểu học Long Hưng,,Long Hưng Primary School,Primary,,outside the 17 districts,10.87246,106.85702,OSM campus outline,way/982772406,estimated,mapped
+Trường Tiểu học Lương Thế Vinh,đường số 16,Lương Thế Vinh Primary School,Primary,26 số 16,outside the 17 districts,10.74642,106.61625,OSM building,way/457602440,estimated,mapped
+Trường Tiểu học Lý Tự Trọng,,Lý Tự Trọng Primary School,Primary,near Hẻm 112/9 Nguyễn Văn Quá,outside the 17 districts,10.82970,106.62834,OSM campus outline,way/1415711583,estimated,estimated
+Trường Tiểu học Nguyễn An Khương,,Nguyễn An Khương Primary School,Primary,near Đường C,outside the 17 districts,10.82671,106.61521,OSM campus outline,way/1207645817,estimated,mapped
+Trường Tiểu học Nguyễn Bỉnh Khiêm,,Nguyễn Bỉnh Khiêm Primary School,Primary,near Đường D4,outside the 17 districts,10.71588,106.66225,OSM campus outline,way/1205534180,estimated,mapped
+Trường Tiểu học Nguyễn Bỉnh Khiêm,đường Quốc lộ 1K,Nguyễn Bỉnh Khiêm Primary School,Primary,Quốc lộ 1K,outside the 17 districts,10.88899,106.77975,OSM campus outline,way/291493796,mapped,mapped
+Trường Tiểu học Nguyễn Công Trứ,đường Hẻm 964 Hương lộ 2,Nguyễn Công Trứ Primary School,Primary,964/64 Hẻm 964 Hương lộ 2,outside the 17 districts,10.77309,106.59659,OSM campus outline,way/1309894143,mapped,mapped
+Trường Tiểu học Nguyễn Du,,Nguyễn Du Primary School,Primary,Nguyễn Văn Quá,outside the 17 districts,10.84807,106.63579,"OSM point only (name on the map, no campus drawn)",node/5207511122,none,none
+Trường Tiểu học Nguyễn Khuyến,đường Dông Hưng Thuận 17,Nguyễn Khuyến Primary School,Primary,Dông Hưng Thuận 17,outside the 17 districts,10.85062,106.63845,"OSM point only (name on the map, no campus drawn)",node/5207580621,none,none
+Trường Tiểu học Nguyễn Thái Bình,,Nguyễn Thái Bình Primary School,Primary,near Đường Nguyễn Văn Vân,outside the 17 districts,10.87691,106.63481,OSM campus outline,way/516639202,mapped,mapped
+Trường Tiểu học Nguyễn Thị Định,đường Tân Thới Nhất 1,Nguyễn Thị Định Primary School,Primary,4 Tân Thới Nhất 1,outside the 17 districts,10.83056,106.61576,OSM campus outline,way/1309219489,mapped,mapped
+Trường Tiểu học Nguyễn Thị Nuôi,,Nguyễn Thị Nuôi Primary School,Primary,Tô Ký,outside the 17 districts,10.88595,106.60553,OSM campus outline,way/1313432470,mapped,mapped
+Trường Tiểu học Nguyễn Thị Sáu,,Nguyễn Thị Sáu Primary School,Primary,,outside the 17 districts,10.89279,106.86566,OSM campus outline,way/986516012,estimated,mapped
+Trường Tiểu học Nguyễn Trãi,,Nguyễn Trãi Primary School,Primary,near Đường Chung Thị Minh,outside the 17 districts,10.87418,106.64822,OSM campus outline,way/327596576,estimated,estimated
+Trường Tiểu học Nguyễn Văn Tây,,Nguyễn Văn Tây Primary School,Primary,near Đường số 5,outside the 17 districts,10.87574,106.72224,OSM campus outline,way/503373104,estimated,estimated
+Trường Tiểu học Nguyễn Việt Hồng,,Nguyễn Việt Hồng Primary School,Primary,,outside the 17 districts,10.69514,106.72829,OSM campus outline,way/1035102523,estimated,estimated
+Trường Tiểu học Pathway Tuệ Đức,"Cơ sở Tân Thới Nhất 6, Quận 12",Pathway Tuệ Đức Primary School,Primary,39A Tân Thới Nhất 6,outside the 17 districts,10.83518,106.60974,OSM building,way/1229206709,estimated,mapped
+Trường Tiểu học Pathway Tuệ Đức,"Cơ sở Hà Huy Giáp, Quận 12",Pathway Tuệ Đức Primary School,Primary,6 Hà Huy Giáp,outside the 17 districts,10.85191,106.67939,OSM building,way/1229206190,estimated,mapped
+Trường Tiểu học Phạm Hùng,,Phạm Hùng Primary School,Primary,near Đường số 6A,outside the 17 districts,10.71644,106.68356,OSM campus outline,way/1035102538,mapped,mapped
+Trường Tiểu học Phạm Văn Chiêu,,Phạm Văn Chiêu Primary School,Primary,near Nguyễn Thị Nhuần,outside the 17 districts,10.85949,106.68700,"OSM point only (name on the map, no campus drawn)",node/2340079033,none,none
+Trường Tiểu học Phong Phú,,Phong Phú Primary School,Primary,near Văn Tiến Dũng,outside the 17 districts,10.69051,106.65490,OSM campus outline,way/421977491,estimated,estimated
+Trường Tiểu học Phong Phú 2,,Phong Phú 2 Primary School,Primary,near Đường Số 9,outside the 17 districts,10.69141,106.64633,OSM campus outline,way/597712893,mapped,mapped
+Trường Tiểu học Phù Đổng,đường Lô Tư,Phù Đổng Primary School,Primary,73 Lô Tư,outside the 17 districts,10.78498,106.59930,OSM campus outline,way/1033748970,mapped,mapped
+Trường Tiểu học Phú Hữu,,Phú Hữu Primary School,Primary,near Lý Thái Tổ,outside the 17 districts,10.74707,106.79523,OSM campus outline,way/1098537791,mapped,mapped
+Trường Tiểu học Phú Long,,Phú Long Primary School,Primary,near Cách Mạng Tháng Tám,outside the 17 districts,10.88900,106.70008,OSM campus outline,way/627779299,estimated,estimated
+Trường Tiểu học Quang Trung,,Quang Trung Primary School,Primary,,outside the 17 districts,10.84870,106.61278,OSM campus outline,way/1313687996,mapped,mapped
+Trường Tiểu học Tạ Uyên,đường Lê Văn Lương,Tạ Uyên Primary School,Primary,Lê Văn Lương,outside the 17 districts,10.69227,106.70205,OSM campus outline,way/1035102504,none,mapped
+Trường Tiểu học Tam Bình,,Tam Bình Primary School,Primary,71 số 10,outside the 17 districts,10.86858,106.73787,OSM campus outline,way/1022840980,estimated,estimated
+Trường Tiểu học Tây Bắc Lân,,Tây Bắc Lân Primary School,Primary,near Nguyễn Thị Huê,outside the 17 districts,10.84661,106.60442,OSM campus outline,way/1084373321,estimated,estimated
+Trường Tiểu học Thái Văn Lung,,Thái Văn Lung Primary School,Primary,93/6 Tam Châu,outside the 17 districts,10.86635,106.74437,OSM campus outline,way/1022840979,estimated,estimated
+Trường Tiểu học Thới Tam,,Thới Tam Primary School,Primary,near Trần Thị Bốc,outside the 17 districts,10.88996,106.60157,OSM campus outline,way/531191854,estimated,mapped
+Trường Tiểu học Trần Quang Cơ,,Trần Quang Cơ Primary School,Primary,near Tân Chánh Hiệp 26,outside the 17 districts,10.86816,106.61793,OSM campus outline,way/1313813038,estimated,mapped
+Trường Tiểu học Trần Quốc Toản,đường Nguyễn Thị Kiêu,Trần Quốc Toản Primary School,Primary,4 Nguyễn Thị Kiêu,outside the 17 districts,10.87528,106.65051,OSM campus outline,way/1313995384,mapped,mapped
+Trường Tiểu học Trần Văn Ơn,,Trần Văn Ơn Primary School,Primary,near Hồ Văn Long,outside the 17 districts,10.82240,106.60037,OSM campus outline,way/1353104670,estimated,estimated
+Trường Tiểu học Trần Văn Vân,,Trần Văn Vân Primary School,Primary,near Đường số 11,outside the 17 districts,10.87550,106.74376,OSM campus outline,way/503561806,estimated,estimated
+Trường Tiểu học Trương Định,,Trương Định Primary School,Primary,near Đường B,outside the 17 districts,10.82271,106.62392,OSM campus outline,way/548991024,mapped,mapped
+Trường Tiểu học Trương Văn Hải,,Trương Văn Hải Primary School,Primary,76 Phú Châu,outside the 17 districts,10.86594,106.74778,OSM campus outline,way/291853361,estimated,estimated
+Trường Tiểu học Trương Văn Ngài,,Trương Văn Ngài Primary School,Primary,near Đường Liên Xã Thị Trấn Tân Hiệp,outside the 17 districts,10.89427,106.59520,"OSM point only (name on the map, no campus drawn)",node/4544588290,none,none
+Trường Tiểu học Vĩnh Phú,,Vĩnh Phú Primary School,Primary,,outside the 17 districts,10.88276,106.69623,"OSM point only (name on the map, no campus drawn)",node/11224525004,none,none
+Trường Tiểu học Võ Thị Sáu,,Võ Thị Sáu Primary School,Primary,near Đường N1,outside the 17 districts,10.87408,106.63352,OSM campus outline,way/516639191,estimated,estimated
+Trường Trung - Tiểu học Việt Anh 2,,Trường Trung - Tiểu học Việt Anh 2,Primary,near Đường M,outside the 17 districts,10.88905,106.76459,OSM campus outline,way/1144380342,estimated,mapped
+Trường THCS Bình Lợi Trung,,Bình Lợi Trung Secondary School,THCS (lower secondary),179 Đặng Thùy Trâm,Bình Thạnh,10.83061,106.70107,OSM campus outline,way/1036018833,mapped,mapped
+Trường THCS Bình Quới Tây,,Bình Quới Tây Secondary School,THCS (lower secondary),376A Bình Quới,Bình Thạnh,10.82220,106.73376,OSM campus outline,way/907749709,estimated,mapped
+Trường THCS Cù Chính Lan,,Cù Chính Lan Secondary School,THCS (lower secondary),near Đường số 3,Bình Thạnh,10.81579,106.71742,OSM campus outline,way/1037121094,estimated,estimated
+Trường THCS Cửu Long,,Cửu Long Secondary School,THCS (lower secondary),2 Võ Duy Ninh,Bình Thạnh,10.79158,106.71475,OSM campus outline,way/1036206965,estimated,estimated
+Trường THCS Điện Biên,,Điện Biên Secondary School,THCS (lower secondary),195/29 Xô Viết Nghệ Tĩnh,Bình Thạnh,10.79953,106.70921,OSM campus outline,way/404418721,estimated,estimated
+Trường THCS Đống Đa,,Đống Đa Secondary School,THCS (lower secondary),46 Võ Oanh,Bình Thạnh,10.80480,106.71790,OSM campus outline,way/597466820,estimated,mapped
+Trường THCS Hà Huy Tập,đường Phan Đăng Lưu,Hà Huy Tập Secondary School,THCS (lower secondary),7 Phan Đăng Lưu,Bình Thạnh,10.80240,106.69405,OSM campus outline,way/854573859,estimated,mapped
+Trường THCS Lam Sơn,,Lam Sơn Secondary School,THCS (lower secondary),near Đường Bùi Hữu Nghĩa,Bình Thạnh,10.79971,106.70012,OSM campus outline,way/292074916,estimated,mapped
+Trường THCS Lê Văn Tám,,Lê Văn Tám Secondary School,THCS (lower secondary),107F Chu Văn An,Bình Thạnh,10.80962,106.70852,OSM campus outline,way/1036206962,estimated,mapped
+Trường THCS Phú Mỹ,,Phú Mỹ Secondary School,THCS (lower secondary),120B Ngô Tất Tố,Bình Thạnh,10.79216,106.71205,OSM campus outline,way/192512397,mapped,estimated
+Trường THCS Rạng Đông,,Rạng Đông Secondary School,THCS (lower secondary),,Bình Thạnh,10.81709,106.70252,OSM campus outline,way/1036206948,mapped,mapped
+Trường THCS Thanh Đa,,Thanh Đa Secondary School,THCS (lower secondary),1/40 Hẻm 1/40 Thanh Đa,Bình Thạnh,10.81340,106.71996,OSM campus outline,way/1037121101,estimated,estimated
+Trường THCS Trương Công Định,,Trương Công Định Secondary School,THCS (lower secondary),131 Lê Văn Duyệt,Bình Thạnh,10.80214,106.69619,OSM campus outline,way/854573855,estimated,mapped
+Trường THCS Gò Vấp,,Gò Vấp Secondary School,THCS (lower secondary),1 Nguyễn Du,Gò Vấp,10.82540,106.68543,OSM campus outline,way/1036030775,estimated,mapped
+Trường THCS Huỳnh Văn Nghệ,,Huỳnh Văn Nghệ Secondary School,THCS (lower secondary),near Hẻm 237/98 Phạm Văn Chiêu,Gò Vấp,10.85560,106.64762,OSM campus outline,way/1036030811,mapped,mapped
+Trường THCS Lý Tự Trọng,,Lý Tự Trọng Secondary School,THCS (lower secondary),578 Lê Đức Thọ,Gò Vấp,10.84597,106.67074,OSM campus outline,way/1308720668,mapped,mapped
+Trường THCS Nguyễn Du,,Nguyễn Du Secondary School,THCS (lower secondary),near Hẻm 405 Thống Nhất,Gò Vấp,10.84429,106.66239,OSM campus outline,way/1036030788,estimated,estimated
+Trường THCS Nguyễn Trãi,đường Lê Đức Thọ,Nguyễn Trãi Secondary School,THCS (lower secondary),1370 Lê Đức Thọ,Gò Vấp,10.85563,106.65692,OSM campus outline,way/327452952,estimated,estimated
+Trường THCS Nguyễn Trãi,đường Lê Đức Thọ,Nguyễn Trãi Secondary School,THCS (lower secondary),1370 Lê Đức Thọ,Gò Vấp,10.85452,106.66087,"OSM point only (name on the map, no campus drawn)",node/4998946022,none,none
+Trường THCS Nguyễn Văn Nghi,,Nguyễn Văn Nghi Secondary School,THCS (lower secondary),near Lương Ngọc Quyến,Gò Vấp,10.82191,106.69145,OSM campus outline,way/371722454,estimated,mapped
+Trường THCS Nguyễn Văn Trỗi,đường Nguyễn Tuân,Nguyễn Văn Trỗi Secondary School,THCS (lower secondary),24 Nguyễn Tuân,Gò Vấp,10.81725,106.68189,OSM campus outline,way/493174208,estimated,estimated
+Trường THCS Nguyễn Văn Trỗi,Cơ sở 2,Nguyễn Văn Trỗi Secondary School,THCS (lower secondary),87 Lê Lợi,Gò Vấp,10.81958,106.68614,OSM campus outline,way/1036030774,estimated,mapped
+Trường THCS Phạm Văn Chiêu,,Phạm Văn Chiêu Secondary School,THCS (lower secondary),4 Phạm Văn Chiêu,Gò Vấp,10.84447,106.64186,OSM campus outline,way/1036030814,mapped,mapped
+Trường THCS Phan Tây Hồ,,Phan Tây Hồ Secondary School,THCS (lower secondary),near Hẻm 535 Thống Nhất,Gò Vấp,10.84750,106.66314,OSM campus outline,way/1036030806,estimated,estimated
+Trường THCS Phan Văn Trị,,Phan Văn Trị Secondary School,THCS (lower secondary),near Hẻm 424 Phan Văn Trị,Gò Vấp,10.82953,106.68640,OSM campus outline,way/498759033,mapped,mapped
+Trường THCS Thông Tây Hội,,Thông Tây Hội Secondary School,THCS (lower secondary),Quang Trung,Gò Vấp,10.83556,106.66274,OSM campus outline,way/1036030816,estimated,mapped
+Trường THCS Thông Tây Hội,Cơ sở 2,Thông Tây Hội Secondary School,THCS (lower secondary),near Hẻm 597/60 Quang Trung,Gò Vấp,10.83430,106.66245,OSM campus outline,way/1087651871,estimated,mapped
+Trường THCS Trường Sơn,đường Nguyễn Văn Bảo,Trường Sơn Secondary School,THCS (lower secondary),43 Nguyễn Văn Bảo,Gò Vấp,10.82223,106.68662,"OSM point only (name on the map, no campus drawn)",node/4999016323,none,none
+Trường THCS Trường Sơn,đường Nguyễn Thái Sơn,Trường Sơn Secondary School,THCS (lower secondary),43 Nguyễn Thái Sơn,Gò Vấp,10.81718,106.68237,"OSM point only (name on the map, no campus drawn)",node/4999029921,none,none
+Trường THCS Cầu Kiệu,,Cầu Kiệu Secondary School,THCS (lower secondary),32 Hoa Sữa,Phú Nhuận,10.79922,106.69163,OSM campus outline,way/1216840368,mapped,mapped
+Trường THCS Châu Văn Liêm,đường Phan Đăng Lưu,Châu Văn Liêm Secondary School,THCS (lower secondary),93 Phan Đăng Lưu,Phú Nhuận,10.80347,106.68780,OSM building holding the school's point,node/7018424191,estimated,mapped
+Trường THCS Đào Duy Anh,,Đào Duy Anh Secondary School,THCS (lower secondary),near Hẻm 125 Huỳnh Văn Bánh,Phú Nhuận,10.79163,106.67960,OSM campus outline,way/358051928,estimated,estimated
+Trường THCS Độc Lập,,Độc Lập Secondary School,THCS (lower secondary),near Hẻm 92 Thích Quảng Đức,Phú Nhuận,10.80608,106.68205,OSM campus outline,way/127299459,estimated,estimated
+Trường THCS Ngô Tất Tố,,Ngô Tất Tố Secondary School,THCS (lower secondary),near Đặng Văn Ngữ,Phú Nhuận,10.79663,106.67033,OSM campus outline,way/208938082,estimated,mapped
+Trường THCS Chu Văn An,đường Cống Quỳnh,Chu Văn An Secondary School,THCS (lower secondary),115 Cống Quỳnh,District 1,10.76507,106.68985,OSM campus outline,way/1295735926,estimated,mapped
+Trường THCS Đồng Khởi,,Đồng Khởi Secondary School,THCS (lower secondary),near Phan Văn Trường,District 1,10.76581,106.69715,OSM campus outline,way/807062692,estimated,estimated
+Trường THCS Huỳnh Khương Ninh,,Huỳnh Khương Ninh Secondary School,THCS (lower secondary),59-61 Huỳnh Khương Ninh,District 1,10.78930,106.69575,OSM campus outline,way/1295735928,estimated,mapped
+Trường THCS Minh Đức,,Minh Đức Secondary School,THCS (lower secondary),near Nguyễn Thái Học,District 1,10.76635,106.69574,OSM campus outline,way/807062681,mapped,mapped
+Trường THCS Nguyễn Du,đường Nguyễn Du,Nguyễn Du Secondary School,THCS (lower secondary),139 Nguyễn Du,District 1,10.77281,106.69396,OSM campus outline,way/263352329,estimated,mapped
+Trường THCS Trần Văn Ơn,,Trần Văn Ơn Secondary School,THCS (lower secondary),161B Nguyễn Văn Thủ,District 1,10.78812,106.69802,OSM campus outline,way/1507378792,estimated,mapped
+Trường THCS Văn Lang,,Văn Lang Secondary School,THCS (lower secondary),near Đặng Tất,District 1,10.79291,106.68785,"OSM point only (name on the map, no campus drawn)",node/3638294208,none,none
+Trường THCS Võ Trường Toản,đường Nguyễn Bỉnh Khiêm,Võ Trường Toản Secondary School,THCS (lower secondary),11 Nguyễn Bỉnh Khiêm,District 1,10.78616,106.70550,OSM campus outline,way/804925964,estimated,mapped
+Trường THCS An Phú,,An Phú Secondary School,THCS (lower secondary),near Đường Đặng Tiến Đông,District 2,10.80785,106.75160,OSM campus outline,way/322172170,estimated,estimated
+Trường THCS Giồng Ông Tố,,Giồng Ông Tố Secondary School,THCS (lower secondary),256B Nguyễn Duy Trinh,District 2,10.78814,106.75730,OSM campus outline,way/933080238,mapped,mapped
+Trường THCS Lương Định Của,,Lương Định Của Secondary School,THCS (lower secondary),near Lê Hiến Mai,District 2,10.77701,106.75298,OSM campus outline,way/366651483,mapped,mapped
+Trường THCS Nguyễn Thị Định,,Nguyễn Thị Định Secondary School,THCS (lower secondary),near Phạm Hy Lượng,District 2,10.77113,106.76935,OSM campus outline,way/366651485,estimated,estimated
+Trường THCS Nguyễn Văn Trỗi,,Nguyễn Văn Trỗi Secondary School,THCS (lower secondary),near Đường số 48,District 2,10.78968,106.77285,OSM campus outline,way/1271675753,mapped,mapped
+Trường THCS Thạnh Mỹ Lợi,,Thạnh Mỹ Lợi Secondary School,THCS (lower secondary),42 Số 5,District 2,10.77481,106.77086,OSM campus outline,way/1306624204,mapped,mapped
+Trường THCS Trần Quốc Toản,,Trần Quốc Toản Secondary School,THCS (lower secondary),near Đường số 15,District 2,10.79306,106.73713,OSM campus outline,way/732489099,estimated,mapped
+Trường Tiểu học - THCS Pathway Tuệ Đức,"Cơ sở Lương Định Của, Thành phố Thủ Đức",- THCS Pathway Tuệ Đức Secondary School,THCS (lower secondary),1/5 Lương Định Của,District 2,10.78759,106.73556,OSM building,way/1221514015,estimated,mapped
+Trường Tiểu học - THCS Pathway Tuệ Đức,"Cơ sở 111 Lương Định Của, Thành phố Thủ Đức",- THCS Pathway Tuệ Đức Secondary School,THCS (lower secondary),111 Lương Định Của,District 2,10.78751,106.73280,OSM campus outline,way/1222146845,estimated,estimated
+Trường Tiểu học - THCS Pathway Tuệ Đức,"Cơ sở Nguyễn Thị Định, Thành phố Thủ Đức",- THCS Pathway Tuệ Đức Secondary School,THCS (lower secondary),644 Nguyễn Thị Định,District 2,10.77632,106.76558,OSM campus outline,way/1222156786,estimated,estimated
+Viện Thánh Kinh Thần Học,,Viện Thánh Kinh Thần Học,THCS (lower secondary),,District 2,10.78120,106.77423,"OSM point only (name on the map, no campus drawn)",node/10304893410,none,none
+Trường THCS Bàn Cờ,,Bàn Cờ Secondary School,THCS (lower secondary),16 Số 3,District 3,10.77292,106.68211,OSM campus outline,way/1152716049,estimated,estimated
+Trường THCS Colette,,Colette Secondary School,THCS (lower secondary),10 Hồ Xuân Hương,District 3,10.77591,106.68656,OSM campus outline,way/316897787,estimated,mapped
+Trường THCS Đoàn Thị Điểm,,Đoàn Thị Điểm Secondary School,THCS (lower secondary),413/86 Hẻm 413 Lê Văn Sỹ,District 3,10.78773,106.67509,OSM campus outline,way/943238244,estimated,estimated
+Trường THCS Hai Bà Trưng,,Hai Bà Trưng Secondary School,THCS (lower secondary),near Hai Bà Trưng,District 3,10.78853,106.69040,OSM campus outline,way/554450138,estimated,mapped
+Trường THCS Kiến Thiết,,Kiến Thiết Secondary School,THCS (lower secondary),near Hẻm 225 Nguyễn Đình Chiểu,District 3,10.77330,106.68633,OSM campus outline,way/465529204,estimated,estimated
+Trường THCS Lê Lợi,đường Võ Thị Sáu,Lê Lợi Secondary School,THCS (lower secondary),282 Võ Thị Sáu,District 3,10.77869,106.68212,OSM campus outline,way/316623543,estimated,estimated
+Trường THCS Lê Quý Đôn,đường Nguyễn Thị Minh Khai,Lê Quý Đôn Secondary School,THCS (lower secondary),10 Nguyễn Thị Minh Khai,District 3,10.77915,106.69365,OSM campus outline,way/465336081,estimated,mapped
+Trường THCS Lương Thế Vinh,,Lương Thế Vinh Secondary School,THCS (lower secondary),near Hẻm 472 Cách Mạng Tháng 8,District 3,10.78488,106.66910,OSM campus outline,way/828946371,estimated,estimated
+Trường THCS Phan Sào Nam,,Phan Sào Nam Secondary School,THCS (lower secondary),near Hẻm 661 Điện Biên Phủ,District 3,10.76823,106.67523,OSM campus outline,way/1185917703,estimated,estimated
+Trường PT Dân Lập Văn Hiến,,Trường PT Dân Lập Văn Hiến,THCS (lower secondary),near Tôn Thất Thuyết,District 4,10.75311,106.70744,OSM campus outline,way/226522663,estimated,estimated
+Trường THCS Chi Lăng,,Chi Lăng Secondary School,THCS (lower secondary),129/63A Nguyễn Hữu Hào,District 4,10.76277,106.70096,OSM campus outline,way/420032393,mapped,mapped
+Trường THCS Khánh Hội,,Khánh Hội Secondary School,THCS (lower secondary),near Nguyễn Thần Hiến,District 4,10.75517,106.71694,OSM campus outline,way/188114235,estimated,mapped
+Trường THCS Nguyễn Huệ,đường Nguyễn Khoái,Nguyễn Huệ Secondary School,THCS (lower secondary),42 Nguyễn Khoái,District 4,10.75454,106.69506,OSM campus outline,way/166552355,estimated,mapped
+Trường THCS Quang Trung,,Quang Trung Secondary School,THCS (lower secondary),near Hẻm 209 Tôn Thất Thuyết,District 4,10.75481,106.69782,OSM campus outline,way/682415588,mapped,mapped
+Trường THCS Tăng Bạt Hổ,,Tăng Bạt Hổ Secondary School,THCS (lower secondary),near Hẻm 76 Đường Tôn Thất Thuyết,District 4,10.75525,106.71340,OSM campus outline,way/1238370070,mapped,mapped
+Trường THCS Vân Đồn,đường Nguyễn Tất Thành,Vân Đồn Secondary School,THCS (lower secondary),276 Nguyễn Tất Thành,District 4,10.76150,106.70874,OSM campus outline,way/683910634,mapped,mapped
+Trường THCS Vân Đồn,đường Hoàng Diệu,Vân Đồn Secondary School,THCS (lower secondary),243 Hoàng Diệu,District 4,10.76152,106.70164,OSM campus outline,way/188114131,mapped,mapped
+Trường THCS Ba Đình,,Ba Đình Secondary School,THCS (lower secondary),near Phan Văn Trị,District 5,10.75671,106.68220,OSM campus outline,way/418298188,estimated,estimated
+Trường THCS Hồng Bàng,,Hồng Bàng Secondary School,THCS (lower secondary),Hồng Bàng,District 5,10.75570,106.66075,OSM campus outline,way/189017030,estimated,mapped
+Trường THCS Kim Đồng,,Kim Đồng Secondary School,THCS (lower secondary),503 Phan Văn Trị,District 5,10.75452,106.67523,OSM campus outline,way/1529565528,mapped,mapped
+Trường THCS Lý Phong,,Lý Phong Secondary School,THCS (lower secondary),83 Nguyễn Duy Dương,District 5,10.75798,106.67119,OSM campus outline,way/1448150727,estimated,mapped
+Trường THCS Mạch Kiếm Hùng,,Mạch Kiếm Hùng Secondary School,THCS (lower secondary),712 Nguyễn Trãi,District 5,10.75373,106.66102,OSM campus outline,way/1497050821,mapped,mapped
+Trường THCS Mạch Kiếm Hùng (Điểm học tạm),,Mạch Kiếm Hùng (Điểm học tạm) Secondary School,THCS (lower secondary),36 Phú Hữu,District 5,10.75256,106.65361,OSM building,way/1482251703,estimated,mapped
+Trường THCS Trần Bội Cơ,,Trần Bội Cơ Secondary School,THCS (lower secondary),near Đường Hải Thượng Lãn Ông,District 5,10.75116,106.65694,OSM campus outline,way/961031456,estimated,mapped
+Trường THCS Bình Tây,,Bình Tây Secondary School,THCS (lower secondary),near Bình Tây,District 6,10.74715,106.65155,OSM campus outline,way/189027761,estimated,mapped
+Trường THCS Đoàn Kết,,Đoàn Kết Secondary School,THCS (lower secondary),183A Tân Hòa Đông,District 6,10.75834,106.62885,OSM campus outline,way/502532591,estimated,mapped
+Trường THCS Hậu Giang,đường Hẻm 178 Hậu Giang,Hậu Giang Secondary School,THCS (lower secondary),178/1A Hẻm 178 Hậu Giang,District 6,10.75096,106.64422,OSM campus outline,way/420287591,estimated,mapped
+Trường THCS Hoàng Lê Kha,,Hoàng Lê Kha Secondary School,THCS (lower secondary),near Bến Phú Lâm,District 6,10.75248,106.64126,OSM campus outline,way/420287589,estimated,mapped
+Trường THCS Lam Sơn,đường Hậu Giang,Lam Sơn Secondary School,THCS (lower secondary),805 Hậu Giang,District 6,10.74644,106.63048,OSM campus outline,way/419464709,estimated,mapped
+Trường THCS Nguyễn Đức Cảnh,,Nguyễn Đức Cảnh Secondary School,THCS (lower secondary),242 Minh Phụng,District 6,10.75373,106.64337,OSM campus outline,way/420287593,estimated,estimated
+Trường THCS Nguyễn Thái Bình,đường Trần Văn Kiểu,Nguyễn Thái Bình Secondary School,THCS (lower secondary),104 Trần Văn Kiểu,District 6,10.73646,106.62776,OSM campus outline,way/1210579540,mapped,mapped
+Trường THCS Nguyễn Văn Luông,,Nguyễn Văn Luông Secondary School,THCS (lower secondary),240/110 Nguyễn Văn Luông,District 6,10.74385,106.63666,OSM campus outline,way/504152884,estimated,mapped
+Trường THCS Phạm Đình Hổ,,Phạm Đình Hổ Secondary School,THCS (lower secondary),270 Gia Phú,District 6,10.74531,106.64920,OSM campus outline,way/255170148,estimated,estimated
+Trường THCS Phú Định,,Phú Định Secondary School,THCS (lower secondary),Lý Chiêu Hoàng,District 6,10.73782,106.63029,OSM campus outline,way/327262580,estimated,mapped
+Trường THCS Văn Thân,,Văn Thân Secondary School,THCS (lower secondary),656 Phạm Văn Chí,District 6,10.74008,106.63758,OSM campus outline,way/1210468020,estimated,estimated
+Trường Tiểu học Châu Văn Liêm,,Châu Văn Liêm Secondary School,THCS (lower secondary),157 Phan Văn Khoẻ,District 6,10.74825,106.64601,OSM campus outline,way/420287600,estimated,mapped
+Trường THCS Hoàng Quốc Việt,,Hoàng Quốc Việt Secondary School,THCS (lower secondary),near Đường Số 3,District 7,10.71481,106.73284,OSM campus outline,way/149904675,mapped,mapped
+Trường THCS Huỳnh Tấn Phát,,Huỳnh Tấn Phát Secondary School,THCS (lower secondary),488 Huỳnh Tấn Phát,District 7,10.74315,106.72915,OSM campus outline,way/1308105299,mapped,mapped
+Trường THCS Nguyễn Hiền,,Nguyễn Hiền Secondary School,THCS (lower secondary),near Đường Số 1,District 7,10.73976,106.72563,OSM campus outline,way/1091623825,estimated,estimated
+Trường THCS Nguyễn Hữu Thọ,,Nguyễn Hữu Thọ Secondary School,THCS (lower secondary),Lâm Văn Bền,District 7,10.74811,106.71501,OSM campus outline,way/262495450,mapped,mapped
+Trường THCS Nguyễn Thị Thập,,Nguyễn Thị Thập Secondary School,THCS (lower secondary),near Đường số 30,District 7,10.73774,106.71240,OSM campus outline,way/722589716,mapped,mapped
+Trường THCS Phạm Hữu Lầu,,Phạm Hữu Lầu Secondary School,THCS (lower secondary),near Đường D8,District 7,10.70095,106.73082,OSM campus outline,way/1304212688,estimated,mapped
+Trường THCS Bình An,,Bình An Secondary School,THCS (lower secondary),2673 Phạm Thế Hiển,District 8,10.72526,106.63688,OSM campus outline,way/511205621,mapped,mapped
+Trường THCS Bình Đông,,Bình Đông Secondary School,THCS (lower secondary),58 Bến Phú Định,District 8,10.71720,106.62594,OSM campus outline,way/489019404,mapped,mapped
+Trường THCS Chánh Hưng,,Chánh Hưng Secondary School,THCS (lower secondary),995 Phạm Thế Hiển,District 8,10.74218,106.66663,OSM campus outline,way/420032394,mapped,mapped
+Trường THCS Dương Bá Trạc,,Dương Bá Trạc Secondary School,THCS (lower secondary),134 Dương Bá Trạc,District 8,10.74780,106.68806,OSM campus outline,way/435245609,mapped,mapped
+Trường THCS Inspire - Khai Nguyên,Cơ sở Quận 8,Inspire - Khai Nguyên Secondary School,THCS (lower secondary),23 - 25 - 27 Dương Bạch Mai,District 8,10.73819,106.66569,OSM building holding the school's point,node/11064584492,estimated,mapped
+Trường THCS Khánh Bình,,Khánh Bình Secondary School,THCS (lower secondary),314B Âu Dương Lân,District 8,10.74251,106.68446,OSM campus outline,way/1087112789,estimated,mapped
+Trường THCS Lý Thánh Tông,,Lý Thánh Tông Secondary School,THCS (lower secondary),481 Hưng Phú,District 8,10.74783,106.67367,OSM campus outline,way/317607825,mapped,mapped
+Trường THCS Phú Lợi,,Phú Lợi Secondary School,THCS (lower secondary),near Đường Trịnh Quang Nghị,District 8,10.70629,106.62817,OSM campus outline,way/489020898,mapped,mapped
+Trường THCS Sương Nguyệt Ánh,,Sương Nguyệt Ánh Secondary School,THCS (lower secondary),near Đường số 8,District 8,10.73583,106.65810,OSM campus outline,way/419720005,mapped,mapped
+Trường THCS Trần Danh Ninh,,Trần Danh Ninh Secondary School,THCS (lower secondary),121 Ba Đình,District 8,10.75132,106.68098,OSM campus outline,way/420287594,mapped,mapped
+Trường THCS Tùng Thiện Vương,,Tùng Thiện Vương Secondary School,THCS (lower secondary),near Hẻm 369 Tùng Thiện Vương,District 8,10.74507,106.65986,OSM campus outline,way/420287595,estimated,estimated
+Trường THCS Đặng Tấn Tài,,Đặng Tấn Tài Secondary School,THCS (lower secondary),near Đường số 128,District 9,10.82255,106.76553,OSM campus outline,way/562236339,estimated,estimated
+Trường THCS Hiệp Phú,,Hiệp Phú Secondary School,THCS (lower secondary),109A Tân Lập 2,District 9,10.84853,106.78045,OSM campus outline,way/1023160150,estimated,estimated
+Trường THCS Hoa Lư,,Hoa Lư Secondary School,THCS (lower secondary),Quang Trung,District 9,10.83853,106.77370,OSM campus outline,way/306399766,estimated,estimated
+Trường THCS Hưng Bình,,Hưng Bình Secondary School,THCS (lower secondary),near Đường số 30,District 9,10.85009,106.83061,OSM campus outline,way/1223412801,mapped,estimated
+Trường THCS Khai Nguyên,Cơ sở Man Thiện - Thành phố Thủ Đức,Khai Nguyên Secondary School,THCS (lower secondary),118K Hẻm 118 Đường Man Thiện,District 9,10.85226,106.78879,"OSM point only (name on the map, no campus drawn)",node/11064609524,none,none
+Trường THCS Long Bình,,Long Bình Secondary School,THCS (lower secondary),965/18 Nguyễn Xiển,District 9,10.86655,106.83961,"OSM point only (name on the map, no campus drawn)",node/12381801279,none,none
+Trường THCS Long Trường,,Long Trường Secondary School,THCS (lower secondary),near Hẻm 1147 Nguyễn Duy Trinh,District 9,10.80166,106.81114,OSM campus outline,way/608345309,estimated,estimated
+Trường THCS Phước Bình,,Phước Bình Secondary School,THCS (lower secondary),near Đường Số 9,District 9,10.81488,106.77222,OSM campus outline,way/314222536,estimated,estimated
+Trường THCS Tân Phú,,Tân Phú Secondary School,THCS (lower secondary),near Nam Cao,District 9,10.85881,106.80153,OSM campus outline,way/291672238,estimated,estimated
+Trường THCS Trần Quốc Toản,,Trần Quốc Toản Secondary School,THCS (lower secondary),near Lê Văn Việt,District 9,10.84519,106.78910,OSM campus outline,way/507538769,mapped,mapped
+Trường Quân sự TP.HCM,,Trường Quân sự TP.HCM,THCS (lower secondary),,District 10,10.77789,106.67603,"OSM point only (name on the map, no campus drawn)",node/13010779903,none,none
+Trường THCS Cách Mạng Tháng Tám,,Cách Mạng Tháng Tám Secondary School,THCS (lower secondary),36 Hẻm 285 Đường Cách Mạng Tháng 8,District 10,10.77842,106.67854,OSM campus outline,way/1302034687,estimated,mapped
+Trường THCS Hòa Hưng,đường Hẻm 493 Cách Mạng Tháng 8,Hòa Hưng Secondary School,THCS (lower secondary),73A Hẻm 493 Cách Mạng Tháng 8,District 10,10.78178,106.67211,OSM campus outline,way/1302034689,estimated,mapped
+Trường THCS Hoàng Văn Thụ,,Hoàng Văn Thụ Secondary School,THCS (lower secondary),322 Nguyễn Tri Phương,District 10,10.76319,106.66873,OSM campus outline,way/516946816,estimated,mapped
+Trường THCS Lạc Hồng,,Lạc Hồng Secondary School,THCS (lower secondary),4 Hẻm 436 Đường 3 Tháng 2,District 10,10.76953,106.66872,OSM campus outline,way/518855263,estimated,mapped
+Trường THCS Nguyễn Tri Phương,,Nguyễn Tri Phương Secondary School,THCS (lower secondary),26 Nguyễn Lâm,District 10,10.76291,106.66335,OSM campus outline,way/279949176,estimated,mapped
+Trường THCS Nguyễn Văn Tố,,Nguyễn Văn Tố Secondary School,THCS (lower secondary),Tam Đảo,District 10,10.77665,106.66081,OSM campus outline,way/854581933,estimated,mapped
+Trường THCS Trần Phú,,Trần Phú Secondary School,THCS (lower secondary),82 Cửu Long,District 10,10.78334,106.66187,OSM campus outline,way/522950043,mapped,mapped
+Hệ Thống Trường Việt Mỹ,,Hệ Thống Trường Việt Mỹ,THCS (lower secondary),252 Lạc Long Quân,District 11,10.76502,106.64235,"OSM point only (name on the map, no campus drawn)",node/5006271522,none,none
+Trường THCS Chu Văn An,đường Dương Đình Nghệ,Chu Văn An Secondary School,THCS (lower secondary),1 Dương Đình Nghệ,District 11,10.76223,106.65054,OSM campus outline,way/456799190,mapped,mapped
+Trường THCS Hậu Giang,đường Lò Siêu,Hậu Giang Secondary School,THCS (lower secondary),8 Lò Siêu,District 11,10.75481,106.64880,OSM campus outline,way/420287590,estimated,mapped
+Trường THCS Lê Anh Xuân,đường 762 Hồng Bàng,Lê Anh Xuân Secondary School,THCS (lower secondary),762 Hồng Bàng,District 11,10.75769,106.63983,OSM campus outline,way/420287592,estimated,mapped
+Trường THCS Lê Quý Đôn,đường Lạc Long Quân,Lê Quý Đôn Secondary School,THCS (lower secondary),343D Lạc Long Quân,District 11,10.76846,106.64239,OSM campus outline,way/358293166,mapped,mapped
+Trường THCS Lữ Gia,,Lữ Gia Secondary School,THCS (lower secondary),1 Số 52,District 11,10.77184,106.65423,OSM campus outline,way/457601643,estimated,mapped
+Trường THCS Nguyễn Huệ,đường Lạc Long Quân,Nguyễn Huệ Secondary School,THCS (lower secondary),429/9 Lạc Long Quân,District 11,10.77258,106.64574,OSM campus outline,way/421970951,estimated,estimated
+Trường THCS Nguyễn Minh Hoàng,,Nguyễn Minh Hoàng Secondary School,THCS (lower secondary),185/2 Lý Thường Kiệt,District 11,10.76233,106.65987,"OSM point only (name on the map, no campus drawn)",node/5006327722,none,none
+Trường THCS Nguyễn Văn Phú,,Nguyễn Văn Phú Secondary School,THCS (lower secondary),161B/112 Lạc Long Quân,District 11,10.76184,106.63969,OSM campus outline,way/460757145,estimated,mapped
+Trường THCS Phú Thọ,,Phú Thọ Secondary School,THCS (lower secondary),1122 3 Tháng 2,District 11,10.76022,106.65272,OSM campus outline,way/358296435,estimated,mapped
+Bạch Đăng,,Bạch Đăng,THCS (lower secondary),near Đường Hưng Hóa,Tân Bình,10.78512,106.66114,OSM building,way/547931035,estimated,mapped
+Trường THCS Âu Lạc,,Âu Lạc Secondary School,THCS (lower secondary),near Lê Bình,Tân Bình,10.79354,106.65774,OSM campus outline,way/868191715,estimated,estimated
+Trường THCS Hoàng Hoa Thám,,Hoàng Hoa Thám Secondary School,THCS (lower secondary),135 Hoàng Hoa Thám,Tân Bình,10.80352,106.64684,OSM campus outline,way/197983674,estimated,mapped
+Trường THCS Lý Thường Kiệt,đường Thiên Phước,Lý Thường Kiệt Secondary School,THCS (lower secondary),104 Thiên Phước,Tân Bình,10.77653,106.65376,"OSM point only (name on the map, no campus drawn)",node/5047270421,none,none
+Trường THCS Mạc Đĩnh Chi,,Mạc Đĩnh Chi Secondary School,THCS (lower secondary),40A Chấn Hưng,Tân Bình,10.78656,106.66245,OSM campus outline,way/1021348238,estimated,mapped
+Trường THCS Ngô Quyền,,Ngô Quyền Secondary School,THCS (lower secondary),97 Trường Chinh,Tân Bình,10.79440,106.64926,OSM campus outline,way/1235472351,estimated,mapped
+Trường THCS Ngô Sĩ Liên,,Ngô Sĩ Liên Secondary School,THCS (lower secondary),12 Phạm Văn Hai,Tân Bình,10.79826,106.66467,OSM campus outline,way/358049013,mapped,mapped
+Trường THCS Nguyễn Gia Thiều,,Nguyễn Gia Thiều Secondary School,THCS (lower secondary),272 Lý Thường Kiệt,Tân Bình,10.78122,106.65559,OSM campus outline,way/147394882,estimated,estimated
+Trường THCS Phạm Ngọc Thạch,,Phạm Ngọc Thạch Secondary School,THCS (lower secondary),17-19 Âu Cơ,Tân Bình,10.77405,106.64917,OSM campus outline,way/421970952,mapped,mapped
+Trường THCS Tân Bình,,Tân Bình Secondary School,THCS (lower secondary),873 Cách Mạng Tháng 8,Tân Bình,10.78883,106.66010,OSM campus outline,way/1152671745,estimated,mapped
+Trường THCS Trần Văn Đang,,Trần Văn Đang Secondary School,THCS (lower secondary),near Đường Nghĩa Hòa,Tân Bình,10.78678,106.65953,OSM campus outline,way/495697569,estimated,mapped
+Trường THCS Trường Chinh,,Trường Chinh Secondary School,THCS (lower secondary),Trường Chinh,Tân Bình,10.79634,106.64762,OSM campus outline,way/405244687,estimated,estimated
+Trường THCS Võ Văn Tần - CS1,,Võ Văn Tần - CS1 Secondary School,THCS (lower secondary),near Phạm Phú Thứ,Tân Bình,10.78938,106.64688,OSM campus outline,way/675758898,estimated,estimated
+Trường THCS Võ Văn Tần - CS2,,Võ Văn Tần - CS2 Secondary School,THCS (lower secondary),near Phan Sào Nam,Tân Bình,10.78875,106.64516,OSM campus outline,way/1234447706,estimated,mapped
+Trường Tiểu học - THCS Khai Nguyên,Cơ sở Quận Tân Bình,- THCS Khai Nguyên Secondary School,THCS (lower secondary),11A Trương Công Định,Tân Bình,10.79794,106.64176,"OSM point only (name on the map, no campus drawn)",node/11064584230,none,none
+Trường THCS Bình Thọ,,Bình Thọ Secondary School,THCS (lower secondary),39 Thống Nhất,Thủ Đức,10.84591,106.76888,OSM campus outline,way/240143834,estimated,mapped
+Trường THCS Hiệp Bình,,Hiệp Bình Secondary School,THCS (lower secondary),near Đường Số 4,Thủ Đức,10.84114,106.71843,OSM campus outline,way/1019188420,estimated,estimated
+Trường THCS Lê Quý Đôn,đường Võ Văn Ngân,Lê Quý Đôn Secondary School,THCS (lower secondary),234 Võ Văn Ngân,Thủ Đức,10.85139,106.76516,OSM campus outline,way/292851481,estimated,mapped
+Trường THCS Lê Văn Việt,,Lê Văn Việt Secondary School,THCS (lower secondary),near Đường Nguyễn Bá Luật,Thủ Đức,10.84823,106.76521,OSM campus outline,way/499426674,estimated,mapped
+Trường THCS Linh Đông,,Linh Đông Secondary School,THCS (lower secondary),near Đường số 20,Thủ Đức,10.85345,106.74705,OSM campus outline,way/1019188418,estimated,estimated
+Trường THCS Linh Trung,,Linh Trung Secondary School,THCS (lower secondary),near Linh Trung,Thủ Đức,10.86358,106.76226,OSM campus outline,way/292021994,estimated,estimated
+Trường THCS Ngô Chí Quốc,,Ngô Chí Quốc Secondary School,THCS (lower secondary),near Đường số 27,Thủ Đức,10.83413,106.73173,OSM campus outline,way/325249006,estimated,mapped
+Trường THCS Nguyễn Văn Bá,,Nguyễn Văn Bá Secondary School,THCS (lower secondary),near Hẻm 42 Đường Số 13,Thủ Đức,10.88303,106.76335,OSM campus outline,way/503561777,estimated,estimated
+Trường THCS Trường Thọ,,Trường Thọ Secondary School,THCS (lower secondary),near Đường số 8,Thủ Đức,10.84352,106.75577,OSM campus outline,way/1019188421,estimated,estimated
+Trường THCS Trương Văn Ngư,,Trương Văn Ngư Secondary School,THCS (lower secondary),near Đường số 4,Thủ Đức,10.85489,106.75318,OSM campus outline,way/1019188423,estimated,estimated
+Trường THCS Trương Văn Ngư,,Trương Văn Ngư Secondary School,THCS (lower secondary),near Đường số 12,Thủ Đức,10.85150,106.75659,OSM campus outline,way/1019188424,estimated,mapped
+Trường THCS Xuân Trường,,Xuân Trường Secondary School,THCS (lower secondary),near Đường Hoàng Cầm,Thủ Đức,10.87636,106.76591,OSM campus outline,way/1019188422,estimated,estimated
+Trường Trung học Tư thục Nguyễn Khuyến,Cơ sở 4,Trường Trung học Tư thục Nguyễn Khuyến,THCS (lower secondary),near Đường sổ 3,Thủ Đức,10.83921,106.71262,OSM campus outline,way/305382002,mapped,mapped
+Trường THCS Đặng Trần Côn,,Đặng Trần Côn Secondary School,THCS (lower secondary),35 Hà Thị Đát,Tân Phú,10.79949,106.62553,OSM campus outline,way/1228058581,mapped,mapped
+Trường THCS Đồng Khởi,đường Thạch Lam,Đồng Khởi Secondary School,THCS (lower secondary),20 Thạch Lam,Tân Phú,10.77673,106.63282,OSM campus outline,way/503015558,estimated,mapped
+Trường THCS Hoàng Diệu,,Hoàng Diệu Secondary School,THCS (lower secondary),49 Hòa Bình,Tân Phú,10.76909,106.63365,OSM campus outline,way/502538498,mapped,mapped
+Trường THCS Lê Anh Xuân,đường Vườn Lài,Lê Anh Xuân Secondary School,THCS (lower secondary),211/53 Vườn Lài,Tân Phú,10.78640,106.63012,OSM campus outline,way/460751648,estimated,mapped
+Trường THCS Lê Lợi,đường S11,Lê Lợi Secondary School,THCS (lower secondary),47 S11,Tân Phú,10.81360,106.62178,OSM campus outline,way/1037121115,mapped,mapped
+Trường THCS Nguyễn Huệ,,Nguyễn Huệ Secondary School,THCS (lower secondary),near Thành Công,Tân Phú,10.79376,106.62970,OSM campus outline,way/523162210,estimated,estimated
+Trường THCS Nguyễn Trãi,đường Thoại Ngọc Hầu,Nguyễn Trãi Secondary School,THCS (lower secondary),7 Thoại Ngọc Hầu,Tân Phú,10.78357,106.63989,OSM campus outline,way/1213393842,mapped,mapped
+Trường THCS Phan Bội Châu,đường Độc Lập,Phan Bội Châu Secondary School,THCS (lower secondary),35 Độc Lập,Tân Phú,10.79161,106.63422,OSM campus outline,way/421603562,estimated,mapped
+Trường THCS Tân Thới Hòa,,Tân Thới Hòa Secondary School,THCS (lower secondary),149/15 Lý Thánh Tông,Tân Phú,10.76586,106.62600,OSM campus outline,way/457800099,estimated,mapped
+Trường THCS Thoại Ngọc Hầu,,Thoại Ngọc Hầu Secondary School,THCS (lower secondary),near Huỳnh Văn Chính,Tân Phú,10.78201,106.64131,OSM campus outline,way/1235185418,estimated,estimated
+Trường THCS Tôn Thất Tùng,,Tôn Thất Tùng Secondary School,THCS (lower secondary),3 D2,Tân Phú,10.80626,106.61793,OSM campus outline,way/627180298,mapped,mapped
+Trường THCS Trần Quang Khải,,Trần Quang Khải Secondary School,THCS (lower secondary),near Hẻm 55 Nguyễn Thế Truyện,Tân Phú,10.79559,106.63346,OSM campus outline,way/1232206688,estimated,estimated
+Trường THCS Võ Thành Trang,,Võ Thành Trang Secondary School,THCS (lower secondary),218 Tân Quý,Tân Phú,10.79062,106.62029,OSM campus outline,way/1033748985,mapped,mapped
+Trường Tiểu học-THCS Hồng Ngọc,,Trường Tiểu học-THCS Hồng Ngọc,THCS (lower secondary),529 Kênh Tân Hoá,Tân Phú,10.78398,106.64049,OSM campus outline,way/1213393846,estimated,mapped
+Trường THCS An Bình,,An Bình Secondary School,THCS (lower secondary),near Chu Văn An,outside the 17 districts,10.87302,106.75566,OSM campus outline,way/291853369,estimated,mapped
+Trường THCS An Lạc,,An Lạc Secondary School,THCS (lower secondary),Phùng Tá Chu,outside the 17 districts,10.75629,106.62083,OSM campus outline,way/508741173,estimated,mapped
+Trường THCS An Phú Đông,,An Phú Đông Secondary School,THCS (lower secondary),near Nguyễn Thị Nhuần,outside the 17 districts,10.86017,106.68721,"OSM point only (name on the map, no campus drawn)",node/2340079108,none,none
+Trường THCS Bình Chiểu,,Bình Chiểu Secondary School,THCS (lower secondary),near Bình Chiểu,outside the 17 districts,10.87354,106.73375,OSM campus outline,way/503373117,estimated,estimated
+Trường THCS Bình Hưng Hoà,,Bình Hưng Hoà Secondary School,THCS (lower secondary),234 Quốc lộ 1A,outside the 17 districts,10.81493,106.60065,"OSM point only (name on the map, no campus drawn)",node/5010638621,none,none
+Trường THCS Bình Hưng Hòa,,Bình Hưng Hòa Secondary School,THCS (lower secondary),near Lê Đức Anh,outside the 17 districts,10.81518,106.60002,OSM campus outline,way/1353104668,estimated,estimated
+Trường THCS Bình Tân,,Bình Tân Secondary School,THCS (lower secondary),173/171 Hẻm 173 An Dương Vương,outside the 17 districts,10.72205,106.61586,OSM campus outline,way/1311711385,mapped,mapped
+Trường THCS Bình Thắng,,Bình Thắng Secondary School,THCS (lower secondary),,outside the 17 districts,10.89277,106.80877,OSM campus outline,way/290789306,mapped,estimated
+Trường THCS Bình Trị Đông,,Bình Trị Đông Secondary School,THCS (lower secondary),Hương Lộ 2,outside the 17 districts,10.76805,106.61068,OSM campus outline,way/509025870,estimated,mapped
+Trường THCS Bình Trị Đông A,,Bình Trị Đông A Secondary School,THCS (lower secondary),160 Mã Lò,outside the 17 districts,10.76455,106.60525,OSM campus outline,way/509025857,estimated,mapped
+Trường THCS Bình Trị Đông B,,Bình Trị Đông B Secondary School,THCS (lower secondary),near Tên Lửa,outside the 17 districts,10.75625,106.60827,OSM campus outline,way/1309894136,mapped,mapped
+Trường THCS Bùi Văn Thủ,,Bùi Văn Thủ Secondary School,THCS (lower secondary),near Tiền Lân 14A,outside the 17 districts,10.83341,106.59808,OSM campus outline,way/1084373325,estimated,estimated
+Trường THCS Châu Văn Liêm,,Châu Văn Liêm Secondary School,THCS (lower secondary),near Vĩnh Phú 37,outside the 17 districts,10.88273,106.69698,"OSM point only (name on the map, no campus drawn)",node/11224519729,none,none
+Trường THCS Dương Văn Thì,,Dương Văn Thì Secondary School,THCS (lower secondary),,outside the 17 districts,10.74661,106.79956,OSM campus outline,way/1098703210,mapped,mapped
+Trường THCS Đông Hòa,,Đông Hòa Secondary School,THCS (lower secondary),near Nguyễn Bỉnh Khiêm,outside the 17 districts,10.88981,106.78567,OSM campus outline,way/291139296,estimated,estimated
+Trường THCS Hà Huy Tập,,Hà Huy Tập Secondary School,THCS (lower secondary),near Đường Nguyễn Hữu Cầu,outside the 17 districts,10.86692,106.61470,OSM campus outline,way/516639185,estimated,mapped
+Trường THCS Hà Huy Tập,,Hà Huy Tập Secondary School,THCS (lower secondary),near Nguyễn Văn Quá,outside the 17 districts,10.82830,106.62732,OSM campus outline,way/1415711569,estimated,mapped
+Trường THCS Hòa Hưng,,Hòa Hưng Secondary School,THCS (lower secondary),near Ngô Quyền,outside the 17 districts,10.89355,106.86482,OSM campus outline,way/582526106,estimated,mapped
+Trường THCS Lạc Long Quân,,Lạc Long Quân Secondary School,THCS (lower secondary),1014/88/9 Hẻm 1014/88 Tân Kỳ Tân Quý,outside the 17 districts,10.79199,106.59925,OSM campus outline,way/961616544,estimated,mapped
+Trường THCS Lê Tấn Bê,,Lê Tấn Bê Secondary School,THCS (lower secondary),near Đường số 2D,outside the 17 districts,10.72733,106.61433,OSM campus outline,way/509640809,estimated,mapped
+Trường THCS Lê Thành Công,,Lê Thành Công Secondary School,THCS (lower secondary),63 Đào Sư Tích,outside the 17 districts,10.71182,106.69715,OSM campus outline,way/1035102513,estimated,estimated
+Trường THCS Long Bình Tân,,Long Bình Tân Secondary School,THCS (lower secondary),,outside the 17 districts,10.89133,106.85091,OSM campus outline,way/583928357,estimated,mapped
+Trường THCS Lương Thế Vinh,đường Tô Ngọc Vân,Lương Thế Vinh Secondary School,THCS (lower secondary),Tô Ngọc Vân,outside the 17 districts,10.87954,106.67772,OSM campus outline,relation/20433469,estimated,mapped
+Trường THCS Lý Thường Kiệt,đường Trương Phước Phan,Lý Thường Kiệt Secondary School,THCS (lower secondary),33 Trương Phước Phan,outside the 17 districts,10.77238,106.61467,OSM campus outline,way/509025873,estimated,mapped
+Trường THCS Nguyễn An Ninh,,Nguyễn An Ninh Secondary School,THCS (lower secondary),Song hành QL 22,outside the 17 districts,10.84917,106.61676,"OSM point only (name on the map, no campus drawn)",node/5238876221,none,none
+Trường THCS Nguyễn Anh Thủ,,Nguyễn Anh Thủ Secondary School,THCS (lower secondary),near Hẻm 165 Phan Văn Hớn,outside the 17 districts,10.82645,106.61609,OSM campus outline,way/1207645819,estimated,mapped
+Trường THCS Nguyễn Ảnh Thủ,,Nguyễn Ảnh Thủ Secondary School,THCS (lower secondary),224 Phan Văn Hớn,outside the 17 districts,10.83081,106.61321,"OSM point only (name on the map, no campus drawn)",node/5004146925,none,none
+Trường THCS Nguyễn Bỉnh Khiêm,,Nguyễn Bỉnh Khiêm Secondary School,THCS (lower secondary),Huỳnh Tấn Phát,outside the 17 districts,10.68961,106.74251,OSM campus outline,way/342398561,mapped,mapped
+Trường THCS Nguyễn Chí Thanh,,Nguyễn Chí Thanh Secondary School,THCS (lower secondary),100A Hiệp Thành 11,outside the 17 districts,10.87760,106.63538,OSM campus outline,way/516639204,mapped,mapped
+Trường THCS Nguyễn Hiền,đường Trương Thị Hoa,Nguyễn Hiền Secondary School,THCS (lower secondary),349 Trương Thị Hoa,outside the 17 districts,10.86763,106.63884,OSM campus outline,way/1310615929,mapped,mapped
+Trường THCS Nguyễn Thái Bình,đường số 2,Nguyễn Thái Bình Secondary School,THCS (lower secondary),9A số 2,outside the 17 districts,10.72349,106.65260,OSM campus outline,way/1226246708,estimated,mapped
+Trường THCS Nguyễn Trãi,đường Số 18,Nguyễn Trãi Secondary School,THCS (lower secondary),Số 18,outside the 17 districts,10.82152,106.60744,OSM campus outline,way/1033748939,estimated,estimated
+Trường THCS Nguyễn Trung Trực,,Nguyễn Trung Trực Secondary School,THCS (lower secondary),near Lê Thị Riêng,outside the 17 districts,10.87571,106.65541,OSM campus outline,way/548991056,mapped,mapped
+Trường THCS Nguyễn Văn Quỳ,,Nguyễn Văn Quỳ Secondary School,THCS (lower secondary),Lê Văn Lương,outside the 17 districts,10.69123,106.70251,OSM campus outline,way/1035102505,estimated,estimated
+Trường THCS Nguyễn Vĩnh Nghiệp,,Nguyễn Vĩnh Nghiệp Secondary School,THCS (lower secondary),51/5B Trường Chinh,outside the 17 districts,10.83460,106.61904,OSM campus outline,way/697210202,estimated,estimated
+Trường THCS Phan Bội Châu,,Phan Bội Châu Secondary School,THCS (lower secondary),near Nguyễn Thị Gạch,outside the 17 districts,10.84021,106.62888,OSM campus outline,way/549509810,estimated,estimated
+Trường THCS Phan Công Hớn,,Phan Công Hớn Secondary School,THCS (lower secondary),near Phan Văn Hớn,outside the 17 districts,10.84069,106.59933,OSM campus outline,way/531191860,estimated,estimated
+Trường THCS Phong Phú,,Phong Phú Secondary School,THCS (lower secondary),near Đường Số 14,outside the 17 districts,10.69257,106.64689,OSM campus outline,way/1229709325,mapped,mapped
+Trường THCS Phong Phú,,Phong Phú Secondary School,THCS (lower secondary),near Đường Trịnh Quang Nghị,outside the 17 districts,10.69344,106.65310,OSM campus outline,way/421977490,estimated,estimated
+Trường THCS Tam Bình,,Tam Bình Secondary School,THCS (lower secondary),near Đường số 11,outside the 17 districts,10.86615,106.73492,OSM campus outline,way/1019188419,estimated,estimated
+Trường THCS Tân Thới Hiệp,,Tân Thới Hiệp Secondary School,THCS (lower secondary),near Nguyễn Thị Đặng,outside the 17 districts,10.87463,106.64495,OSM campus outline,way/327591202,mapped,mapped
+Trường THCS Tân Xuân,,Tân Xuân Secondary School,THCS (lower secondary),1 Quốc lộ 22,outside the 17 districts,10.86733,106.59856,"OSM point only (name on the map, no campus drawn)",node/5004252423,none,none
+Trường THCS Thái Văn Lung,,Thái Văn Lung Secondary School,THCS (lower secondary),Phú Châu,outside the 17 districts,10.86638,106.74689,OSM campus outline,way/291853362,estimated,estimated
+Trường THCS Tô Ký,,Tô Ký Secondary School,THCS (lower secondary),12 Ấp Chánh 1,outside the 17 districts,10.88238,106.60456,OSM campus outline,way/1313432474,mapped,mapped
+Trường THCS Tô Ngọc Vân,,Tô Ngọc Vân Secondary School,THCS (lower secondary),near Thạnh Xuân 43,outside the 17 districts,10.89181,106.68308,OSM campus outline,way/1091537224,estimated,estimated
+Trường THCS Trần Hưng Đạo,,Trần Hưng Đạo Secondary School,THCS (lower secondary),Thạnh Lộc 29,outside the 17 districts,10.87707,106.68106,OSM campus outline,way/327442181,mapped,mapped
+Trường THCS Trần Quang Khải,,Trần Quang Khải Secondary School,THCS (lower secondary),near Trần Thị Năm,outside the 17 districts,10.87254,106.62189,OSM campus outline,way/516639189,mapped,mapped
+Trường THCS Trần Quốc Toản,đường Kênh Nước Đen,Trần Quốc Toản Secondary School,THCS (lower secondary),76 Kênh Nước Đen,outside the 17 districts,10.78908,106.61248,OSM campus outline,way/509640814,mapped,mapped
+Trường THCS Trung Sơn,,Trung Sơn Secondary School,THCS (lower secondary),near Đường 1E,outside the 17 districts,10.73411,106.69209,OSM campus outline,way/228359083,estimated,estimated
+Trường THCS Võ Trường Toản,,Võ Trường Toản Secondary School,THCS (lower secondary),near Đường Nguyễn An Ninh,outside the 17 districts,10.89364,106.76655,OSM campus outline,way/291270738,estimated,mapped
+Trường THPT Gia Định,,Gia Định High School,THPT (upper secondary),44 Võ Oanh,Bình Thạnh,10.80471,106.71856,OSM campus outline,way/597466821,estimated,mapped
+Trường THPT Hoàng Hoa Thám,,Hoàng Hoa Thám High School,THPT (upper secondary),6 Hoàng Hoa Thám,Bình Thạnh,10.80412,106.69293,OSM campus outline,way/127299421,mapped,mapped
+Trường THPT Phan Đăng Lưu,,Phan Đăng Lưu High School,THPT (upper secondary),27 Nguyễn Văn Đậu,Bình Thạnh,10.80577,106.68638,OSM campus outline,way/418891951,estimated,mapped
+Trường THPT Thanh Đa,,Thanh Đa High School,THPT (upper secondary),186 Nguyễn Xí,Bình Thạnh,10.81599,106.70790,OSM campus outline,way/1036206960,estimated,mapped
+Trường THPT Trần Văn Giàu,,Trần Văn Giàu High School,THPT (upper secondary),40 Hẻm 203 Đặng Thùy Trâm,Bình Thạnh,10.83114,106.69893,OSM campus outline,way/1036018832,mapped,mapped
+Trường THPT Võ Thị Sáu,,Võ Thị Sáu High School,THPT (upper secondary),95 Lê Văn Duyệt,Bình Thạnh,10.79796,106.69572,OSM campus outline,way/854573856,estimated,mapped
+Trường THCS và THPT Bạch Đằng,,Bạch Đằng High School,THPT (upper secondary),160/72 P.H.Ích hẻm 160,Gò Vấp,10.83230,106.63733,"OSM point only (name on the map, no campus drawn)",node/4998978224,none,none
+Trường THCS và THPT Bán Trú Nội Trú Hồng Hà,Cơ Sở 4,Bán Trú Nội Trú Hồng Hà High School,THPT (upper secondary),near Quang Trung,Gò Vấp,10.82930,106.67337,OSM campus outline,way/446047308,estimated,mapped
+Trường THCS và THPT Hồng Hà,,Hồng Hà High School,THPT (upper secondary),570 Quang Trung,Gò Vấp,10.82871,106.67316,"OSM point only (name on the map, no campus drawn)",node/4999010621,none,none
+Trường THPT Gò Vấp,,Gò Vấp High School,THPT (upper secondary),90A Nguyễn Thái Sơn,Gò Vấp,10.81612,106.68086,OSM campus outline,way/493174211,estimated,mapped
+Trường THPT Lý Thái Tổ,,Lý Thái Tổ High School,THPT (upper secondary),54/5C Phạm Văn Chiêu,Gò Vấp,10.84582,106.64303,"OSM point only (name on the map, no campus drawn)",node/4998978221,none,none
+Trường THPT Nguyễn Công Trứ,,Nguyễn Công Trứ High School,THPT (upper secondary),96 Quang Trung,Gò Vấp,10.83895,106.65322,OSM campus outline,way/1036030815,estimated,mapped
+Trường THPT Nguyễn Trung Trực,,Nguyễn Trung Trực High School,THPT (upper secondary),Lê Đức Thọ,Gò Vấp,10.84779,106.66923,OSM campus outline,way/1036030808,estimated,mapped
+Trường THPT PHÙNG HƯNG,,PHÙNG HƯNG High School,THPT (upper secondary),14A số 1,Gò Vấp,10.84510,106.66405,"OSM point only (name on the map, no campus drawn)",node/4999130221,none,none
+Trường THPT Thăng Long,,Thăng Long High School,THPT (upper secondary),12/78 Phan Huy ích,Gò Vấp,10.84350,106.63701,"OSM point only (name on the map, no campus drawn)",node/4998995821,none,none
+Trường THPT TRẦN CAO VÂN,,TRẦN CAO VÂN High School,THPT (upper secondary),525 Phan Văn Trị,Gò Vấp,10.82500,106.69100,OSM building holding the school's point,node/4999031423,estimated,mapped
+Trường THPT Trần Hưng Đạo,,Trần Hưng Đạo High School,THPT (upper secondary),near Hẻm 195 Đường Số 28,Gò Vấp,10.84619,106.68257,OSM campus outline,way/523365877,estimated,mapped
+"Trường Tiểu học, THCS và THPT Hermann Gmeiner",,"Trường Tiểu học, THCS và THPT Hermann Gmeiner",THPT (upper secondary),697 Tân Sơn,Gò Vấp,10.83860,106.64620,"OSM point only (name on the map, no campus drawn)",node/4998979428,none,none
+Trường THCS và THPT Đức Trí,,Đức Trí High School,THPT (upper secondary),Hẻm 742 Nguyễn Kiệm,Phú Nhuận,10.80861,106.67935,"OSM point only (name on the map, no campus drawn)",node/5001101121,none,none
+Trường THPT Hàn Thuyên,,Hàn Thuyên High School,THPT (upper secondary),Đặng Văn Ngữ,Phú Nhuận,10.79420,106.67004,OSM campus outline,way/277754252,estimated,mapped
+Trường THPT Phú Nhuận,,Phú Nhuận High School,THPT (upper secondary),5 Hoàng Minh Giám,Phú Nhuận,10.80942,106.67576,OSM campus outline,way/125591144,estimated,mapped
+Trường THCS và THPT Trần Đại Nghĩa,,Trần Đại Nghĩa School,THPT (upper secondary),20 Lý Tự Trọng,District 1,10.77932,106.70126,OSM campus outline,way/801710776,estimated,mapped
+Trường THPT Bùi Thị Xuân,,Bùi Thị Xuân High School,THPT (upper secondary),73 Bùi Thị Xuân,District 1,10.76907,106.68814,OSM campus outline,way/465546858,estimated,mapped
+Trường THPT Ernst Thälmann,,Ernst Thälmann High School,THPT (upper secondary),8 Trần Hưng Đạo,District 1,10.76893,106.69551,OSM campus outline,way/805287595,estimated,mapped
+Trường THPT Lương Thế Vinh,,Lương Thế Vinh High School,THPT (upper secondary),near Nguyễn Khắc Nhu,District 1,10.76331,106.69379,OSM campus outline,way/807577744,estimated,mapped
+Trường THPT Trưng Vương,,Trưng Vương High School,THPT (upper secondary),3A Nguyễn Bỉnh Khiêm,District 1,10.78532,106.70640,OSM campus outline,way/198123907,estimated,mapped
+Trường THPT Giồng Ông Tố,,Giồng Ông Tố High School,THPT (upper secondary),10 Nguyễn Thị Định,District 2,10.78608,106.75543,OSM campus outline,way/786411438,estimated,mapped
+Trường THPT Thủ Thiêm,,Thủ Thiêm High School,THPT (upper secondary),1 Vũ Tông Phan,District 2,10.79730,106.74394,OSM campus outline,way/1018763400,estimated,mapped
+Phân hiệu THPT Lê Thị Hồng Gấm,,Phân hiệu THPT Lê Thị Hồng Gấm,THPT (upper secondary),147 Pasteur,District 3,10.78426,106.69127,OSM campus outline,way/1154085673,estimated,mapped
+Trường THPT Lê Quý Đôn,,Lê Quý Đôn High School,THPT (upper secondary),10 Nguyễn Thị Minh Khai,District 3,10.77965,106.69410,OSM campus outline,way/469843391,estimated,mapped
+Trường THPT Marie Curie,,Marie Curie High School,THPT (upper secondary),159 Nam Kỳ Khởi Nghĩa,District 3,10.78241,106.69078,OSM campus outline,way/186545015,mapped,mapped
+Trường THPT Nguyễn Thị Diệu,,Nguyễn Thị Diệu High School,THPT (upper secondary),12 Trần Quốc Toản,District 3,10.78934,106.68892,OSM campus outline,way/359022741,estimated,mapped
+Trường THPT Nguyễn Thị Minh Khai,,Nguyễn Thị Minh Khai High School,THPT (upper secondary),275 Điện Biên Phủ,District 3,10.77895,106.68724,OSM campus outline,way/189165793,mapped,mapped
+Trường THPT Nguyễn Hữu Thọ,,Nguyễn Hữu Thọ High School,THPT (upper secondary),2 Bến Vân Đồn,District 4,10.76731,106.70473,OSM campus outline,way/263506621,estimated,mapped
+Trường THPT Nguyễn Trãi,,Nguyễn Trãi High School,THPT (upper secondary),364 Nguyễn Tất Thành,District 4,10.75957,106.71207,OSM campus outline,way/188114221,estimated,mapped
+Trường THPT Hùng Vương,,Hùng Vương High School,THPT (upper secondary),124 Hồng Bàng,District 5,10.75627,106.66383,OSM campus outline,way/1453252514,mapped,mapped
+Trường THPT Trần Hữu Trang,,Trần Hữu Trang High School,THPT (upper secondary),276 Trần Hưng Đạo,District 5,10.75248,106.66316,OSM campus outline,relation/20113578,none,mapped
+Trường Trung học Thực hành Sài Gòn,,Trường Trung học Thực hành Sài Gòn,THPT (upper secondary),220 Trần Bình Trọng,District 5,10.76136,106.68062,OSM campus outline,way/140703185,estimated,mapped
+Trường THCS và THPT Dân Lập Đào Duy Anh,,Dân Lập Đào Duy Anh High School,THPT (upper secondary),355 Nguyễn Văn Luông,District 6,10.75065,106.63520,"OSM point only (name on the map, no campus drawn)",node/5057466321,none,none
+Trường THCS và THPT Phan Bội Châu TP.HCM,,Phan Bội Châu TP.HCM High School,THPT (upper secondary),near Đường Nguyễn Đình Chi,District 6,10.75077,106.64100,"OSM point only (name on the map, no campus drawn)",node/9585186636,none,none
+Trường THPT Bình Phú,,Bình Phú High School,THPT (upper secondary),102 Trần Văn Kiểu,District 6,10.73551,106.62755,OSM campus outline,way/419464710,mapped,mapped
+Trường THPT Mạc Đĩnh Chi,,Mạc Đĩnh Chi High School,THPT (upper secondary),4 Tân Hòa Đông,District 6,10.75489,106.63478,OSM campus outline,way/420287596,mapped,mapped
+Trường THPT Nguyễn Tất Thành,,Nguyễn Tất Thành High School,THPT (upper secondary),249 Nguyễn Văn Luông,District 6,10.74717,106.63620,OSM campus outline,way/419464711,estimated,mapped
+Trường THPT Phạm Phú Thứ,,Phạm Phú Thứ High School,THPT (upper secondary),435 Gia Phú,District 6,10.74326,106.64769,OSM campus outline,way/920751905,estimated,mapped
+Trường THPT Phú Lâm,,Phú Lâm High School,THPT (upper secondary),24 số 3,District 6,10.75573,106.63072,OSM campus outline,way/509015331,estimated,mapped
+Trường THPT Quốc Trí,,Quốc Trí High School,THPT (upper secondary),313 Nguyễn Văn Luông,District 6,10.74971,106.63529,"OSM point only (name on the map, no campus drawn)",node/5068037321,none,none
+Trường THPT tư thục Phú Lâm,,tư thục Phú Lâm High School,THPT (upper secondary),near Đường số 3,District 6,10.75582,106.63101,OSM campus outline,way/961031464,estimated,mapped
+Trường BC Nam Sài Gòn,,Trường BC Nam Sài Gòn,THPT (upper secondary),near Đường Trần Văn Trà,District 7,10.72455,106.72301,OSM campus outline,way/149904673,estimated,mapped
+Trường THPT Lê Thánh Tôn,,Lê Thánh Tôn High School,THPT (upper secondary),124 số 17,District 7,10.74528,106.71068,OSM campus outline,way/262495448,mapped,mapped
+Trường THPT Nam Sài Gòn,,Nam Sài Gòn High School,THPT (upper secondary),Lô P3 Nguyễn Lương Bằng,District 7,10.72367,106.72380,OSM campus outline,way/1156525354,mapped,mapped
+Trường THPT Ngô Quyền,,Ngô Quyền High School,THPT (upper secondary),1360 Huỳnh Tấn Phát,District 7,10.71295,106.73637,OSM campus outline,way/149904674,mapped,mapped
+Trường THPT Tân Phong,,Tân Phong High School,THPT (upper secondary),19F Số,District 7,10.72669,106.69283,OSM campus outline,way/290134781,estimated,mapped
+Trường Tiểu học - THCS và THPT Sao Việt,,- THCS và THPT Sao Việt High School,THPT (upper secondary),near Đường Số 6,District 7,10.74328,106.69925,OSM campus outline,way/215950051,mapped,mapped
+Trường THPT Lương Văn Can,,Lương Văn Can High School,THPT (upper secondary),173 Phạm Hùng,District 8,10.74015,106.66968,OSM campus outline,way/355578227,mapped,mapped
+Trường THPT Ngô Gia Tự,,Ngô Gia Tự High School,THPT (upper secondary),360E Bến Bình Đông,District 8,10.73451,106.63772,OSM campus outline,way/511205619,mapped,mapped
+Trường THPT Nguyễn Văn Linh,,Nguyễn Văn Linh High School,THPT (upper secondary),near Đường 3158B Phạm Thế Hiển,District 8,10.70235,106.62141,OSM campus outline,way/315562325,estimated,mapped
+Trường THPT Tạ Quang Bửu,,Tạ Quang Bửu High School,THPT (upper secondary),909 Tạ Quang Bửu,District 8,10.73365,106.66045,OSM campus outline,way/419720006,estimated,mapped
+Trường THPT Võ Văn Kiệt,,Võ Văn Kiệt High School,THPT (upper secondary),629 Bình Đông,District 8,10.74449,106.65351,OSM campus outline,way/420287597,mapped,mapped
+Trường THCS và THPT Hoa Sen,đường Phan Chu Trinh,Hoa Sen High School,THPT (upper secondary),26 Phan Chu Trinh,District 9,10.84188,106.77476,"OSM point only (name on the map, no campus drawn)",node/4970998024,none,none
+Trường THCS và THPT Hoa Sen,đường Võ Nguyên Giáp,Hoa Sen High School,THPT (upper secondary),674/7 Võ Nguyên Giáp,District 9,10.84080,106.77004,"OSM point only (name on the map, no campus drawn)",node/9587375645,none,none
+Trường THCS và THPT Hồng Đức,,Hồng Đức High School,THPT (upper secondary),near Đường Nam Hòa,District 9,10.82714,106.76311,OSM campus outline,way/1018763416,estimated,mapped
+Trường THCS và THPT Pathway Tuệ Đức,"Cơ sở Đỗ Xuân Hợp, Thủ Đức",Pathway Tuệ Đức High School,THPT (upper secondary),1 Số 9,District 9,10.81438,106.77404,OSM campus outline,way/1264019672,estimated,estimated
+Trường THPT Dương Văn Thì,,Dương Văn Thì High School,THPT (upper secondary),161 Lã Xuân Oai,District 9,10.84063,106.79299,OSM campus outline,way/1018763406,estimated,mapped
+Trường THPT Long Trường,,Long Trường High School,THPT (upper secondary),309 Võ Văn Hát,District 9,10.81720,106.80868,OSM campus outline,way/1018763401,estimated,mapped
+Trường THPT Nguyễn Huệ,,Nguyễn Huệ High School,THPT (upper secondary),near Đường số 13,District 9,10.84526,106.81862,OSM campus outline,way/292072053,estimated,mapped
+Trường THPT Nguyễn Văn Tăng,,Nguyễn Văn Tăng High School,THPT (upper secondary),near Đường 9A,District 9,10.85168,106.83775,OSM campus outline,way/605281190,mapped,mapped
+Trường THPT Phước Long,,Phước Long High School,THPT (upper secondary),18D Dương Đình Hội,District 9,10.81646,106.77567,OSM campus outline,way/497179479,mapped,mapped
+Trường Tư thục Ngô Thời Nhiệm,,Trường Tư thục Ngô Thời Nhiệm,THPT (upper secondary),near Đường Số 112,District 9,10.82367,106.76473,OSM campus outline,way/402881853,mapped,estimated
+Trường THCS và THPT Diên Hồng,,Diên Hồng High School,THPT (upper secondary),11 Thành Thái,District 10,10.77056,106.66557,OSM campus outline,way/509015326,mapped,mapped
+Trường THCS và THPT Duy Tân,,Duy Tân High School,THPT (upper secondary),near Nguyễn Giàn Thanh,District 10,10.78363,106.66275,OSM campus outline,way/726762769,mapped,mapped
+Trường THCS và THPT Sương Nguyệt Anh,,Sương Nguyệt Anh High School,THPT (upper secondary),249 Hòa Hảo,District 10,10.76213,106.67129,OSM campus outline,way/516946751,estimated,mapped
+Trường THPT Nguyễn An Ninh,đường Trần Nhân Tôn,Nguyễn An Ninh High School,THPT (upper secondary),93 Trần Nhân Tôn,District 10,10.76161,106.67415,OSM campus outline,way/516933019,mapped,mapped
+Trường THPT Nguyễn Du,,Nguyễn Du High School,THPT (upper secondary),XX1 Đồng Nai,District 10,10.77885,106.66192,OSM campus outline,way/462903370,estimated,mapped
+Trường THPT Nguyễn Khuyến,,Nguyễn Khuyến High School,THPT (upper secondary),50 Thành Thái,District 10,10.76968,106.66684,OSM campus outline,way/509015322,mapped,mapped
+Trường THPT Vạn Hạnh,,Vạn Hạnh High School,THPT (upper secondary),Lê Hồng Phong,District 10,10.77211,106.67071,OSM campus outline,way/509015323,estimated,mapped
+Trường THCS và THPT Dân Lập Đào Duy Anh Cơ Sở 2,,Dân Lập Đào Duy Anh Cơ Sở 2 High School,THPT (upper secondary),near Hẻm 6 đường số 3,District 11,10.77380,106.65629,"OSM point only (name on the map, no campus drawn)",node/9586918487,none,none
+Trường THPT Hai Bà Trưng,,Hai Bà Trưng High School,THPT (upper secondary),51/4 Nguyễn Thị Nhỏ,District 11,10.77051,106.65302,OSM building holding the school's point,node/5006304723,mapped,mapped
+Trường THPT Nam Kỳ Khởi Nghĩa,,Nam Kỳ Khởi Nghĩa High School,THPT (upper secondary),269/8 Hẻm 269 Nguyễn Thị Nhỏ,District 11,10.75748,106.65022,OSM campus outline,way/1293548526,estimated,mapped
+Trường THPT Nguyễn Hiền,,Nguyễn Hiền High School,THPT (upper secondary),3 Dương Đình Nghệ,District 11,10.76161,106.65035,OSM campus outline,way/456799191,mapped,mapped
+Trường THPT Trần Quang Khải,,Trần Quang Khải High School,THPT (upper secondary),343D Lạc Long Quân,District 11,10.76914,106.64258,OSM campus outline,way/421970953,mapped,mapped
+Trường THPT Trần Quốc Tuấn,,Trần Quốc Tuấn High School,THPT (upper secondary),236/10 Thái Phiên,District 11,10.76136,106.64726,"OSM point only (name on the map, no campus drawn)",node/5006288621,none,none
+Trường THPT Tư thục Trương Vĩnh Ký,,Tư thục Trương Vĩnh Ký High School,THPT (upper secondary),21 Trịnh Đình Trọng,District 11,10.77425,106.64584,OSM campus outline,way/421970954,estimated,estimated
+Trường THCS và THPT Bác Ái,,Bác Ái High School,THPT (upper secondary),187 Gò Cẩm Đêmj,Tân Bình,10.77696,106.64851,"OSM point only (name on the map, no campus drawn)",node/5010931322,none,none
+Trường THCS và THPT Nguyễn Khuyến,Cơ sở 3B,Nguyễn Khuyến High School,THPT (upper secondary),15 Mai Lão Bạng,Tân Bình,10.80735,106.64314,OSM campus outline,way/377308569,estimated,estimated
+Trường THCS và THPT Nguyễn Khuyến,,Nguyễn Khuyến High School,THPT (upper secondary),near Cộng Hòa,Tân Bình,10.80190,106.65702,OSM campus outline,way/1231083253,mapped,mapped
+Trường THCS và THPT Nguyễn Khuyến Cơ Sở 3A,,Nguyễn Khuyến Cơ Sở 3A High School,THPT (upper secondary),near Trần Văn Dư,Tân Bình,10.80654,106.64367,OSM campus outline,way/377308542,mapped,mapped
+Trường THCS và THPT Pathway Tuệ Đức,"Cơ sở Nguyễn Sỹ Sách, Quận Tân Bình",Pathway Tuệ Đức High School,THPT (upper secondary),75/18 Hẻm 75 Nguyễn Sỹ Sách,Tân Bình,10.82100,106.63527,OSM campus outline,way/1229207931,estimated,estimated
+Trường THCS và THPT Thái Bình,,Thái Bình High School,THPT (upper secondary),near Hẻm 115 Đường C18,Tân Bình,10.79694,106.65110,OSM campus outline,way/1231430443,estimated,estimated
+Trường THPT Hồng Hà,,Hồng Hà High School,THPT (upper secondary),near Nguyễn Trọng Tuyển,Tân Bình,10.79889,106.66360,OSM campus outline,way/1225596818,estimated,estimated
+Trường THPT Nguyễn Chí Thanh,,Nguyễn Chí Thanh High School,THPT (upper secondary),1A Nguyễn Hiến Lê,Tân Bình,10.80633,106.64612,OSM campus outline,way/675572061,estimated,mapped
+Trường THPT Nguyễn Thái Bình,,Nguyễn Thái Bình High School,THPT (upper secondary),913-915 Lý Thường Kiệt,Tân Bình,10.78003,106.65519,OSM campus outline,way/368942983,estimated,mapped
+Trường THPT Nguyễn Thượng Hiền,,Nguyễn Thượng Hiền High School,THPT (upper secondary),649 Hoàng Văn Thụ,Tân Bình,10.79341,106.65482,OSM campus outline,way/373721574,mapped,mapped
+Trường THPT Việt Thanh,,Việt Thanh High School,THPT (upper secondary),261 Cộng Hòa,Tân Bình,10.80186,106.64524,"OSM point only (name on the map, no campus drawn)",node/5011051822,none,none
+Trường THPT&THCS Tư thục Trương Vĩnh Ký,,Trường THPT&THCS Tư thục Trương Vĩnh Ký,THPT (upper secondary),near Hẻm 112 Bành Văn Trân,Tân Bình,10.78890,106.65653,OSM campus outline,way/495698488,estimated,estimated
+Trường Tiểu học & THPT Thái Bình Dương,,& THPT Thái Bình Dương High School,THPT (upper secondary),125 Bạch Đằng,Tân Bình,10.81558,106.67328,OSM campus outline,way/397384980,estimated,mapped
+"Trường Tiểu hoc, THCS và THPT Thanh Bình",,"Trường Tiểu hoc, THCS và THPT Thanh Bình",THPT (upper secondary),near Hoàng Kế Viêm,Tân Bình,10.79742,106.65355,OSM campus outline,way/197982843,estimated,estimated
+Trường THPT An Dương Vương,,An Dương Vương High School,THPT (upper secondary),near Đường số 3,Thủ Đức,10.83499,106.76276,OSM campus outline,way/1018763417,estimated,estimated
+Trường THPT Đào Sơn Tây,,Đào Sơn Tây High School,THPT (upper secondary),near Đường số 10,Thủ Đức,10.87796,106.77303,OSM campus outline,way/1018763408,estimated,mapped
+Trường THPT Hiệp Bình,,Hiệp Bình High School,THPT (upper secondary),near Đường Số 2,Thủ Đức,10.84788,106.72227,OSM campus outline,way/1018763407,estimated,mapped
+Trường THPT Linh Trung,,Linh Trung High School,THPT (upper secondary),5 số 16,Thủ Đức,10.86193,106.78413,OSM campus outline,way/860757356,estimated,mapped
+Trường THPT Nguyễn Hữu Huân,,Nguyễn Hữu Huân High School,THPT (upper secondary),11 Đoàn Kết,Thủ Đức,10.84845,106.76801,OSM campus outline,way/239936915,estimated,mapped
+Trường THPT Thủ Đức,,Thủ Đức High School,THPT (upper secondary),166/24 Đậng Vân Bi,Thủ Đức,10.84844,106.76165,OSM campus outline,way/499426672,estimated,mapped
+Trường THPT Tư thục Bách Việt,,Tư thục Bách Việt High School,THPT (upper secondary),near Quốc lộ 13,Thủ Đức,10.85725,106.72262,OSM campus outline,way/504399215,estimated,mapped
+Trường THCS và THPT Hoà Bình,,Hoà Bình High School,THPT (upper secondary),69 Trịnh Đình Thảo,Tân Phú,10.77475,106.63597,"OSM point only (name on the map, no campus drawn)",node/5013425634,none,none
+Trường THCS và THPT Khai Minh,,Khai Minh High School,THPT (upper secondary),410 Tân Kỳ Tân Quý,Tân Phú,10.79940,106.61889,"OSM point only (name on the map, no campus drawn)",node/5013685221,none,none
+Trường THCS và THPT Nhân Văn,,Nhân Văn High School,THPT (upper secondary),17 Sơn Kỳ,Tân Phú,10.80427,106.62770,OSM campus outline,way/1043365201,estimated,mapped
+Trường THCS và THPT Tân Phú,,Tân Phú High School,THPT (upper secondary),near Đường Kênh Tân Hóa,Tân Phú,10.78305,106.64008,OSM campus outline,way/421603561,estimated,estimated
+Trường THPT Dân Lập Trí Đức 1,,Dân Lập Trí Đức 1 High School,THPT (upper secondary),near Đường Kênh 19/5,Tân Phú,10.80588,106.61155,OSM campus outline,way/494796967,estimated,estimated
+Trường THPT Hồng Đức,,Hồng Đức High School,THPT (upper secondary),near Hẻm 20/28 Hồ Đắc Di,Tân Phú,10.80646,106.63345,"OSM point only (name on the map, no campus drawn)",node/9587309944,none,none
+Trường THPT Lê Trọng Tấn,,Lê Trọng Tấn High School,THPT (upper secondary),5 D2,Tân Phú,10.80696,106.61782,OSM campus outline,way/627180296,mapped,mapped
+Trường THPT Nam Việt,,Nam Việt High School,THPT (upper secondary),25 Dương Đức Hiền,Tân Phú,10.80873,106.62687,"OSM point only (name on the map, no campus drawn)",node/5063370921,none,none
+Trường THPT Nhân Việt,,Nhân Việt High School,THPT (upper secondary),41 Đoàn Hồng Phươcs,Tân Phú,10.77823,106.63707,"OSM point only (name on the map, no campus drawn)",node/5013510921,none,none
+Trường THPT Quốc Văn Sài Gòn,,Quốc Văn Sài Gòn High School,THPT (upper secondary),300 Hòa Bình,Tân Phú,10.77318,106.62368,"OSM point only (name on the map, no campus drawn)",node/5047255721,none,none
+Trường THPT Tân Bình,,Tân Bình High School,THPT (upper secondary),19 Hoa Bằng,Tân Phú,10.79876,106.62834,OSM campus outline,way/462954279,estimated,mapped
+Trường THPT Tây Thạnh,,Tây Thạnh High School,THPT (upper secondary),27 C2,Tân Phú,10.81410,106.62199,OSM campus outline,way/1037121116,mapped,mapped
+Trường THPT Trần Cao Vân,,Trần Cao Vân High School,THPT (upper secondary),126 Tô Hiệu,Tân Phú,10.76940,106.62735,OSM campus outline,way/460751646,estimated,mapped
+Trường THPT Trần Phú,,Trần Phú High School,THPT (upper secondary),18 Lê Thúc Hoạch,Tân Phú,10.78710,106.62553,OSM campus outline,way/460751654,estimated,mapped
+Trường THPT Trí Đức,,Trí Đức High School,THPT (upper secondary),5 Thoại Ngọc Hầu,Tân Phú,10.78429,106.64024,OSM campus outline,way/1213393844,estimated,mapped
+Trường THPT Tư Thục Đinh Tiên Hoàng,,Tư Thục Đinh Tiên Hoàng High School,THPT (upper secondary),85 Chế Lan Viên,Tân Phú,10.81128,106.62710,"OSM point only (name on the map, no campus drawn)",node/5063374424,none,none
+Trường THPT Vĩnh Viễn,,Vĩnh Viễn High School,THPT (upper secondary),near Hẻm 89 Đường Lê Trọng Tấn,Tân Phú,10.80482,106.63039,OSM campus outline,way/1043369434,estimated,mapped
+Trường Tiểu học - THCS và THPT Lê Thánh Tông,,- THCS và THPT Lê Thánh Tông High School,THPT (upper secondary),22 Bờ Bao Tân Thắng,Tân Phú,10.80563,106.62120,OSM campus outline,way/1033748930,mapped,mapped
+Trường THCS và THPT Bắc Sơn,,Bắc Sơn High School,THPT (upper secondary),371A Nguyễn Văn Quá,outside the 17 districts,10.83712,106.62935,"OSM point only (name on the map, no campus drawn)",node/5004140721,none,none
+Trường THCS và THPT Chu Văn An,,Chu Văn An High School,THPT (upper secondary),near Đường số 1,outside the 17 districts,10.81942,106.60350,OSM campus outline,way/1237819960,estimated,estimated
+Trường THCS và THPT Hoa Lư,,Hoa Lư High School,THPT (upper secondary),201 Phan Văn Hớn,outside the 17 districts,10.82969,106.61533,"OSM point only (name on the map, no campus drawn)",node/5004146924,none,none
+Trường THCS và THPT Mỹ Việt,,Mỹ Việt High School,THPT (upper secondary),95 Phan Văn Hớn,outside the 17 districts,10.82927,106.62078,"OSM point only (name on the map, no campus drawn)",node/5004140723,none,none
+Trường THCS và THPT Nam Việt,,Nam Việt High School,THPT (upper secondary),5B Phan Văn Hớn,outside the 17 districts,10.83404,106.60872,"OSM point only (name on the map, no campus drawn)",node/5004152121,none,none
+Trường THCS và THPT Ngôi Sao,,Ngôi Sao High School,THPT (upper secondary),96 số 3,outside the 17 districts,10.74932,106.61407,OSM campus outline,way/516774845,estimated,estimated
+Trường THCS và THPT Phan Châu Trinh,,Phan Châu Trinh High School,THPT (upper secondary),12 số 23,outside the 17 districts,10.75419,106.61283,OSM campus outline,way/457602438,estimated,mapped
+Trường THPT An Lạc,,An Lạc High School,THPT (upper secondary),595 Kinh Dương Vương,outside the 17 districts,10.73152,106.61219,OSM campus outline,way/428442274,estimated,mapped
+Trường THPT Bà Điểm,,Bà Điểm High School,THPT (upper secondary),near Nguyễn Thị Sóc,outside the 17 districts,10.85172,106.59999,OSM campus outline,way/1293072081,estimated,mapped
+Trường THPT Bình Chiểu,,Bình Chiểu High School,THPT (upper secondary),near Đường Ngọc Lan,outside the 17 districts,10.87613,106.74154,OSM campus outline,way/1018763415,mapped,mapped
+Trường THPT Bình Hưng Hòa,,Bình Hưng Hòa High School,THPT (upper secondary),19 Hẻm 79 đường số 4,outside the 17 districts,10.80775,106.60446,OSM campus outline,way/494796938,mapped,mapped
+Trường THPT Đông Dương,,Đông Dương High School,THPT (upper secondary),103 Hà Huy Giáp,outside the 17 districts,10.85681,106.67931,"OSM point only (name on the map, no campus drawn)",node/12107239311,none,none
+Trường THPT Hàm Nghi,,Hàm Nghi High School,THPT (upper secondary),911 Quốc Lộ 1A,outside the 17 districts,10.72117,106.60274,OSM campus outline,way/485859156,estimated,mapped
+Trường THPT Lý Thường Kiệt,,Lý Thường Kiệt High School,THPT (upper secondary),Trần Thị Bốc,outside the 17 districts,10.89001,106.60102,OSM campus outline,way/531191853,estimated,mapped
+Trường THPT Nguyễn An Ninh,,Nguyễn An Ninh High School,THPT (upper secondary),near Chu Văn An,outside the 17 districts,10.87529,106.75440,OSM campus outline,way/1023277567,mapped,mapped
+Trường THPT Nguyễn Hữu Cảnh,,Nguyễn Hữu Cảnh High School,THPT (upper secondary),845 Hương lộ 2,outside the 17 districts,10.76542,106.60032,OSM campus outline,way/509025864,estimated,mapped
+Trường THPT Nguyễn Hữu Cầu,,Nguyễn Hữu Cầu High School,THPT (upper secondary),3 Tô Ký,outside the 17 districts,10.86825,106.61475,OSM campus outline,way/516639183,estimated,mapped
+Trường THPT Nguyễn hữu cầu (mới),,Nguyễn hữu cầu (mới) High School,THPT (upper secondary),near Đường Tô Ký,outside the 17 districts,10.86887,106.61522,"OSM point only (name on the map, no campus drawn)",node/4685752389,none,none
+Trường THPT Nhơn Trạch,,Nhơn Trạch High School,THPT (upper secondary),,outside the 17 districts,10.72031,106.82474,"OSM point only (name on the map, no campus drawn)",node/9602757995,none,none
+Trường THPT Phong Phú,,Phong Phú High School,THPT (upper secondary),,outside the 17 districts,10.69173,106.64728,OSM campus outline,way/1223744311,estimated,mapped
+Trường THPT Phước Kiển,,Phước Kiển High School,THPT (upper secondary),Lê Văn Lương,outside the 17 districts,10.70264,106.70511,OSM campus outline,way/1035102512,none,mapped
+Trường THPT Tam Phú,,Tam Phú High School,THPT (upper secondary),Phú Châu,outside the 17 districts,10.86514,106.74603,OSM campus outline,way/291853363,estimated,mapped
+Trường THPT Thạnh Lộc,,Thạnh Lộc High School,THPT (upper secondary),116 Nguyễn Thị Sáu,outside the 17 districts,10.87591,106.68172,OSM campus outline,way/1430472626,mapped,mapped
+Trường THPT Trần Nhân Tông,,Trần Nhân Tông High School,THPT (upper secondary),200 Tân Hòa Đông,outside the 17 districts,10.76040,106.62395,"OSM point only (name on the map, no campus drawn)",node/5057391122,none,none
+Trường THPT Trường Chinh,,Trường Chinh High School,THPT (upper secondary),01 DN11,outside the 17 districts,10.84136,106.62532,OSM campus outline,way/549509803,estimated,mapped
+Trường THPT Việt Âu,,Việt Âu High School,THPT (upper secondary),30/2 Đỗ Mười,outside the 17 districts,10.85979,106.64404,OSM campus outline,way/1353101769,mapped,mapped
+Trường THPT Võ Trường Toản,,Võ Trường Toản High School,THPT (upper secondary),482 Nguyễn Thị Đặng,outside the 17 districts,10.87245,106.64534,OSM campus outline,way/327591203,mapped,mapped
+Trường Tiểu học - THCS và THPT Ngô Thời nhiệm Bình Tân,,- THCS và THPT Ngô Thời nhiệm Bình Tân High School,THPT (upper secondary),near Đường số 16,outside the 17 districts,10.71690,106.60943,OSM campus outline,way/1419755344,estimated,mapped
+Trường Tiểu học THCS và THPT Tuệ Đức,"Cơ sở Tân Thới Nhất 17, Quận 12",THCS và THPT Tuệ Đức High School,THPT (upper secondary),near Tân Thới Nhất 17,outside the 17 districts,10.82494,106.62498,"OSM point only (name on the map, no campus drawn)",node/4666520390,none,none
+"Trường Tiểu học, THCS và THPT Albert Einstein",,"Trường Tiểu học, THCS và THPT Albert Einstein",THPT (upper secondary),near Đường Số 14,outside the 17 districts,10.71615,106.64199,OSM campus outline,relation/16696978,estimated,mapped
+Trường THPT Năng Khiếu Thể Dục Thể Thao,,Năng Khiếu Thể Dục Thể Thao High School,Specialised THPT,near Điện Biên Phủ,District 1,10.79107,106.69862,OSM campus outline,way/1042866408,estimated,mapped
+Trường THPT chuyên Trần Đại Nghĩa,,Trần Đại Nghĩa High School for the Gifted,Specialised THPT,near Đường Tinh Thiều,District 2,10.78363,106.73783,OSM campus outline,way/505295904,mapped,mapped
+"Trường Phổ thông Năng khiếu, ĐHQG-HCM",Cơ sở 1,VNU-HCM High School for the Gifted,Specialised THPT,153 Nguyễn Chí Thanh,District 5,10.75892,106.66640,OSM campus outline,way/1444550269,estimated,mapped
+Trường THPT chuyên Lê Hồng Phong,,Lê Hồng Phong High School for the Gifted,Specialised THPT,235 Nguyễn Văn Cừ,District 5,10.76363,106.68143,OSM campus outline,way/140703181,mapped,mapped
+Trường THPT Chuyên năng khiếu TDTT Nguyễn Thị Định,,Chuyên năng khiếu TDTT Nguyễn Thị Định High School,Specialised THPT,215 Hoàng Ngân,District 8,10.72383,106.62181,OSM campus outline,way/1169321006,mapped,mapped
+"Trường Phổ thông Năng khiếu, ĐHQG-HCM",Cơ sở 2,VNU-HCM High School for the Gifted,Specialised THPT,số 4,outside the 17 districts,10.87802,106.79916,OSM campus outline,way/290482089,estimated,mapped
+Đại học Tôn Đức Thắng,,Đại học Tôn Đức Thắng,University,98 Ngô Tất Tố,Bình Thạnh,10.79243,106.71132,OSM campus outline,way/192512338,estimated,mapped
+Học viện Cán bộ TP.HCM,,Học viện Cán bộ TP.HCM,University,324 Chu Văn An,Bình Thạnh,10.81242,106.70240,OSM campus outline,way/289042058,mapped,mapped
+Phân hiệu Trường Đại học Ngoại thương tại TP.HCM,,Phân hiệu Trường Đại học Ngoại thương tại TP.HCM,University,25 D5,Bình Thạnh,10.80683,106.71306,OSM campus outline,way/318679201,estimated,mapped
+Trường Đại học Công nghệ TP.HCM,,Trường Đại học Công nghệ TP.HCM,University,475 Điện Biên Phủ,Bình Thạnh,10.80220,106.71471,OSM campus outline,way/192512382,estimated,mapped
+Trường Đại học Công nghệ TP.HCM,Cơ sở Ung Văn Khiêm,Trường Đại học Công nghệ TP.HCM,University,36 Hẻm 31 Ung Văn Khiêm,Bình Thạnh,10.80948,106.71503,OSM campus outline,way/1057874323,estimated,mapped
+Trường Đại học Giao thông Vận tải TP.HCM,Cơ sở chính,HCMC University of Transport,University,2 Võ Oanh,Bình Thạnh,10.80487,106.71677,OSM campus outline,way/226185751,estimated,mapped
+Trường Đại học Kinh tế Tài chính TP.HCM (UEF),,Trường Đại học Kinh tế Tài chính TP.HCM (UEF),University,276 Điện Biên Phủ,Bình Thạnh,10.79701,106.70319,"OSM point only (name on the map, no campus drawn)",node/9587042690,none,none
+Trường Đại học Mỹ thuật TP.HCM,,Ho Chi Minh City University of Fine Arts,University,5 Phan Đăng Lưu,Bình Thạnh,10.80243,106.69479,OSM campus outline,way/39622432,estimated,mapped
+Trường Đại Học Quốc Tế Hồng Bàng,,Trường Đại Học Quốc Tế Hồng Bàng,University,215 Điện Biên Phủ,Bình Thạnh,10.80049,106.70606,OSM campus outline,way/289042052,estimated,mapped
+Trường Đại học Thuỷ Lợi,Cơ sở 2,Trường Đại học Thuỷ Lợi,University,Trường Sa,Bình Thạnh,10.79275,106.70633,OSM campus outline,way/1085965818,estimated,mapped
+Trường Đại Học Văn Lang,Cơ Sở 2,Trường Đại Học Văn Lang,University,near Hẻm 233 Phan Văn Trị,Bình Thạnh,10.81312,106.69473,"OSM point only (name on the map, no campus drawn)",node/9585835374,none,none
+UEF - Đại học Kinh Tế Tài Chính,,UEF - Đại học Kinh Tế Tài Chính,University,276 Điện Biên Phủ,Bình Thạnh,10.79899,106.70679,OSM campus outline,way/537669583,estimated,estimated
+Phân hiệu Học viện Hành chính và Quản trị công tại TP.HCM,đường Lê Đức Thọ,Phân hiệu Học viện Hành chính và Quản trị công tại TP.HCM,University,17 Lê Đức Thọ,Gò Vấp,10.83672,106.68035,OSM campus outline,way/377269812,estimated,mapped
+Trường Đại học Công nghiệp TP.HCM,,Industrial University of Ho Chi Minh City,University,12 Nguyễn Văn Bảo,Gò Vấp,10.82212,106.68747,OSM campus outline,way/326052098,mapped,mapped
+Trường Đại học Gia Định,Cơ sở Nguyễn Kiệm,Trường Đại học Gia Định,University,near Hẻm 477 Nguyễn Văn Công,Gò Vấp,10.81735,106.67752,OSM campus outline,way/1057874333,estimated,mapped
+Trường Đại học Văn Lang,,Trường Đại học Văn Lang,University,near Hẻm 41F Đặng Thùy Trâm,Gò Vấp,10.82746,106.69930,OSM campus outline,way/493157641,mapped,mapped
+Trường Sĩ Quan Kỹ Thuật Quân Sự,,Trường Sĩ Quan Kỹ Thuật Quân Sự,University,near Đường Số 8,Gò Vấp,10.83577,106.67231,"OSM point only (name on the map, no campus drawn)",node/2930677006,none,none
+Đại học Kinh tế TP.HCM (UEH),Cơ sở H,University of Economics Ho Chi Minh City,University,1A Hoàng Diệu,Phú Nhuận,10.79609,106.67231,OSM campus outline,way/1169321002,estimated,mapped
+Học viện Hàng không Việt Nam,,Học viện Hàng không Việt Nam,University,near Nguyễn Văn Trỗi,Phú Nhuận,10.79726,106.67400,OSM campus outline,way/1087513306,estimated,mapped
+Trường Đại học Gia Định,,Trường Đại học Gia Định,University,185-187 Hoàng Văn Thụ,Phú Nhuận,10.79938,106.67395,OSM campus outline,way/1057874326,estimated,mapped
+Trường Đại Học Sư Phạm Kỹ Thuật VGU,,Trường Đại Học Sư Phạm Kỹ Thuật VGU,University,307A Nguyễn Trọng Tuyển,Phú Nhuận,10.79757,106.66917,"OSM point only (name on the map, no campus drawn)",node/5000992121,none,none
+Trường Đại học Tài chính - Marketing,,Trường Đại học Tài chính - Marketing,University,near Hẻm 780 Nguyễn Kiệm,Phú Nhuận,10.81123,106.68037,OSM campus outline,way/125586360,mapped,mapped
+Trường Đại Học Y Dược TP.HCM,,Trường Đại Học Y Dược TP.HCM,University,223 Hoàng Văn Thụ,Phú Nhuận,10.80007,106.67076,"OSM point only (name on the map, no campus drawn)",node/5001046522,none,none
+Đại học Kinh tế TP.HCM (UEH),Cơ sở D,University of Economics Ho Chi Minh City,University,196 Trần Quang Khải,District 1,10.79186,106.68842,OSM campus outline,way/1169321000,estimated,mapped
+Đại học Văn Lang,,Đại học Văn Lang,University,45 Nguyễn Khắc Nhu,District 1,10.76282,106.69328,OSM building,way/807577739,estimated,mapped
+Đại học Y Dược TP.HCM,Trường Dược,"University of Medicine and Pharmacy, School of Pharmacy",University,41 Tôn Đức Thắng,District 1,10.78495,106.70206,OSM campus outline,way/165420602,estimated,mapped
+Nhạc viện TP.HCM,,Conservatory of Ho Chi Minh City,University,112 Nguyễn Du,District 1,10.77438,106.69500,OSM campus outline,way/290222665,estimated,mapped
+"Trường Đại học Khoa học Xã hội và Nhân văn, ĐHQG-HCM",Cơ sở Sài Gòn,"University of Social Sciences and Humanities, VNU-HCM",University,10-12 Đinh Tiên Hoàng,District 1,10.78610,106.70316,OSM campus outline,way/165420599,mapped,mapped
+Trường Đại học Mở TP.HCM,,Trường Đại học Mở TP.HCM,University,near Hồ Hảo Hớn,District 1,10.76109,106.69224,OSM campus outline,way/1085962671,estimated,mapped
+Trường Đại học Ngân hàng TP.HCM,đường Tôn Thất Đạm,Trường Đại học Ngân hàng TP.HCM,University,39 Tôn Thất Đạm,District 1,10.77029,106.70405,OSM building,way/263506611,estimated,mapped
+Trường Đại học Sài Gòn,Cơ sở 2,Saigon University,University,near Tôn Đức Thắng,District 1,10.78327,106.70639,OSM campus outline,way/193085693,mapped,mapped
+Trường Đại học Sân khấu - Điện ảnh TP.HCM,,Trường Đại học Sân khấu - Điện ảnh TP.HCM,University,125 Cống Quỳnh,District 1,10.76564,106.68932,OSM campus outline,way/464019312,estimated,mapped
+Trường ĐH Công nghệ,,Trường ĐH Công nghệ,University,near Võ Văn Kiệt,District 1,10.75665,106.68871,OSM campus outline,way/465581443,mapped,estimated
+Học Viện Quốc Tế Mỹ,,Học Viện Quốc Tế Mỹ,University,14 Võ Trường Toản,District 2,10.80523,106.74723,"OSM point only (name on the map, no campus drawn)",node/4604120590,none,none
+Trường Đại học Quản lý và Công nghệ TP.HCM (UMT),,Trường Đại học Quản lý và Công nghệ TP.HCM (UMT),University,60 - CL,District 2,10.77409,106.79802,"OSM point only (name on the map, no campus drawn)",node/9699800177,none,none
+Trường Đại Học Quốc Tế Sài Gòn,,Trường Đại Học Quốc Tế Sài Gòn,University,Tống Hữu Định,District 2,10.80550,106.73230,"OSM point only (name on the map, no campus drawn)",node/4116068692,none,none
+Trường Đại học Văn hóa TP.HCM,,Trường Đại học Văn hóa TP.HCM,University,51 Quốc Hương,District 2,10.80541,106.73085,OSM campus outline,way/1023330892,estimated,mapped
+Đại học Kinh tế TP.HCM (UEH),Cơ sở A,University of Economics Ho Chi Minh City,University,Nguyễn Đình Chiểu,District 3,10.78302,106.69486,OSM campus outline,way/263170654,estimated,mapped
+Trường Đại học Hoa Sen,Cơ sở Cao Thắng,Trường Đại học Hoa Sen,University,93 Cao Thắng,District 3,10.77223,106.67910,OSM building holding the school's point,node/9722560649,estimated,mapped
+Trường Đại học Kiến trúc TP.HCM,Cơ sở chính,University of Architecture Ho Chi Minh City,University,196 Pasteur,District 3,10.78243,106.69445,OSM campus outline,way/186545014,estimated,mapped
+Trường Đại học Mở TP.HCM,Cơ sở Võ Văn Tần,Ho Chi Minh City Open University,University,97 Võ Văn Tần,District 3,10.77616,106.69043,OSM campus outline,way/1153751307,estimated,mapped
+Trường Đại học Sài Gòn,Cơ sở 3,Saigon University,University,20 Ngô Thời Nhiệm,District 3,10.77968,106.68855,OSM campus outline,way/1059566397,mapped,mapped
+Trường Đại học Sài Gòn,Cơ sở 1,Saigon University,University,105 Bà Huyện Thanh Quan,District 3,10.77907,106.68364,OSM campus outline,way/1059566394,estimated,mapped
+Trường Đại học Sư phạm TP.HCM,Cơ sở 2,Ho Chi Minh City University of Education,University,222 Lê Văn Sỹ,District 3,10.78674,106.68101,OSM campus outline,way/1085954987,estimated,mapped
+Trường Đại học Luật TP.HCM,,Trường Đại học Luật TP.HCM,University,2 Nguyễn Tất Thành,District 4,10.76748,106.70547,OSM campus outline,way/1169331602,estimated,mapped
+Trường Đại học Nguyễn Tất Thành,,Trường Đại học Nguyễn Tất Thành,University,300A Nguyễn Tất Thành,District 4,10.76105,106.70971,OSM campus outline,relation/9487536,mapped,mapped
+Trường ĐH Văn Hiến,,Trường ĐH Văn Hiến,University,near Tôn Thất Thuyết,District 4,10.75313,106.70798,OSM campus outline,way/226522664,estimated,estimated
+Đại học Y Dược TP.HCM,Cơ sở chính,University of Medicine and Pharmacy,University,217 Hồng Bàng,District 5,10.75437,106.66327,OSM campus outline,way/189067584,mapped,mapped
+Đại học Y Dược TP.HCM,Bộ môn Xét nghiệm,Đại học Y Dược TP.HCM,University,131 Nguyễn Chí Thanh,District 5,10.75936,106.66795,OSM campus outline,way/1444550444,mapped,mapped
+Trường Đại học Hùng Vương TP.HCM,Cơ sở 2,Trường Đại học Hùng Vương TP.HCM,University,736 Nguyễn Trãi,District 5,10.75326,106.66034,OSM campus outline,way/1497050825,mapped,mapped
+"Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM",Cơ sở 1,"University of Science, VNU-HCM",University,227 Nguyễn Văn Cừ,District 5,10.76247,106.68167,OSM campus outline,way/140703186,mapped,mapped
+Trường Đại học Sài Gòn,Cơ sở chính,Saigon University,University,273 An Dương Vương,District 5,10.75966,106.68208,OSM campus outline,way/152993734,mapped,mapped
+Trường Đại học Sư phạm Thể dục Thể thao TP.HCM,,Trường Đại học Sư phạm Thể dục Thể thao TP.HCM,University,639 Nguyễn Trãi,District 5,10.75287,106.66379,OSM campus outline,way/1468659862,mapped,mapped
+Trường Đại học Sư phạm TP.HCM,Cơ sở chính,Ho Chi Minh City University of Education,University,280 An Dương Vương,District 5,10.76136,106.68215,OSM campus outline,way/140703173,estimated,mapped
+University of Green,,University of Green,University,near Đường Phạm Phú Thứ,District 6,10.74420,106.64425,OSM building,way/715582247,estimated,mapped
+Đại học RMIT Việt Nam,,RMIT University Vietnam,University,702 Nguyễn Văn Linh,District 7,10.72959,106.69360,OSM campus outline,way/227520498,mapped,mapped
+Fulbright University Vietnam,,Fulbright University Vietnam,University,105 Ton Dat Tien,District 7,10.72708,106.72032,OSM building holding the school's point,node/10866889817,estimated,mapped
+Trường Đại học Cảnh sát Nhân dân,,Trường Đại học Cảnh sát Nhân dân,University,Nguyễn Hữu Thọ,District 7,10.73537,106.69800,OSM campus outline,way/290218574,mapped,mapped
+Trường Đại học Fulbright Việt Nam,,Trường Đại học Fulbright Việt Nam,University,105 Tôn Dật Tiên,District 7,10.72708,106.72032,OSM building holding the school's point,node/10795297017,estimated,mapped
+Trường Đại học Nguyễn Tất Thành,Cơ sở Nguyễn Hữu Thọ,Trường Đại học Nguyễn Tất Thành,University,3F Nguyễn Hữu Thọ,District 7,10.74311,106.70242,OSM campus outline,way/290247572,estimated,mapped
+Trường Đại học Tôn Đức Thắng,,Ton Duc Thang University,University,19 Nguyễn Hữu Thọ,District 7,10.73186,106.69837,OSM campus outline,way/290134801,mapped,mapped
+Trường ĐH Tài chính - Marketing,,Trường ĐH Tài chính - Marketing,University,2/4 Trần Xuân Soạn,District 7,10.75164,106.72046,"OSM point only (name on the map, no campus drawn)",node/4187279689,none,none
+Trường Đại học Công nghệ Sài Gòn,,Trường Đại học Công nghệ Sài Gòn,University,180 Cao Lỗ,District 8,10.73798,106.67793,OSM campus outline,way/317064969,estimated,mapped
+Học viện Chính trị khu vực II,,Học viện Chính trị khu vực II,University,09 Man Thiện,District 9,10.85002,106.78562,OSM campus outline,way/507538760,mapped,mapped
+Học viện Công nghệ Bưu chính Viễn thông,Cơ sở TP.HCM,Học viện Công nghệ Bưu chính Viễn thông,University,97 Man Thiện,District 9,10.84770,106.78596,OSM campus outline,way/507538762,mapped,mapped
+Phân hiệu Học viện Thanh thiếu niên Việt Nam tại TP.HCM,,Phân hiệu Học viện Thanh thiếu niên Việt Nam tại TP.HCM,University,near Hoàng Hữu Nam,District 9,10.86300,106.81248,OSM campus outline,way/605281197,mapped,mapped
+Phân hiệu Trường Đại học Giao thông vận tải tại TP.HCM,Khu Văn phòng,Phân hiệu Trường Đại học Giao thông vận tải tại TP.HCM,University,450 Lê Văn Việt,District 9,10.84486,106.79496,OSM campus outline,way/345416008,mapped,mapped
+Phân hiệu Trường Đại học Giao thông Vận tải tại TP.HCM,,Phân hiệu Trường Đại học Giao thông Vận tải tại TP.HCM,University,451 Lê Văn Việt,District 9,10.84665,106.79449,OSM campus outline,way/345416007,estimated,mapped
+Phân hiệu Trường Đại học Kiểm sát tại TP.HCM,,Phân hiệu Trường Đại học Kiểm sát tại TP.HCM,University,near Đường 449,District 9,10.84891,106.79326,OSM campus outline,way/1393700001,mapped,mapped
+Phân viện Học viện Phụ nữ Việt Nam,,Phân viện Học viện Phụ nữ Việt Nam,University,420 Đỗ Xuân Hợp,District 9,10.81466,106.77458,OSM campus outline,way/497179454,estimated,estimated
+Phân Viện Phật Học Miền Nam,,Phân Viện Phật Học Miền Nam,University,near Đường số 8,District 9,10.81597,106.77364,OSM campus outline,way/314223405,estimated,estimated
+Trường Đại học Công Nghệ Chi nhánh CNC,,Trường Đại học Công Nghệ Chi nhánh CNC,University,near Đường D1,District 9,10.84026,106.80863,OSM campus outline,way/1271061070,mapped,mapped
+Trường Đại học Công nghệ Kỹ thuật TP.HCM,Cơ sở 2,Trường Đại học Công nghệ Kỹ thuật TP.HCM,University,near Lê Văn Việt,District 9,10.84521,106.79691,OSM campus outline,way/507538770,mapped,mapped
+Trường Đại học FPT TP.HCM,,Trường Đại học FPT TP.HCM,University,Lô E2a-7 D1,District 9,10.84143,106.81003,OSM campus outline,way/1022939891,mapped,mapped
+Trường Đại học Nguyễn Tất Thành,Cơ sở Thành phố Thủ Đức,Trường Đại học Nguyễn Tất Thành,University,near Đường D2,District 9,10.83803,106.80962,OSM campus outline,way/724934204,estimated,mapped
+Trường Đại học Tài chính - Marketing,đường Võ Văn Hát,Trường Đại học Tài chính - Marketing,University,306 Võ Văn Hát,District 9,10.81454,106.80922,OSM campus outline,relation/16241635,estimated,mapped
+Trường Đại học Tài chính - Marketing,,Trường Đại học Tài chính - Marketing,University,near Hẻm D1 Đường Số 385,District 9,10.84863,106.79214,OSM campus outline,way/507538761,estimated,mapped
+Trường Đại học Văn hóa TP.HCM,Cơ sở 2,Trường Đại học Văn hóa TP.HCM,University,near Đường Trần Đức Thảo,District 9,10.82183,106.77038,OSM campus outline,way/402881896,mapped,mapped
+Đại học Kinh tế TP.HCM (UEH),Cơ sở B,University of Economics Ho Chi Minh City,University,279 Nguyễn Tri Phương,District 10,10.76094,106.66796,OSM campus outline,way/418922109,estimated,mapped
+Đại học Kinh tế TP.HCM (UEH),Cơ sở C,University of Economics Ho Chi Minh City,University,91 3 Tháng 2,District 10,10.77321,106.67754,OSM campus outline,way/1169320998,estimated,mapped
+Hoc viện Quân y,Phân hiệu phía Nam,Hoc viện Quân y,University,84 Thành Thái,District 10,10.77287,106.66546,OSM campus outline,way/1087513290,estimated,mapped
+Phân hiệu Học viện Hành chính và Quản trị công tại TP.HCM,,Phân hiệu Học viện Hành chính và Quản trị công tại TP.HCM,University,near Cao Thắng,District 10,10.77363,106.67602,OSM campus outline,way/1078519146,mapped,mapped
+"Trường Đại học Bách khoa, ĐHQG-HCM",Cơ sở Lý Thường Kiệt,"Ho Chi Minh City University of Technology, VNU-HCM",University,268 Lý Thường Kiệt,District 10,10.77352,106.65958,OSM campus outline,way/237665212,mapped,mapped
+Trường Đại học Hoa Sen,Cơ sở Thành Thái,Trường Đại học Hoa Sen,University,7/1 Hẻm 7 Thành Thái,District 10,10.76929,106.66485,OSM campus outline,way/1221231568,mapped,mapped
+Trường Đại Học Kinh Tế - CFVG,,Trường Đại Học Kinh Tế - CFVG,University,91 3 Tháng 2,District 10,10.77352,106.67742,"OSM point only (name on the map, no campus drawn)",node/5035996621,none,none
+Trường Đại học Y khoa Phạm Ngọc Thạch,,Trường Đại học Y khoa Phạm Ngọc Thạch,University,2 Dương Quang Trung,District 10,10.77307,106.66612,OSM campus outline,way/375544035,estimated,mapped
+Học viện Hàng không Việt Nam,đường Cộng Hòa,Học viện Hàng không Việt Nam,University,F100 - 18A/1 Cộng Hòa,Tân Bình,10.79987,106.65456,OSM campus outline,way/1152321795,mapped,mapped
+Học viện Kỹ thuật Mật mã,,Học viện Kỹ thuật Mật mã,University,17A Cộng Hoà,Tân Bình,10.80072,106.65716,OSM campus outline,way/1152682536,mapped,mapped
+Trường Đại học Nghệ thuật Quân đội,,Trường Đại học Nghệ thuật Quân đội,University,near Hẻm 42 Cộng Hòa,Tân Bình,10.80239,106.65653,OSM campus outline,way/1231083246,estimated,mapped
+Trường Đại học Tài chính - Maketing,,Trường Đại học Tài chính - Maketing,University,306 Nguyễn Trọng Tuyển,Tân Bình,10.79839,106.66831,OSM campus outline,way/376483151,estimated,mapped
+Trường Đại học Tài nguyên và Môi Trường TP.HCM,,Trường Đại học Tài nguyên và Môi Trường TP.HCM,University,271 Hẻm 236B Lê Văn Sỹ,Tân Bình,10.79672,106.66684,OSM campus outline,way/277755556,estimated,mapped
+Đại học Cảnh sát Nhân dân TP.HCM,,Đại học Cảnh sát Nhân dân TP.HCM,University,near Đường số 8,Thủ Đức,10.85889,106.75535,OSM campus outline,way/403107465,estimated,estimated
+Trường Đại học An ninh Nhân dân,,Trường Đại học An ninh Nhân dân,University,Xa lộ Hà Nội,Thủ Đức,10.87250,106.80513,OSM campus outline,way/1084609765,mapped,mapped
+Trường Đại học Công nghệ Kỹ thuật TP.HCM,,HCMC University of Technology and Engineering (formerly Technology and Education),University,1 Võ Văn Ngân,Thủ Đức,10.85152,106.77202,OSM campus outline,way/218273808,mapped,mapped
+"Trường Đại học Công nghệ Thông tin, ĐHQG-HCM",,"University of Information Technology, VNU-HCM",University,near Hàn Thuyên,Thủ Đức,10.87001,106.80333,OSM campus outline,way/1303838982,mapped,mapped
+"Trường Đại học Khoa học Xã hội và Nhân văn, ĐHQG-HCM","Cơ sở Linh Xuân, Khu đô thị ĐHQG","University of Social Sciences and Humanities, VNU-HCM",University,near Alexandre de Rhodes,Thủ Đức,10.87058,106.80014,OSM campus outline,way/1419197268,mapped,mapped
+Trường Đại học Kiến trúc TP.HCM,Cơ sở Thủ Đức,Trường Đại học Kiến trúc TP.HCM,University,48 Đặng Văn Bi,Thủ Đức,10.84209,106.76451,OSM campus outline,way/737440143,mapped,mapped
+Trường Đại Học Kinh Tế - Luật,,Trường Đại Học Kinh Tế - Luật,University,Kha Vạn Cân,Thủ Đức,10.84806,106.75201,"OSM point only (name on the map, no campus drawn)",node/4131656489,none,none
+"Trường Đại học Kinh tế - Luật, ĐHQG-HCM",,"University of Economics and Law, VNU-HCM",University,669 Quốc lộ 1A,Thủ Đức,10.87118,106.77853,OSM campus outline,way/1024454546,mapped,mapped
+Trường Đại học Luật TP.HCM,Cơ sở 2,Trường Đại học Luật TP.HCM,University,123 Quốc lộ 13,Thủ Đức,10.82992,106.71375,OSM campus outline,way/325249009,mapped,mapped
+Trường Đại học Ngân hàng TP.HCM,đường Hoàng Diệu 2,Trường Đại học Ngân hàng TP.HCM,University,56 Hoàng Diệu 2,Thủ Đức,10.85708,106.76114,OSM campus outline,way/301514506,mapped,mapped
+Trường Đại học Thể dục Thể thao TP.HCM,,Trường Đại học Thể dục Thể thao TP.HCM,University,near Võ Trường Toản,Thủ Đức,10.87200,106.79575,OSM campus outline,way/290326852,mapped,mapped
+Trường Đại học Xây dựng Hà Nội,Phân hiệu tại TP.HCM,Trường Đại học Xây dựng Hà Nội,University,190 Võ Văn Ngân,Thủ Đức,10.85009,106.76426,OSM campus outline,way/1529277586,estimated,mapped
+Đại học Quốc tế Hồng Bàng,,Đại học Quốc tế Hồng Bàng,University,Hòa Bình,Tân Phú,10.77027,106.63412,OSM campus outline,way/502532609,estimated,mapped
+Trường Đại Học CNTT Gia Định,,Trường Đại Học CNTT Gia Định,University,247 Tân Kỳ Tân Quý,Tân Phú,10.80276,106.62844,"OSM point only (name on the map, no campus drawn)",node/5013608021,none,none
+Trường Đại học Công Thương TP.HCM,,Trường Đại học Công Thương TP.HCM,University,140 Lê Trọng Tấn,Tân Phú,10.80703,106.62868,OSM campus outline,way/523650595,estimated,mapped
+Trường Đại học Công Thương TP.HCM,Cơ sở 3,Trường Đại học Công Thương TP.HCM,University,near Đường Phạm Ngọc Thảo,Tân Phú,10.80900,106.62980,OSM campus outline,way/1085962648,estimated,mapped
+Trường Đại học Công Thương TP.HCM,Cơ sở 5,Trường Đại học Công Thương TP.HCM,University,31 Chế Lan Viên,Tân Phú,10.81193,106.63175,OSM campus outline,way/1085962652,estimated,mapped
+Trường Đại học Công Thương TP.HCM,Cơ sở 2,Trường Đại học Công Thương TP.HCM,University,93 Tân Kỳ Tân Quý,Tân Phú,10.80317,106.63355,OSM campus outline,way/1085954986,mapped,mapped
+Trường Đại học Văn Hiến,,Trường Đại học Văn Hiến,University,near Đường Kênh Tân Hóa,Tân Phú,10.78428,106.64137,OSM campus outline,way/1235185419,estimated,estimated
+Đại Học Hoa Sen,Cơ Sở Quang Trung 2,Đại Học Hoa Sen,University,near Đường số 3,outside the 17 districts,10.85686,106.62524,OSM campus outline,way/220687237,estimated,mapped
+Đại học Kinh tế TP.HCM (UEH),"Cơ sở N, Nguyễn Văn Linh",University of Economics Ho Chi Minh City,University,near Nguyễn Văn Linh,outside the 17 districts,10.70602,106.64058,OSM campus outline,way/1098298110,estimated,mapped
+Trường Cao Đằng Viễn Đông,,Trường Cao Đằng Viễn Đông,University,near Đường số 16,outside the 17 districts,10.85173,106.62811,OSM campus outline,way/1046738759,estimated,mapped
+"Trường Đại học Bách khoa, ĐHQG-HCM","Cơ sở Dĩ An, Khu đô thị ĐHQG","Ho Chi Minh City University of Technology, VNU-HCM",University,Tạ Quang Bửu,outside the 17 districts,10.88027,106.80549,OSM campus outline,way/1419118309,mapped,mapped
+Trường Đại học Giao thông Vận tải TP.HCM,Cơ sở 3,Trường Đại học Giao thông Vận tải TP.HCM,University,70 Tô Ký,outside the 17 districts,10.86573,106.61871,OSM campus outline,way/516639174,estimated,mapped
+"Trường Đại học Khoa học Sức khỏe, ĐHQG-HCM",,"University of Health Sciences, VNU-HCM",University,near Lê Quý Đôn,outside the 17 districts,10.88854,106.79768,OSM campus outline,way/1419077157,estimated,mapped
+"Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM","Cơ sở 2, Khu đô thị ĐHQG","University of Science, VNU-HCM",University,near Đường số 6,outside the 17 districts,10.87609,106.79689,OSM campus outline,way/1419105579,mapped,mapped
+Trường Đại học Lao động - Xã hội,Cơ sở 2,Trường Đại học Lao động - Xã hội,University,1018 Tô Ký,outside the 17 districts,10.86654,106.61754,OSM campus outline,way/516639172,estimated,mapped
+Trường Đại học Nguyễn Tất Thành,Cơ sở Quận 12,Trường Đại học Nguyễn Tất Thành,University,near Đỗ Mười,outside the 17 districts,10.85974,106.69466,OSM campus outline,way/1085944223,mapped,mapped
+Trường Đại học Nông Lâm TP.HCM,,Nong Lam University,University,Đỗ Mười,outside the 17 districts,10.87257,106.78933,OSM campus outline,way/1212036325,mapped,mapped
+"Trường Đại học Quốc tế, ĐHQG-HCM",,"International University, VNU-HCM",University,Quảng trường sáng tạo,outside the 17 districts,10.87767,106.80138,OSM campus outline,way/1419109086,mapped,mapped
+Trường Đại học Văn Hiến,Cơ sở Hùng Hậu,Trường Đại học Văn Hiến,University,near Nguyễn Văn Linh,outside the 17 districts,10.70862,106.64392,OSM campus outline,way/1098298113,mapped,mapped
+Trung Tâm Dạy Nghề Bình Thạnh,,Trung Tâm Dạy Nghề Bình Thạnh,College,near Nơ Trang Long,Bình Thạnh,10.81196,106.69576,"OSM point only (name on the map, no campus drawn)",node/1001114451,none,none
+Trường Cao Đẳng An Ninh Mạng ISPACE,,Trường Cao Đẳng An Ninh Mạng ISPACE,College,near Hẻm 49 Lê Văn Duyệt,Bình Thạnh,10.79542,106.69548,"OSM point only (name on the map, no campus drawn)",node/2231153406,none,none
+Trường Cao đẳng Nova,đường Lê Đức Thọ,Trường Cao đẳng Nova,College,194 Lê Đức Thọ,Gò Vấp,10.83700,106.68117,OSM campus outline,way/1059566391,estimated,mapped
+Trường Cao đẳng số 21 - Chi nhánh phía Nam,,Trường Cao đẳng số 21 - Chi nhánh phía Nam,College,103 Dương Quảng Hàm,Gò Vấp,10.83041,106.68722,OSM campus outline,way/1313432448,mapped,mapped
+Trường Cao Đẳng Đại Việt,,Trường Cao Đẳng Đại Việt,College,12 Hoàng Minh Giám,Phú Nhuận,10.80868,106.67369,"OSM point only (name on the map, no campus drawn)",node/5001104522,none,none
+Trường Cao đẳng Kinh tế Đối ngoại,,Trường Cao đẳng Kinh tế Đối ngoại,College,287 Phan Đình Phùng,Phú Nhuận,10.79744,106.68082,OSM building,way/313192288,estimated,mapped
+Trường CĐ Kinh Tế Đối Ngoại TP.HCM,,Trường CĐ Kinh Tế Đối Ngoại TP.HCM,College,76 Phan Xích Long,Phú Nhuận,10.79972,106.68506,"OSM point only (name on the map, no campus drawn)",node/3197117890,none,none
+Đại Chủng viện Thánh Giuse Sài Gòn,,Saint Joseph Major Seminary,College,6,District 1,10.78471,106.70506,OSM campus outline,way/198123915,estimated,mapped
+Trường Cán bộ Quản lý giáo dục TP.HCM,,Trường Cán bộ Quản lý giáo dục TP.HCM,College,near Nguyễn Bỉnh Khiêm,District 1,10.78600,106.70598,OSM building,way/804925965,estimated,mapped
+Trường Cao đẳng Kỹ thuật Cao Thắng,,Cao Thang Technical College,College,65 Huỳnh Thúc Kháng,District 1,10.77159,106.70158,OSM campus outline,way/186274986,mapped,mapped
+Trường Cao đẳng Kỹ thuật Nguyễn Trường Tộ,,Trường Cao đẳng Kỹ thuật Nguyễn Trường Tộ,College,2 Mai Thị Lựu,District 1,10.79053,106.70037,OSM campus outline,way/1507378789,estimated,mapped
+Trường Chính sách công và Phát triển nông thôn,,Trường Chính sách công và Phát triển nông thôn,College,45 Đinh Tiên Hoàng,District 1,10.78566,106.70164,OSM campus outline,way/1023514803,estimated,mapped
+Trường Trung Cấp Nghề TT Quản lý Khách Sạn Việt Úc,,Trường Trung Cấp Nghề TT Quản lý Khách Sạn Việt Úc,College,44 Nguyễn Thị Minh Khai,District 1,10.78406,106.69894,OSM campus outline,way/193256690,estimated,mapped
+Trường Cao Đẳng Nghề Thủ Thiêm,,Trường Cao Đẳng Nghề Thủ Thiêm,College,145 Lê Văn Thịnh,District 2,10.78207,106.76977,"OSM point only (name on the map, no campus drawn)",node/5019233922,none,none
+Trường CĐ Nghề Thủ Thiêm,Cơ Sở 2,Trường CĐ Nghề Thủ Thiêm,College,1299 Nguyễn Thị Định,District 2,10.76200,106.78490,"OSM point only (name on the map, no campus drawn)",node/4723751789,none,none
+Trường Cao đẳng Nova,đường Nam Kỳ Khởi Nghĩa,Trường Cao đẳng Nova,College,262 Nam Kỳ Khởi Nghĩa,District 3,10.78720,106.68712,OSM building holding the school's point,node/9734891598,estimated,mapped
+Trường Cao đẳng Kinh tế đối ngoại,,Trường Cao đẳng Kinh tế đối ngoại,College,81 Trần Bình Trọng,District 5,10.75479,106.68150,OSM campus outline,way/1212006787,estimated,mapped
+Trường Cao Đẳng Phát Thanh Truyền Hình 2,,Trường Cao Đẳng Phát Thanh Truyền Hình 2,College,75 Trần Nhân Tôn,District 5,10.76012,106.67512,OSM building holding the school's point,node/5021376521,estimated,mapped
+Trường Dự bị Đại học TP.HCM,,Trường Dự bị Đại học TP.HCM,College,91 Nguyễn Chí Thanh,District 5,10.75965,106.67054,OSM campus outline,way/516946766,mapped,estimated
+Cao đẳng Kinh tế Kỹ thuật TP.HCM,,Cao đẳng Kinh tế Kỹ thuật TP.HCM,College,215 Nguyễn Văn Luông,District 6,10.74389,106.63407,OSM campus outline,way/419464706,estimated,mapped
+Saigon Tech,,Saigon Tech,College,near Đường Gia Phú,District 6,10.74492,106.64977,OSM campus outline,way/420287585,estimated,estimated
+Trường Cao đẳng Giao thông vận tải Trung ương VI,,Trường Cao đẳng Giao thông vận tải Trung ương VI,College,189 Kinh Dương Vương,District 6,10.74753,106.62668,OSM campus outline,way/509172769,mapped,mapped
+Trường Trung Cấp Tây Nam Á,,Trường Trung Cấp Tây Nam Á,College,80 Minh Phụng,District 6,10.74907,106.64251,"OSM point only (name on the map, no campus drawn)",node/5052595821,none,none
+CĐ nghề GTVT đường thủy II,,CĐ nghề GTVT đường thủy II,College,near Đào Trí,District 7,10.70960,106.74437,OSM campus outline,way/149904631,estimated,estimated
+Trường Cao đẳng Bán công Công nghệ và Quản trị doanh nghiệp (CTIM),,Trường Cao đẳng Bán công Công nghệ và Quản trị doanh nghiệp (CTIM),College,15 Trần Văn Trà,District 7,10.72331,106.72214,OSM campus outline,way/290172116,estimated,mapped
+Phân hiệu Trường Cao đẳng Lương thực - Thực phẩm tại TP.HCM,,Phân hiệu Trường Cao đẳng Lương thực - Thực phẩm tại TP.HCM,College,296 Lưu Hữu Phước,District 8,10.71994,106.63171,OSM campus outline,way/1066900815,mapped,estimated
+Trường Cao đẳng Bách Khoa Nam Sài Gòn,,Trường Cao đẳng Bách Khoa Nam Sài Gòn,College,47 Cao Lỗ,District 8,10.73599,106.68127,OSM campus outline,way/1108124349,estimated,estimated
+Trường Trung Cấp Nghiệp Vụ Nam Sài Gòn,,Trường Trung Cấp Nghiệp Vụ Nam Sài Gòn,College,near Cao Lỗ,District 8,10.73552,106.68063,"OSM point only (name on the map, no campus drawn)",node/1757015268,none,none
+Cao đẳng Cảnh sát Nhân dân 2,,Cao đẳng Cảnh sát Nhân dân 2,College,near Nguyễn Văn Tăng,District 9,10.84178,106.81879,OSM campus outline,way/321939965,mapped,mapped
+Trường Cao đẳng Cảnh sát Nhân dân 2,,Trường Cao đẳng Cảnh sát Nhân dân 2,College,near Đường số 13,District 9,10.84749,106.82019,OSM campus outline,way/1223412800,estimated,mapped
+Trường Cao Đẳng Công Thương TP.HCM,,Trường Cao Đẳng Công Thương TP.HCM,College,near Tăng Nhơn Phú,District 9,10.83019,106.77545,OSM campus outline,way/996080489,mapped,mapped
+Trường Cao đẳng Hậu cần 2,,Trường Cao đẳng Hậu cần 2,College,50 Lê Văn Việt,District 9,10.84558,106.77689,OSM campus outline,way/1023122041,mapped,mapped
+Trường Cao Đẳng Kinh tế Đối ngoại,,Trường Cao Đẳng Kinh tế Đối ngoại,College,near Đại Lộ 3,District 9,10.81316,106.77204,OSM campus outline,way/314228846,mapped,estimated
+Trường Cao đẳng Kỹ nghệ II,,Trường Cao đẳng Kỹ nghệ II,College,502 Đỗ Xuân Hợp,District 9,10.82083,106.77118,OSM campus outline,way/402881850,estimated,mapped
+Trường Cao Đẳng Sư Phạm Trung Ương TP.HCM,,Trường Cao Đẳng Sư Phạm Trung Ương TP.HCM,College,near Liên Phường,District 9,10.80563,106.78268,OSM campus outline,way/1271043475,mapped,estimated
+Trường Trung cấp Kỹ thuật Nông nghiệp TP.HCM,,Trường Trung cấp Kỹ thuật Nông nghiệp TP.HCM,College,near Đường Số 154,District 9,10.86793,106.81121,OSM campus outline,way/605281203,mapped,mapped
+Trường Cao đẳng Kinh tế TP.HCM,,Trường Cao đẳng Kinh tế TP.HCM,College,33 Vĩnh Viễn,District 10,10.76457,106.67348,OSM campus outline,way/516933002,estimated,mapped
+Trường Cao đẳng nghề số 7 - Bộ Quốc phòng,,Trường Cao đẳng nghề số 7 - Bộ Quốc phòng,College,near Hẻm 51 Thành Thái,District 10,10.77229,106.66361,OSM campus outline,way/1086689917,estimated,mapped
+Trường Cao đẳng Sư phạm Trung ương TP.HCM,,Trường Cao đẳng Sư phạm Trung ương TP.HCM,College,152 Nguyễn Duy Dương,District 10,10.76077,106.67049,OSM campus outline,way/1085083093,estimated,mapped
+Trung tâm Dạy nghề Quận 11,,Trung tâm Dạy nghề Quận 11,College,33 Số 52,District 11,10.77340,106.65360,OSM campus outline,way/457601648,estimated,estimated
+Trung tâm Dạy nghề quận Tân Bình,,Trung tâm Dạy nghề quận Tân Bình,College,456 Trường Chinh,Tân Bình,10.80104,106.63901,OSM campus outline,way/1233782892,estimated,estimated
+Trường Cao đẳng Lý Tự Trọng,,Ly Tu Trong College,College,390 Hoàng Văn Thụ,Tân Bình,10.79768,106.65589,OSM campus outline,way/377308554,estimated,mapped
+Cao Đẳng Kinh Tế Kỹ Thuật Thủ Đức,,Cao Đẳng Kinh Tế Kỹ Thuật Thủ Đức,College,near Đường số 8,Thủ Đức,10.85438,106.76550,OSM campus outline,way/292022029,estimated,mapped
+Trường Cao đẳng Cảnh sát Nhân dân 2,,Trường Cao đẳng Cảnh sát Nhân dân 2,College,near Hẻm 17 Đường Số 10,Thủ Đức,10.84872,106.75812,OSM campus outline,way/499426669,estimated,mapped
+Trường Cao đẳng Công nghệ Thủ Đức,,Trường Cao đẳng Công nghệ Thủ Đức,College,near Chương Dương,Thủ Đức,10.85227,106.75860,OSM campus outline,way/224457308,mapped,mapped
+Trường Cao đẳng nghề TP.HCM,,Trường Cao đẳng nghề TP.HCM,College,19A số 17,Thủ Đức,10.85519,106.76011,OSM campus outline,way/403107463,estimated,mapped
+Trường Đoàn Lý Tự Trọng,,Trường Đoàn Lý Tự Trọng,College,3 Dân Chủ,Thủ Đức,10.84561,106.76416,OSM campus outline,way/499426682,estimated,mapped
+Trường Trung Cấp Đại Việt,,Trường Trung Cấp Đại Việt,College,near Đoàn Kết,Thủ Đức,10.84553,106.76749,OSM building holding the school's point,node/2949151276,estimated,mapped
+Trường Cao đẳng GTVT Trung ương III,đường Văn Cao,Trường Cao đẳng GTVT Trung ương III,College,73 Văn Cao,Tân Phú,10.78719,106.62149,OSM campus outline,way/509172789,estimated,mapped
+Trường Cao đẳng GTVT Trung ương III,đường Lê Thúc Hoạch,Trường Cao đẳng GTVT Trung ương III,College,Lê Thúc Hoạch,Tân Phú,10.78822,106.62156,OSM campus outline,way/1368997444,estimated,mapped
+Trường Cao Đẳng Khoa học Công Nghệ TP.HCM,,Trường Cao Đẳng Khoa học Công Nghệ TP.HCM,College,15 Lương Minh Nguyệt,Tân Phú,10.76078,106.63137,OSM campus outline,way/1357538943,estimated,estimated
+Trường Trung cấp Phương Nam,,Trường Trung cấp Phương Nam,College,23 Nguyễn Văn Vịnh,Tân Phú,10.76825,106.63029,OSM campus outline,way/502729150,estimated,mapped
+Trường Trung Cấp Phương Nam,,Trường Trung Cấp Phương Nam,College,523 Kênh Tân Hoá,Tân Phú,10.78348,106.64061,"OSM point only (name on the map, no campus drawn)",node/5044135221,none,none
+Cao đẳng Công nghệ cao Đồng An,,Cao đẳng Công nghệ cao Đồng An,College,near Đường 30 Tháng 4,outside the 17 districts,10.89236,106.81145,OSM campus outline,way/604998675,mapped,mapped
+Phân hiệu Trường Cao đẳng Nông nghiệp Nam Bộ tại TP.HCM,,Phân hiệu Trường Cao đẳng Nông nghiệp Nam Bộ tại TP.HCM,College,An Dương Vương,outside the 17 districts,10.74835,106.62258,OSM campus outline,way/520823014,mapped,estimated
+Trường Cao đẳng Điện Lực,,Trường Cao đẳng Điện Lực,College,near Hà Huy Giáp,outside the 17 districts,10.87952,106.67960,OSM campus outline,way/327442180,mapped,mapped
+Trường Cao Đẳng Giao Thông Vận Tải TP.HCM,,Trường Cao Đẳng Giao Thông Vận Tải TP.HCM,College,near Hà Thị Khéo,outside the 17 districts,10.85691,106.61105,OSM campus outline,way/516639136,mapped,mapped
+Trường Cao đẳng Hoa Sen,,Trường Cao đẳng Hoa Sen,College,số 12,outside the 17 districts,10.85692,106.63010,OSM campus outline,way/209300637,estimated,mapped
+Trường Cao đẳng Kiến trúc Xây dựng TP.HCM,,Trường Cao đẳng Kiến trúc Xây dựng TP.HCM,College,near Nguyễn Văn Linh,outside the 17 districts,10.71456,106.64743,OSM campus outline,way/1098298114,mapped,mapped
+Trường Cao đẳng Nghề số 22,,Trường Cao đẳng Nghề số 22,College,near Đường số 10,outside the 17 districts,10.88836,106.74521,OSM campus outline,way/1137249721,mapped,mapped
+Trường Cao đẳng Việt Mỹ,,Trường Cao đẳng Việt Mỹ,College,5-11 số 4,outside the 17 districts,10.73932,106.69136,"OSM point only (name on the map, no campus drawn)",node/5015909124,none,none
+Trường Cao Đẳng Y Dược Sài Gòn,,Trường Cao Đẳng Y Dược Sài Gòn,College,Công viên phần mềm Quang Trung,outside the 17 districts,10.85537,106.62505,"OSM point only (name on the map, no campus drawn)",node/6642560535,none,none
+Trường Trung cấp Bách khoa Bình Dương,,Trường Trung cấp Bách khoa Bình Dương,College,near Hẻm 149,outside the 17 districts,10.88160,106.74144,OSM campus outline,way/1139091058,estimated,mapped
+Trường Trung cấp Kinh tế kỹ thuật Hồng Hà,,Trường Trung cấp Kinh tế kỹ thuật Hồng Hà,College,E4/52 Quốc lộ 1A,outside the 17 districts,10.74358,106.59951,OSM campus outline,way/493155231,mapped,mapped
+Trường Trung cấp Kinh tế Kỹ thuật Quận 12,,Trường Trung cấp Kinh tế Kỹ thuật Quận 12,College,36 Nguyễn Văn Vân,outside the 17 districts,10.87773,106.63351,OSM campus outline,way/516639200,estimated,estimated
+Trường Trung Cấp Việt Khoa,,Trường Trung Cấp Việt Khoa,College,135 Tân Thới Nhất 5,outside the 17 districts,10.83922,106.61255,"OSM point only (name on the map, no campus drawn)",node/5988862285,none,none
+International School Saigon Pearl,,International School Saigon Pearl,International / private,near Đường D2,Bình Thạnh,10.79015,106.71963,OSM campus outline,way/193288953,estimated,mapped
+Trường Tiểu học Dân Lập Quốc Tế Việt Úc,,Trường Tiểu học Dân Lập Quốc Tế Việt Úc,International / private,near Đường số 11,Bình Thạnh,10.79693,106.69222,OSM campus outline,way/1043641918,estimated,mapped
+Trường Quốc tế Việt Úc,Cơ sở Garden Hills,Trường Quốc tế Việt Úc,International / private,near Đường Số 8,Gò Vấp,10.82307,106.69491,OSM campus outline,way/1292830126,mapped,mapped
+Trường Quốc Tế Việt Úc VAS,,Trường Quốc Tế Việt Úc VAS,International / private,202 Hoàng Văn Thụ,Phú Nhuận,10.80137,106.66894,"OSM point only (name on the map, no campus drawn)",node/5001064521,none,none
+Trường THPT Quốc Tế TIS,,Trường THPT Quốc Tế TIS,International / private,305 Nguyễn Trọng Tuyển,Phú Nhuận,10.79821,106.66980,"OSM point only (name on the map, no campus drawn)",node/5000992122,none,none
+Trường Quốc Tế American,,Trường Quốc Tế American,International / private,near Đường Nguyễn Văn Cừ,District 1,10.75761,106.68523,OSM campus outline,way/228359367,estimated,estimated
+Vinschool Golden River,,Vinschool Golden River,International / private,near Aqua 3,District 1,10.78618,106.71155,OSM campus outline,way/781574399,estimated,mapped
+Australian International School,,Australian International School,International / private,264 Mai Chí Thọ,District 2,10.78949,106.75012,OSM campus outline,way/256791305,estimated,mapped
+Australian International School Lotus Campus,,Australian International School Lotus Campus,International / private,near Lotus,District 2,10.80701,106.73516,OSM campus outline,way/330631550,estimated,mapped
+European International School HCMC,,European International School HCMC,International / private,near Lê Văn Miến,District 2,10.80552,106.73462,"OSM point only (name on the map, no campus drawn)",node/9587618751,none,none
+La Petite École Ho Chi Minh City - French International School,,La Petite École Ho Chi Minh City - French International School,International / private,172 - 180 Nguyễn Văn Hưởng,District 2,10.81604,106.72826,OSM campus outline,way/505267160,estimated,mapped
+Pathway Academy,Cơ sở Thạnh Mỹ Lợi,Pathway Academy,International / private,2 số 92-TML,District 2,10.76495,106.75799,OSM campus outline,way/1264017467,estimated,estimated
+Schulgelände,,Schulgelände,International / private,12 Võ Trường Toản,District 2,10.80545,106.74812,OSM campus outline,way/351396510,none,mapped
+"The British International School, AP1 Campus",,"The British International School, AP1 Campus",International / private,near Nguyễn Văn Hưởng,District 2,10.81126,106.73160,OSM campus outline,way/255986369,estimated,mapped
+"The British International School, AP2 Campus",,"The British International School, AP2 Campus",International / private,246 Nguyễn Văn Hưởng,District 2,10.81026,106.73061,OSM campus outline,relation/11779332,estimated,estimated
+Trường Quốc tế The American School,,Trường Quốc tế The American School,International / private,near Cầu Mương Kênh,District 2,10.79427,106.76294,OSM campus outline,way/1098140522,mapped,mapped
+Trường Quốc tế Việt Úc,Cơ sở Sala,Trường Quốc tế Việt Úc,International / private,near Đường số 7,District 2,10.77384,106.72944,OSM campus outline,way/1293018233,mapped,mapped
+Trường Song Ngữ Horizon,,Trường Song Ngữ Horizon,International / private,6 số 44,District 2,10.80611,106.72934,"OSM point only (name on the map, no campus drawn)",node/5021276323,none,none
+Trường Tiểu học Quốc Tế Hồ Chí Minh,,Trường Tiểu học Quốc Tế Hồ Chí Minh,International / private,28 Vo Truong Toan,District 2,10.80578,106.74687,"OSM point only (name on the map, no campus drawn)",node/5019301721,none,none
+Renaissance International School SaiGon RISS,,Renaissance International School SaiGon RISS,International / private,near Tú Xương,District 3,10.78175,106.68696,"OSM point only (name on the map, no campus drawn)",node/2230876888,none,none
+UEH-ISB Viện Đào Tạo Quốc Tế,,UEH-ISB Viện Đào Tạo Quốc Tế,International / private,near Võ Văn Tần,District 3,10.77792,106.69172,OSM building holding the school's point,node/9584833447,estimated,mapped
+Sedbergh Vietnam BCIS,,Sedbergh Vietnam BCIS,International / private,near Mỹ Phú 3C,District 7,10.71452,106.72819,OSM campus outline,way/1305783009,estimated,mapped
+Trường Đinh Thiện Lý,đường Nguyễn Đức Cảnh,Trường Đinh Thiện Lý,International / private,80 Nguyễn Đức Cảnh,District 7,10.72159,106.71013,OSM campus outline,way/165271343,mapped,mapped
+Trường Đinh Thiện Lý,đường Raymondienne,Trường Đinh Thiện Lý,International / private,01 Raymondienne,District 7,10.72839,106.72707,OSM campus outline,way/1157459632,mapped,mapped
+Trường Hàn Quốc HCMC Korean School,,Trường Hàn Quốc HCMC Korean School,International / private,near Tân Phú,District 7,10.72201,106.73248,OSM campus outline,way/149904632,mapped,estimated
+Trường Nhật Bản TP.HCM,,Trường Nhật Bản TP.HCM,International / private,near Tân Phú,District 7,10.72581,106.73012,OSM campus outline,way/149904671,estimated,estimated
+Trường Quốc tế Canada,,Trường Quốc tế Canada,International / private,near Đường Số 23,District 7,10.71383,106.72929,OSM campus outline,way/1305111387,estimated,mapped
+Trường Quốc tế Đài Loan,,Trường Quốc tế Đài Loan,International / private,near Tân Phú,District 7,10.72383,106.73135,OSM campus outline,way/149904670,mapped,mapped
+Trường Quốc Tế Renaissance,,Trường Quốc Tế Renaissance,International / private,near Hẻm 76 Nguyễn Thị Thập,District 7,10.73853,106.72465,OSM campus outline,way/218852761,estimated,estimated
+Trường Quốc tế Việt Nam - Phần Lan,,Trường Quốc tế Việt Nam - Phần Lan,International / private,1 D1,District 7,10.73240,106.69498,OSM campus outline,way/750565555,estimated,mapped
+Trường Quốc tế Việt Úc,Cơ sở Riverside,Trường Quốc tế Việt Úc,International / private,near Đường số 2,District 7,10.73685,106.72679,OSM campus outline,way/1293018232,estimated,mapped
+Trường Quốc tế Việt Úc (VAS),Cơ sở Sunrise,Trường Quốc tế Việt Úc (VAS),International / private,near Đường Số 3,District 7,10.73858,106.69743,OSM campus outline,way/961031435,estimated,mapped
+Trường Song ngữ Quốc tế EMASI Nam Long,,Trường Song ngữ Quốc tế EMASI Nam Long,International / private,147 Số 8,District 7,10.74502,106.73460,OSM campus outline,way/1308395633,estimated,mapped
+Saigon International University,,Saigon International University,International / private,near Đường Quang Trung,District 9,10.84496,106.77272,OSM campus outline,way/306440163,mapped,mapped
+Trường liên cấp Vin School Cơ sở 2,,Trường liên cấp Vin School Cơ sở 2,International / private,near Cầu Vồng,District 9,10.83635,106.84408,OSM campus outline,way/1223356295,estimated,mapped
+Trường liên cấp VinSchool,,Trường liên cấp VinSchool,International / private,near Đường V3,District 9,10.83760,106.84243,OSM campus outline,way/1223354351,estimated,mapped
+Trường Quốc tế Á Châu,đường Cao Thắng,Trường Quốc tế Á Châu,International / private,177B Cao Thắng,District 10,10.77435,106.67514,OSM building,way/263444624,estimated,mapped
+Trường Quốc tế Việt Úc,,Trường Quốc tế Việt Úc,International / private,594 3 Tháng 2,District 10,10.76650,106.66306,OSM campus outline,way/509172787,mapped,mapped
+Trường Tiểu học Quốc Tế APU,,Trường Tiểu học Quốc Tế APU,International / private,501 Lạc Long Quân,District 11,10.77403,106.64769,"OSM point only (name on the map, no campus drawn)",node/5006247221,none,none
+Trường Quốc tế Á Châu,,Trường Quốc tế Á Châu,International / private,near Đường Nội Bộ,Tân Bình,10.79947,106.65350,OSM campus outline,way/232405337,estimated,mapped
+Trường Song ngữ Quốc tế EMASI,,Trường Song ngữ Quốc tế EMASI,International / private,2 5,Thủ Đức,10.84258,106.71322,OSM campus outline,way/1171213040,estimated,mapped
+British Vietnamese International School,,British Vietnamese International School,International / private,near Đường số 1,outside the 17 districts,10.71936,106.68576,OSM campus outline,way/290134767,estimated,mapped
+High School of North America,,High School of North America,International / private,1 số 5A,outside the 17 districts,10.73799,106.69095,OSM campus outline,way/228357996,estimated,estimated
+Singapore International School,,Singapore International School,International / private,near Đường số 1D,outside the 17 districts,10.73667,106.69238,OSM campus outline,way/228357453,estimated,mapped
+The ABC International School,,The ABC International School,International / private,2,outside the 17 districts,10.72112,106.70492,OSM campus outline,way/1157449244,estimated,mapped
+Trường Quốc tế Bắc Mỹ,,Trường Quốc tế Bắc Mỹ,International / private,số 20,outside the 17 districts,10.73076,106.68770,OSM campus outline,way/1152346890,estimated,mapped
+Trường THCS và THPT Pathway Academy,,Trường THCS và THPT Pathway Academy,International / private,53/1 Đông Hưng Thuận 2,outside the 17 districts,10.84350,106.62769,OSM campus outline,way/1229205771,estimated,estimated
+Trường Giáo dục Chuyên biệt Hy Vọng,,Trường Giáo dục Chuyên biệt Hy Vọng,Continuing / special,near Hẻm 730 Lê Đức Thọ,Gò Vấp,10.84852,106.67105,OSM campus outline,way/1308720688,mapped,mapped
+Trung tâm GD Nghề nghiệp - GDTX Quận 4,,Trung tâm GD Nghề nghiệp - GDTX Quận 4,Continuing / special,near Hẻm 64 Nguyễn Khoái,District 4,10.75510,106.69450,OSM campus outline,way/682250586,estimated,mapped
+Trung Tâm Giáo Dục Trẻ Khuyết Tật Quận 4,,Trung Tâm Giáo Dục Trẻ Khuyết Tật Quận 4,Continuing / special,91 Nguyễn Khoái,District 4,10.75587,106.69365,OSM campus outline,way/682199563,estimated,mapped
+Trung tâm GDNN-GDTX Quận 5,,Trung tâm GDNN-GDTX Quận 5,Continuing / special,770 Nguyễn Trãi,District 5,10.75315,106.65929,OSM building,way/1492074393,estimated,mapped
+Trung tâm GDNN-GDTX Quận 5,Cơ sở 2,Trung tâm GDNN-GDTX Quận 5,Continuing / special,727 Nguyễn Trãi,District 5,10.75287,106.66039,OSM building,way/1494472515,estimated,mapped
+Trung tâm GDTX Chu Văn An,,Trung tâm GDTX Chu Văn An,Continuing / special,546 Ngô Gia Tự,District 5,10.75726,106.66644,OSM campus outline,way/1444550240,mapped,mapped
+Trung tâm GDTX Quận 5,,Trung tâm GDTX Quận 5,Continuing / special,near Đường Trần Hòa,District 5,10.75123,106.66294,OSM campus outline,way/419478167,estimated,mapped
+Trung tâm GDTX quận 7,,Trung tâm GDTX quận 7,Continuing / special,near Đường Số 7,District 7,10.73982,106.72468,OSM campus outline,way/1091623824,estimated,estimated
+Trung Tâm GDNN-GDTX Quận 8,,Trung Tâm GDNN-GDTX Quận 8,Continuing / special,3-5 Huỳnh Thị Phụng,District 8,10.74305,106.67171,OSM campus outline,way/420032363,mapped,mapped
+Trung tâm GDNN-GDTX thành phố Thủ Đức,Cơ sở 2,Trung tâm GDNN-GDTX thành phố Thủ Đức,Continuing / special,Đình Phong Phú,District 9,10.83982,106.78117,OSM campus outline,way/1190725793,estimated,mapped
+Trung Tâm GDTX Quận 10,,Trung Tâm GDTX Quận 10,Continuing / special,469 Lê Hồng Phong,District 10,10.76633,106.67502,"OSM point only (name on the map, no campus drawn)",node/5040415528,none,none
+Trường Phổ thông Đặc biệt Nguyễn Đình Chiểu,,Trường Phổ thông Đặc biệt Nguyễn Đình Chiểu,Continuing / special,near Nguyễn Chí Thanh,District 10,10.76061,106.67015,OSM campus outline,way/516946765,estimated,mapped
+Trung tâm GDTX Quận 11,,Trung tâm GDTX Quận 11,Continuing / special,416/1 Lạc Long Quân,District 11,10.76934,106.64531,OSM campus outline,way/459133485,estimated,mapped
+Trung tâm GDTX quận Tân Bình,,Trung tâm GDTX quận Tân Bình,Continuing / special,near Nguyễn Tử Nha,Tân Bình,10.79307,106.64959,OSM campus outline,way/1235472343,mapped,estimated
+Trung tâm GDNN-GDTX thành phố Thủ Đức,,Trung tâm GDNN-GDTX thành phố Thủ Đức,Continuing / special,near Đường số 11,Thủ Đức,10.85158,106.76222,OSM campus outline,way/1023704928,estimated,mapped
+Trường Chuyên biệt Bình Minh - CS2,,Trường Chuyên biệt Bình Minh - CS2,Continuing / special,near Hẻm 138 Diệp Minh Châu,Tân Phú,10.79508,106.63208,OSM campus outline,way/1245344405,estimated,mapped
+Trường GDTX quận Tân Phú,,Trường GDTX quận Tân Phú,Continuing / special,near Hẻm 78/4 Phan Đình Phùng,Tân Phú,10.79018,106.62981,OSM campus outline,way/509172797,estimated,mapped
+Trường Tiểu học chuyên biệt Bình Minh,,Trường Tiểu học chuyên biệt Bình Minh,Continuing / special,near Vạn Hạnh,Tân Phú,10.79437,106.63744,OSM campus outline,way/1231992166,estimated,mapped
+Trung tâm GDNN-GDTX Quận 12,,Trung tâm GDNN-GDTX Quận 12,Continuing / special,,outside the 17 districts,10.86780,106.61740,OSM campus outline,way/1313813039,estimated,mapped
+Trung tâm GDTX quận Bình Tân,,Trung tâm GDTX quận Bình Tân,Continuing / special,1014/88/5 Hẻm 1014/88 Tân Kỳ Tân Quý,outside the 17 districts,10.79171,106.59811,OSM campus outline,way/961616553,estimated,mapped
+Trung tâm Giáo dục Quốc phòng và An ninh,,Trung tâm Giáo dục Quốc phòng và An ninh,Continuing / special,near Lê Quý Đôn,outside the 17 districts,10.88976,106.80166,OSM campus outline,way/1418966281,estimated,mapped
+Trường Chuyên biệt Bình Tân,,Trường Chuyên biệt Bình Tân,Continuing / special,near Hồ Văn Long,outside the 17 districts,10.82159,106.60063,OSM campus outline,way/1353104671,estimated,estimated

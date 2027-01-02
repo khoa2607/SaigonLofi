@@ -57,6 +57,7 @@ Run locally: `serve.bat` or `python -m http.server 8765` from the repo root, the
 | Command | What |
 |---|---|
 | `node tests/saigon-geo.mjs`, `node tests/saigon-city-art.mjs`, `node tests/saigon-city-kinds.mjs`, `node tests/saigon-sim.mjs [secs] [seed]`, `node tests/saigon-city-browser.mjs [page\|gallery]` | Saigon city world: geography against published coordinates and tile seams; traffic rules, people, determinism; the page and the gallery frame in headless Chrome |
+| `node tests/saigon-edu.mjs [data\|life\|paint]` | Saigon schools and universities: inventory by kind and district, no duplicates, places against geotagged photographs, gates on the street of the address, nothing on a road or landmark, pupils and parents by the hour, determinism, painting. After a map rebuild run `node tools/saigon-geo/schools.mjs` (list in `docs/saigon/schools.csv`) |
 | `node tests/saigon-zoo.mjs [plan\|life\|paint] [--shots dir]` | Thảo Cầm Viên: perimeter and neighbouring streets, no traffic inside, main gate in view, enclosures, animals, paths, planting, visitors, painting by zoom and light |
 | `node tests/saigon-grade.mjs` | Saigon city colour grade: shadows, highlights, pigment by hue, skin and greys, tiles against sprites, hours and rain |
 | `node tests/saigon-kerb.mjs` | Saigon city street edges and wetness: corner circles, width changes, T-junctions, dry by default, puddles only in hollows, tile seams |

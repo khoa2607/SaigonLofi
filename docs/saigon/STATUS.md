@@ -33,6 +33,7 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 - **Geography.** 31.7 × 23.2 km from OpenStreetMap: 197,781 road links, 162,674 junctions, 81,631 mapped buildings, 1,657 bridge links, 756 signalled junctions, 7,950 crossings, 3,720 bus stops, rivers, canals, parks, metro line 1 and the Cát Lái ferry. Districts 1 to 11, Bình Thạnh, Phú Nhuận, Tân Bình, Tân Phú, Gò Vấp and Thủ Đức as labels.
 - **One map, thirteen zoom levels.** No separate scenes. 768 chunks load and unload around the camera; tiles are painted in web workers.
 - **21 hand-modelled landmarks plus 3 bridges**: Bến Thành, Bitexco, Notre-Dame, Post Office, Independence Palace, Opera House, City Hall, Landmark 81, Bình Tây, Turtle Lake, Tân Định, Nhà Rồng, Majestic, Continental, Rex, Vietcombank Tower, Times Square, Saigon Centre, Thủ Ngữ, War Remnants Museum, Jade Emperor Pagoda; Ba Son, Phú Mỹ and Mống bridges.
+- **Schools and universities**: 998 named institutions at their real places, about 870 of them as campuses with gate, name board, walls, yard and trees; Lê Hồng Phong modelled by hand; labels, 15 entries in the places list; pupils, parents and busier streets at school hours. See [`SCHOOLS.md`](SCHOOLS.md).
 - **Traffic**: motorbikes (one to three riders, helmets, delivery boxes, ponchos), bicycles, cyclos, hatchbacks, sedans, SUVs, taxis, ride-hailing cars, vans, minibuses, buses, trucks, container lorries, ambulances. They keep right, respect one-way streets, queue at stop lines, obey signals, overtake and turn on curves. Cyclos ride only on ordinary central and Chợ Lớn streets; no lanes were invented for them.
 - **People and street life**: walkers on pavements and zebras, plazas, food carts with their own opening hours, parked motorbikes, umbrellas in rain. River boats, cruise ships, water bus, ferry, metro trains.
 - **Day and night, weather** (clear, cloud, rain, storm, wind, fog), wet reflections, four seasons, **Tết** (lanterns, flags, lion dance on Nguyễn Huệ, fireworks), **2/9** (flags, lights, fireworks), **Halloween**, **Christmas**.
@@ -50,7 +51,7 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 ## Planned
 
 - Landmark models for the other districts (Thiên Hậu Temple, Giác Lâm, Tân Sơn Nhất, Suối Tiên).
-- Construction sites with cranes, flood tide, school rush, flower boats at Bến Bình Đông before Tết.
+- Construction sites with cranes, flood tide, flower boats at Bến Bình Đông before Tết.
 - A street-by-street check of the generated houses in Districts 7 and 9.
 
 ## Limits

@@ -26,6 +26,10 @@
 
 Building families (church, pagoda, assembly hall, Hindu temple, mosque, Cao Đài, market, metro, mall, school, sport) come from the map's own tags and names.
 
+## Schools and universities
+
+998 institutions with their real names and places: outlines, mapped buildings and mapped gates from OpenStreetMap; estimated gates, walls, yards and planting are laid out by rule inside the real outlines (`tools/saigon-geo/edu.py`). What is measured and what is estimated, per institution: [`SCHOOLS.md`](SCHOOLS.md) and [`schools.csv`](schools.csv). Filler houses are no longer placed between a campus and its street (about 440 fewer than before).
+
 ## Thảo Cầm Viên (Saigon Zoo and Botanical Gardens)
 
 The garden is its own piece of the map (`tools/saigon-geo/zoo.py`, stored as `zoo` in `overview.gz`). The ways inside that the map calls service roads are footpaths here: they are not in the traffic network and no vehicle has a route in.
