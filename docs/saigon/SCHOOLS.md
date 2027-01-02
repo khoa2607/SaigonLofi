@@ -2,6 +2,8 @@
 
 Every school, college and university of the map that has a name in OpenStreetMap, at its real place. The full list (name, campus, address, district, coordinates, source object, what is estimated) is [`schools.csv`](schools.csv); the map is [`screenshots/30-schools-map.png`](screenshots/30-schools-map.png).
 
+Pictures: [Lê Hồng Phong](screenshots/31-le-hong-phong.png) from four distances, [six universities and schools](screenshots/32-universities.png).
+
 Nothing is invented: where OpenStreetMap has no school, none is drawn. Schools it lacks are missing here too.
 
 ## What is measured and what is estimated
