@@ -11,10 +11,11 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 | B. District 1 | landmarks and streets done; Nguyễn Huệ's promenade, hotel roofs still to refine |
 | C. Districts 3, 4, 5, 10 | own character in place: villas and trees in 3, Chợ Lớn shophouses, assembly halls, Thiên Hậu and Cha Tam in 5, markets, pagodas; painted boards and lantern garlands over Lương Nhữ Học, Phùng Hưng, Triệu Quang Phục and Hải Thượng Lãn Ông |
 | D. Districts 6, 7, 8 | markets in 6, malls, villas and wide green roads in 7, canal houses on posts in 8 (and 4); Phú Mỹ Hưng landscaping open |
-| E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; farmland on the open outskirts of 9; Thủ Thiêm's waterfront still plain |
+| E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; farmland on the open outskirts of 9; Thủ Thiêm has its riverside park, the quarter behind it is still sparse |
 | F. Integration and polish | open |
 | Thảo Cầm Viên | done: mapped perimeter, no streets inside, main gate, museum, temple, 20 enclosures with 149 animals of 20 kinds, 1,717 trees, visitors, day to night and rain. gate and temple are drawn after photographs and 9 animals stand where the zoo's own visitor map shows them; the outlines of those pens, 3 whole enclosures and which animal lives in a fourth are estimated (`GEODATA.md`); 60 fps at 1280 × 860 |
 | Colour | bright palette for every district, zoom, hour and weather (`ARCHITECTURE.md`, Colour). It replaces the dark grade of `screenshots/23` to `25`; before and after in `26` to `28`. The far view has lit windows and traffic at night but no street-lamp pools |
+| Water, banks, boats | done for the whole map: nine kinds of bank, moving surface, ten kinds of boat, golden and blue hour, cloud shadows. Kinds of bank are mostly estimates: `WATER.md` |
 | Kerbs, wet streets, traffic | one kerb system, dry streets in dry weather, dense motorbike streams: done. Open: no dropped kerbs at shop doors and driveways; paving patterns can change abruptly at a corner where two streets have different stones; below zoom 8 kerbs are the simpler bands; many plain side walls face the viewer |
 
 ## Audit of the original world, and what was decided

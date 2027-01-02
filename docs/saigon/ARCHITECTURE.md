@@ -16,6 +16,8 @@ Plain scripts, no build step. Everything except the page is DOM-free and runs in
 | `sx-scene.js` (SXT) | one tile from its chunks (zoom 4 to 11), or from a ready picture (0 to 3) |
 | `geo/o/<z>_<x>_<y>.webp` | the ready pictures of zoom 0 to 3: colours above; sun, windows, lamplight and water below, so they still follow the hour. `SGT.overview` draws the tile if one is missing |
 | `sg-zoo.js` (SGZ) | Thảo Cầm Viên: plan of the garden, what stands where, path net, seeded animals and visitors. DOM-free, used by page, workers and tests |
+| `sg-water.js` (SGW) | water: courses, shores, kinds of bank, what stands on them, moored boats, hyacinth. DOM-free, page, workers and tests |
+| `sx-water.js` (SXW) | water: colours, banks' art, the moving surface. See `WATER.md` |
 | `sg-edu.js` (SGE) | schools: names and labels, who comes and goes at the gates by the hour, how much busier their streets are. DOM-free, page and tests |
 | `sx-edu.js` (SXE2) | schools: Lê Hồng Phong, the building family `edu` with the looks of known campuses, gates, walls, courts, stands. What stands on the grounds comes in the chunk key `u`, laid out by `tools/saigon-geo/edu.py` |
 | `sx-zoo.js` (SXZ) | its art: gates, museum, temple, pens, plants, kiosks, and every animal in eight poses |
