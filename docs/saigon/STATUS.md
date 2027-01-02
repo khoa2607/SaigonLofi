@@ -14,7 +14,8 @@ Branch: `feature/saigon-world-redesign`. Not merged.
 | E. District 2 / Thu Thiem, District 9 | villas, towers, metro stations; farmland on the open outskirts of 9; Thủ Thiêm's waterfront still plain |
 | F. Integration and polish | open |
 | Thảo Cầm Viên | done: mapped perimeter, no streets inside, main gate, museum, temple, 20 enclosures with 149 animals of 20 kinds, 1,717 trees, visitors, day to night and rain. gate and temple are drawn after photographs and 9 animals stand where the zoo's own visitor map shows them; the outlines of those pens, 3 whole enclosures and which animal lives in a fourth are estimated (`GEODATA.md`); 60 fps at 1280 × 860 |
-| Cinematic colour | done for every district, zoom, hour and weather: pigment, light and film curve (`ARCHITECTURE.md`, Colour); before and after in `screenshots/23` to `25`. No measurable cost per tile or frame. The far view has lit windows and traffic at night but no street-lamp pools |
+| Colour | bright palette for every district, zoom, hour and weather (`ARCHITECTURE.md`, Colour). It replaces the dark grade of `screenshots/23` to `25`; before and after in `26` to `28`. The far view has lit windows and traffic at night but no street-lamp pools |
+| Kerbs, wet streets, traffic | one kerb system, dry streets in dry weather, dense motorbike streams: done. Open: no dropped kerbs at shop doors and driveways; paving patterns can change abruptly at a corner where two streets have different stones; below zoom 8 kerbs are the simpler bands; many plain side walls face the viewer |
 
 ## Audit of the original world, and what was decided
 
@@ -72,6 +73,7 @@ Rush hour, night, rain: 56 to 60 fps at zoom 11 (44 to 51 before light changes w
 |---|---|
 | `node tests/saigon-geo.mjs` | landmark positions against published coordinates (worst 42 m), districts, connected road network (98.1 %), rivers and canals, raised bridges, houses clear of roads and water, tile seams |
 | `node tests/saigon-grade.mjs` | the colour grade: navy darks, luminous highlights, readable shade, gold lamps, emerald leaves, neutral greys, unchanged skin, tiles and sprites lit alike, smooth hours, rain, no black holes in real places |
+| `node tests/saigon-kerb.mjs` | kerbs: true corner circles, no steps, T-junctions, width changes; streets dry in dry weather, hollows fill by degrees; tile seams |
 | `node tests/saigon-city-art.mjs` | ten districts painted and lit, every landmark modelled and on its footprint, light and shadow across tile edges, pictures of everything that moves, festivals, determinism |
 | `node tests/saigon-city-kinds.mjs` | every building of a family is a full model on its footprint and within its height; villas and canal houses only where they belong, houses on posts over water with land at the door; yards on open ground; landmarks unique; far view complete |
 | `node tests/saigon-sim.mjs [secs] [seed]` | no red-light running, right-hand traffic, lanes, overlaps, flow, pedestrians, cyclo streets, bus stops, carts, boats, determinism |

@@ -61,7 +61,7 @@ function streamSim() {
   for (const k of [...S.chunks.keys()]) if (!need.has(k) && C.z >= 6) S.dropChunk(k); return need.size;
 }
 let simLag = 0, warmed = null, scale = 1;
-const simOpt = () => { const z = C.z, k = scale * (MOB ? .6 : 1); return { max: Math.round((z >= 8 ? 720 : z === 7 ? 900 : 760) * k), ped: Math.round((z >= 8 ? 340 : z === 7 ? 240 : 0) * k), lod: z >= 7 ? 1.15 : .6, ring: z >= 9 ? 42 : z === 8 ? 55 : 90 }; };
+const simOpt = () => { const z = C.z, k = scale * (MOB ? .6 : 1); return { max: Math.round((z >= 11 ? 320 : z === 10 ? 520 : z >= 8 ? 720 : z === 7 ? 900 : 760) * k), ped: Math.round((z >= 11 ? 200 : z >= 8 ? 340 : z === 7 ? 240 : 0) * k), lod: z >= 7 ? 1.15 : .6, ring: z >= 9 ? 42 : z === 8 ? 55 : 90 }; };
 function simulate(dt) {
   if (C.z < 6) { if (S.veh.length || S.ped.length) { S.clear(); warmed = null; } simLag += dt; if (simLag > .1) { S.step(simLag, viewBox(0), { max: 0, ped: 0, lod: 0 }); simLag = 0; } return; }
   S.hour = G.hour; S.rain = G.env.rain; S.event = decor(); S.season = G.season; const B = viewBox(0), o = simOpt(), key = C.z < 7 ? 6 : 7;
@@ -98,7 +98,7 @@ function frame(now) {
   L = SXV.light(G.hour, G.env); simulate(dt); F.small(dt, G.env, G.season); const X = camX(), Y = camY(), key = [AZ(), X, Y, Math.round(L.fog * 12)].join(); reqT -= dt; if (dirty || key !== lastKey || reqT < 0) { reqT = .5; request(); }
   const jump = lastHour !== undefined && Math.abs(lastHour - G.hour) > .2; lastHour = G.hour; F.budget = 1; const shift = !jump && F.step(L); if (dirty || shift || jump || key !== lastKey) { dirty = 0; lastKey = key; F.compose(AZ(), X, Y, getTile, L, jump || !G.booted); }
   F.begin(G.t, G.env); if (C.z < 6) F.flow(V.r, G.t, SGS.busy(G.hour)); F.life(S, simLag, G.t, { rain: G.env.rain, event: decor(), birds: G.env.rain < .3, extra: both(zooLife(dt), extras()) }); F.fireworks(G.t, dt, fireworksOn(), () => { if (SA && Math.random() < .5) SA.boom(); }); F.weather(G.t, G.env, G.season); cx.putImageData(img, 0, 0); labels(now);
-  G.cost += (performance.now() - t0 - G.cost) * .05; if (G.frames % 90 === 0) { if (G.cost > 15 && scale > .45) scale -= .1; else if (G.cost < 9 && scale < 1) scale += .05; }      // a slow machine gets a thinner crowd, not a slower one
+  G.cost += (performance.now() - t0 - G.cost) * .05; if (G.frames % 45 === 0) { if (G.cost > 11 && scale > .45) scale = Math.max(.4, scale - (G.cost > 15 ? .2 : .1)); else if (G.cost < 8 && scale < 1) scale += .025; }      // a slow machine gets a thinner crowd, not a slower one
 }
 let lastHour;
 
