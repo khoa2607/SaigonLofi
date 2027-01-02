@@ -1,6 +1,6 @@
 'use strict';
 // ===== Saigon city world — painter thread: map tiles in the street art, and the moving pictures =====
-importScripts('sg-data.js', 'sg-zoo.js', 'sg-tile.js', 'sg-ground.js', 'sg-build.js', 'sg-sprites.js', 'sg-landmarks.js', 'sg-scene.js', 'sg-view.js', 'street/st-kernel.js', 'street/st-kit.js', 'street/st-people.js', 'street/st-sprites.js', 'sx-kerb.js', 'sx-ground.js', 'sx-kit.js', 'sx-land.js', 'sx-city.js', 'sx-zoo.js', 'sx-scene.js', 'sx-fleet.js', 'sx-view.js');
+importScripts('sg-data.js', 'sg-zoo.js', 'sg-tile.js', 'sg-ground.js', 'sg-build.js', 'sg-sprites.js', 'sg-landmarks.js', 'sg-scene.js', 'sg-view.js', 'street/st-kernel.js', 'street/st-kit.js', 'street/st-people.js', 'street/st-sprites.js', 'sx-kerb.js', 'sx-ground.js', 'sx-kit.js', 'sx-land.js', 'sx-city.js', 'sx-edu.js', 'sx-zoo.js', 'sx-scene.js', 'sx-fleet.js', 'sx-view.js');
 let V = null; const chunks = new Map(), MAX = 30, KEYS = ['C', 'S', 'S2', 'L', 'E', 'F', 'M', 'H'];
 function chunk(cx, cy) {
   const k = cx + '_' + cy; let p = chunks.get(k); if (p) { chunks.delete(k); chunks.set(k, p); return p; }

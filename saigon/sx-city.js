@@ -114,7 +114,7 @@ const SXC = (() => {
   const FAM = { church: 1, pagoda: 1, hall: 1, hindu: 1, mosque: 1, caodai: 1, market: 1, metro: 1, mall: 1, sport: 1 };
   // an L-shaped or very ragged footprint cannot carry the model of a family: its rectangle would stand on the neighbours
   const fits = (b, f) => { if (f.fill <= .5) return false; if (f.fits !== undefined) return f.fits; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < b.p.length; i += 2) { x0 = Math.min(x0, b.p[i]); x1 = Math.max(x1, b.p[i]); y0 = Math.min(y0, b.p[i + 1]); y1 = Math.max(y1, b.p[i + 1]); } const c = Math.abs(Math.cos(f.a)), s = Math.abs(Math.sin(f.a)), ex = (f.L * c + f.W * s) / 2, ey = (f.L * s + f.W * c) / 2; return f.fits = Math.max(x0 - f.x + ex, f.x + ex - x1, y0 - f.y + ey, f.y + ey - y1) < 5; };
-  C.has = b => b.fm && FAM[b.fm] && b.A > 90 && (b.fm === 'mall' || b.fm === 'market' || fits(b, C.frame(b, b._f ? b._f.wide : b.fm === 'pagoda' ? 1 : undefined))) && !(b.fm === 'mall' && (b.h > 46 || b.holes)) && !(b.fm === 'metro' && b.A < 900);
+  C.has = b => b.fm === 'edu' || b.fm && FAM[b.fm] && b.A > 90 && (b.fm === 'mall' || b.fm === 'market' || fits(b, C.frame(b, b._f ? b._f.wide : b.fm === 'pagoda' ? 1 : undefined))) && !(b.fm === 'mall' && (b.h > 46 || b.holes)) && !(b.fm === 'metro' && b.A < 900);
   SXL.chatam = (B, b, org, lamps, p) => C.church(B, b, org, lamps, p);
   return C;
 })();

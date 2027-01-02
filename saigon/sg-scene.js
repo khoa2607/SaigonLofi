@@ -8,7 +8,7 @@ const SGT = (() => {
     if (c._gt) return c._gt; const o = []; for (const g of c.ground) { const k = g.k, st = k === 3 ? 9 : k === 1 ? 12 : k === 18 ? 34 : k === 16 ? 15 : k === 9 ? 22 : k === 4 ? 24 : k === 2 ? 30 : k === 15 ? 20 : k === 12 ? 46 : 0; if (!st) continue; const r = g.rings[0]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
       for (let a = Math.floor(x0 / st); a <= x1 / st; a++) for (let b = Math.floor(y0 / st); b <= y1 / st; b++) { const h = SG.hash(a * 7 + k, b * 13), x = (a + .2 + (h & 255) / 425) * st, y = (b + .2 + (h >>> 8 & 255) / 425) * st; if ((h >>> 16 & 255) < 60 || !SG.inGround(g, x, y)) continue; o.push({ x, y, sp: k === 15 || k === 12 ? 4 : (h >>> 24) < 50 ? 4 : (h >>> 24) < 90 ? 2 : (h >>> 24) < 120 ? 3 : k === 9 || k === 16 ? 5 : (h >>> 24) < 190 ? 1 : 0, v: (h >>> 20 & 7) / 8, g: 1 }); } }
     const wa = c.ground.filter(g => g.k === 0 || g.k === 6);              // park outlines often include their lakes
-    return c._gt = o.filter(t => { const u = t.x - t.y, v = (t.x + t.y) / 2; return !wa.some(g => u > g.u0 && u < g.u1 && v > g.v0 && v < g.v1 && SG.inGround(g, t.x, t.y)); });
+    return c._gt = o.filter(t => { const u = t.x - t.y, v = (t.x + t.y) / 2; return !(c.edu && c.edu.some(q => (q.t === 3 || q.t === 1) && Math.hypot(q.x - t.x, q.y - t.y) < (q.t === 3 ? q.l / 2 + 2 : 7))) && !wa.some(g => u > g.u0 && u < g.u1 && v > g.v0 && v < g.v1 && SG.inGround(g, t.x, t.y)); });
   }
   T_.greenTrees = greenTrees;
   T_.render = function (z, tx, ty, Cs, opt) {

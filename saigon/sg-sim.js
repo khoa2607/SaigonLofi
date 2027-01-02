@@ -55,7 +55,7 @@ const SGS = (() => {
     const inView = (v, B, m) => { const u = v.x - v.y, w = (v.x + v.y) / 2; return u > B.u0 - m && u < B.u1 + m && w > B.v0 - m && w < B.v1 + m; };
     function add(e, kind, s, dir) { const [len, w] = size(kind), v = { id: vid++, kind, seed: R() * 1e6 | 0, e, s, dir, len, w, pref: R(), lat: 0, v: 0, a: 0, x: 0, y: 0, z: 0, ux: 1, uy: 0, next: null, turn: null, wait: 0, dwell: 0, odo: R() * 9, mood: .86 + R() * .26, ref: -1, rid: 1 + (R() < .27) + (R() < .05), brake: 0 }; if (kind === 'bus') { if (!e.refs) return null; v.ref = pick(e.refs); prep(e); } if (kind === 'moto') v.bk = SGSP.bikeKind(v.seed); v.lat = v.tlat = lane(v, e); v.v = Math.min(SPD[e.c] * .7, Math.sqrt(6 * Math.max(0, e.L - s - Math.min(e.L * .46, SGG.stop(e, dir > 0 ? 1 : 0)) - len / 2 - .6))); pose(v); e.cars++; S.veh.push(v); S.stat.spawned++; return v; }
     S.add = add;
-    function want(e, lod) { const k = e.ow ? 1 : 2; return DEN[e.c] * P.rush(e) * k * P.busy(S.hour) * (1 - S.rain * .25) * e.L / 1000 * lod * Math.min(1.5, Math.max(.6, e.w / (e.ow ? 7.5 : 11))); }
+    function want(e, lod) { const k = e.ow ? 1 : 2; return DEN[e.c] * P.rush(e) * (S.extra ? S.extra(e) : 1) * k * P.busy(S.hour) * (1 - S.rain * .25) * e.L / 1000 * lod * Math.min(1.5, Math.max(.6, e.w / (e.ow ? 7.5 : 11))); }
     let list = [], lsum = 0, lkey = '';
     function near(B, lod) { const key = [B.u0, B.u1, B.v0, B.v1].map(v => Math.round(v / 40)).join() + lod; if (key === lkey && !S.dirty) return; lkey = key; S.dirty = 0; list = []; lsum = 0; for (const e of S.edges.values()) { if (e.c === 9 || !(e.u1 > B.u0 && e.u0 < B.u1 && e.v1 > B.v0 && e.v0 < B.v1) || !e.main && e.L < 30 || e.L < 8 || lod < .7 && e.c > 5) continue; list.push(e); } }
     function populate(B, opt, warm) {
